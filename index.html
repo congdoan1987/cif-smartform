@@ -1598,8 +1598,8 @@
       {
         const fC = sides.front && sides.front.canvas, bC = sides.back && sides.back.canvas;
         const viaQR = [sides.front, sides.back].some(x => x && (x.qr || (x.res && (x.res.qr || x.res.fast))));
-        if (fC && ocrMerged && ocrMerged.cccd === data.cccd) makeA4ForRecord(data, fC, bC, viaQR, true);
-        else if (a4QrSrc && a4QrSrc.cccd === data.cccd) { makeA4ForRecord(data, a4QrSrc.canvas, null, true, true); a4QrSrc = null; }
+        if (fC && ocrMerged && ocrMerged.cccd === data.cccd) makeA4ForRecord(data, fC, bC, viaQR, true, { lib: [sides.front, sides.back].some(x => x && x.lib) });
+        else if (a4QrSrc && a4QrSrc.cccd === data.cccd) { makeA4ForRecord(data, a4QrSrc.canvas, null, true, true, { lib: a4QrSrc.lib }); a4QrSrc = null; }
       }
       // thẻ vừa quét đã lưu xong -> dọn kết quả quét để không khôi phục lại
       if (ocrMerged && ocrMerged.cccd === data.cccd) resetSides();
@@ -5258,12 +5258,15 @@
     const canvasToBlob = (c, q) => new Promise(res => c.toBlob(b => res(b), "image/jpeg", q || 0.86));
 
     // gọi sau khi lưu hồ sơ: tạo + lưu tờ A4 (bỏ qua nếu là bản phô tô)
-    async function makeA4ForRecord(rec, frontSrc, backSrc, fromQR, review) {
+    // opts.lib: ảnh lấy từ thư viện / tệp — vẫn tạo A4 dù ảnh bị nén, nhạt màu giống bản phô tô
+    async function makeA4ForRecord(rec, frontSrc, backSrc, fromQR, review, opts) {
       if (!a4Enabled() || !rec || rec.id === undefined || !frontSrc) return false;
       try {
         frontSrc = a4Prep(frontSrc); backSrc = a4Prep(backSrc);
         const front = a4CardImage(frontSrc), back = backSrc ? a4CardImage(backSrc) : null;
-        if (!a4IsOriginal(front) || (back && !a4IsOriginal(back))) { setStatus("Ảnh từ bản phô tô — không tạo bản A4 lưu hồ sơ.", "info"); return false; }
+        const looksCopy = !a4IsOriginal(front) || (back && !a4IsOriginal(back));
+        if (looksCopy && !(opts && opts.lib)) { setStatus("Ảnh từ bản phô tô — không tạo bản A4 lưu hồ sơ.", "info"); return false; }
+        if (looksCopy) toast("Đã tạo bản A4 từ ảnh thư viện — ảnh nhạt màu như bản phô tô, đối chiếu thẻ gốc trước khi ký", "warn");
         const sheet = buildA4Sheet(front, back, rec, fromQR);
         const blob = await canvasToBlob(sheet, 0.86);
         if (!blob) return false;
@@ -5611,7 +5614,7 @@
         rec.scannedAt = nowStamp();
         rec.batch = (getVal("inpBatch") || "").trim();
         await putRecordToDB(rec);
-        if (a4QrSrc && a4QrSrc.cccd === rec.cccd) { const src = a4QrSrc.canvas; a4QrSrc = null; makeA4ForRecord(rec, src, null, true, true); }
+        if (a4QrSrc && a4QrSrc.cccd === rec.cccd) { const src = a4QrSrc.canvas, lib = a4QrSrc.lib; a4QrSrc = null; makeA4ForRecord(rec, src, null, true, true, { lib }); }
         renderList();
         feedback();
         toast(`✓ ${rec.nameVN} • ${rec.cccd}`, "ok");
@@ -5986,7 +5989,7 @@
         if (!val) { backs.push(canvas); continue; }
         if (!autoSave) {
           // Không tự lưu: chỉ điền ảnh đọc được đầu tiên
-          const rq = parseQRToRecord(val); a4QrSrc = (rq && !qrCamShot) ? { canvas, cccd: rq.cccd } : null;
+          const rq = parseQRToRecord(val); a4QrSrc = (rq && !qrCamShot) ? { canvas, cccd: rq.cccd, lib: true } : null;
           await handleQRResult(val, makeThumbFromSource(canvas, canvas.width, canvas.height));
           filled++;
           break;
@@ -6016,7 +6019,7 @@
         const rec = recordsList.find(r => r.cccd === cccd);
         if (!rec || a4Keys.has(String(rec.id))) continue;
         setStatus(`Đang tạo bản A4: ${rec.nameVN}…`, "info");
-        if (await makeA4ForRecord(rec, fc, backOf.get(cccd) || null, true)) a4n++;
+        if (await makeA4ForRecord(rec, fc, backOf.get(cccd) || null, true, false, { lib: true })) a4n++;
       }
       fail += unmatched && !fronts.size ? unmatched : 0;
       setStatus(`Xong ${files.length} ảnh: lưu mới ${saved}, trùng ${dup}${a4n ? `, tạo ${a4n} bản A4` : ""}${backOf.size ? ` (${backOf.size} có mặt sau)` : ""}` + (fail ? `, không đọc được ${fail}` : "") + (unmatched && fronts.size ? `, ${unmatched} ảnh không ghép được` : "") + ".", "ok");
@@ -6064,7 +6067,7 @@
         return;
       }
       const thumb = makeThumbFromSource(sourceImage, sourceImage.width, sourceImage.height);
-      { const rq = parseQRToRecord(val); a4QrSrc = (rq && !qrCamShot) ? { canvas: sourceImage, cccd: rq.cccd } : null; }
+      { const rq = parseQRToRecord(val); a4QrSrc = (rq && !qrCamShot) ? { canvas: sourceImage, cccd: rq.cccd, lib: true } : null; }
       const res = await handleQRResult(val, thumb);
       if (res === "filled") {
         setStatus("Đã đọc QR và điền thông tin. Kiểm tra rồi nhấn Lưu.", "ok");
@@ -6585,17 +6588,18 @@
       const img = await loadImageFile(file);
       if (!img) { toast("Không đọc được ảnh này", "warn"); return; }
       const canvas = makeCanvasFrom(img, img.naturalWidth, img.naturalHeight, 2000);
-      await ingestSideCanvas(side, canvas, file.name || "");
+      const lib = !(event.target && event.target.hasAttribute && event.target.hasAttribute("capture"));
+      await ingestSideCanvas(side, canvas, file.name || "", undefined, undefined, lib);
     }
 
     // Nhận 1 ảnh (từ tệp hoặc từ Camera đọc chữ) cho mặt trước / mặt sau rồi đọc chữ
-    async function ingestSideCanvas(side, canvas, fileName, what, qrText) {
+    async function ingestSideCanvas(side, canvas, fileName, what, qrText, lib) {
       const file = { name: fileName || "" };
       sides[side] = {
         canvas,
         thumb: makeThumbFromSource(canvas, canvas.width, canvas.height),
         view: makeCanvasFrom(canvas, canvas.width, canvas.height, 1100).toDataURL("image/jpeg", 0.82),
-        res: null, qr: "", reading: true, fileName: file.name || "", qrText: qrText || ""
+        res: null, qr: "", reading: true, fileName: file.name || "", qrText: qrText || "", lib: !!lib
       };
       renderSideBox(side);
       setStatus(`Đang đọc chữ trên ${what || (side === "front" ? "mặt trước" : "mặt sau")}…`, "info");
