@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <!--
   Công cụ đọc & tổng hợp dữ liệu CCCD / Căn cước
   Tác giả: KBACDOAN
@@ -20,6 +20,7 @@
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <title>ĐĂNG KÝ CIF&amp;TK THEO LÔ Smartform</title>
   <style>
     :root {
@@ -628,6 +629,20 @@
     .a4-meta span { font-size: 12px; color: var(--accent); }
     .a4-meta small { font-size: 11px; color: var(--text-muted); }
     .a4-empty { text-align: center; padding: 30px 10px; color: var(--text-muted); }
+    /* ===== iPhone: chống tự phóng to, nút đủ lớn để bấm, chữ dễ đọc ===== */
+    .ai-remember { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; font-weight: 600; font-size: 14px; }
+    .ai-remember input { width: 20px; height: 20px; }
+    .ai-remember small { flex-basis: 100%; font-weight: 400; color: var(--text-muted); font-size: 12.5px; }
+    @media screen and (pointer: coarse) {
+      textarea, input[type="password"], input[type="search"], input[type="number"], input[type="tel"], input[type="email"], input:not([type]),
+      .paste-box textarea, .tpl-unlock input, .a4-bar input[type=search] { font-size: 16px !important; }
+      .btn-sm, .ck-fix, .tpl-btn, .qc-tool { min-height: 44px !important; }
+      .btn-sm { padding-left: 12px; padding-right: 12px; font-size: 14px !important; }
+      .rec-actions .btn-sm { min-width: 60px; }
+      .ck-fix, .storage-note .sn-btn, .storage-note .sn-x { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; font-size: 14px; }
+      .topbar p, .field-hint, .stat span, .tag, .side-box small, .smartcam-open small, .scam-meters,
+      .ocr-table .src, .app-footer .cr-sub, .ct-tag, .a4-meta small, .ai-warn { font-size: 13px; }
+    }
   </style>
 </head>
 <body>
@@ -647,7 +662,7 @@
       <div class="tpl-banner" id="tplBanner" hidden>
         <b>Lần đầu sử dụng: mở khoá mẫu CIF V8</b>
         <span>Mẫu Excel CIF được khoá bằng mã. Nhập mã mở khoá một lần, app ghi nhớ trên máy này.</span>
-        <div class="tpl-unlock"><input type="password" id="tplCode" placeholder="Mã mở khoá (XXXX-XXXX-XXXX-XXXX)" autocomplete="off" autocapitalize="characters"><button type="button" class="tpl-btn" onclick="TplStore.unlock(document.getElementById('tplCode'))">🔓 Mở khoá</button></div>
+        <div class="tpl-unlock"><input type="password" id="tplCode" placeholder="Nhập mã mở khoá" autocomplete="off" autocapitalize="characters"><button type="button" class="tpl-btn" onclick="TplStore.unlock(document.getElementById('tplCode'))">🔓 Mở khoá</button></div>
         <label class="tpl-alt">hoặc chọn tệp mẫu .xlsx có trong máy<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="TplStore.pick(this)" hidden></label>
       </div>
       <div class="card qr-quick">
@@ -1012,6 +1027,7 @@
           <div class="field-group" id="aiKeyBox">
             <label class="field-label" for="aiKey"><span>Khóa API Anthropic</span><span class="field-hint">Chỉ cần khi mở tệp trực tiếp (không qua claude.ai)</span></label>
             <input type="password" id="aiKey" placeholder="sk-ant-..." autocomplete="off" />
+            <label class="ai-remember"><input type="checkbox" id="aiKeyRemember"> Ghi nhớ khóa trên máy này<small>Nên để TẮT: khóa chỉ giữ đến khi đóng app, người khác cầm máy không lấy được.</small></label>
           </div>
           <div class="field-group">
             <label class="field-label" for="aiModel"><span>Mô hình (khi dùng khóa API)</span></label>
@@ -4858,7 +4874,6 @@
       el.hidden = false; el.innerHTML = "";
       const b = document.createElement("b"); b.textContent = `✓ ${rec.nameVN} • ${rec.cccd}`;
       el.appendChild(b); el.appendChild(document.createTextNode(`Đã lưu — tổng ${recordsList.length} hồ sơ. Đưa mã tiếp theo vào khung camera.`));
-      const t = document.getElementById("qqShootText"); if (t) t.textContent = "CHỤP ẢNH MÃ QR";
     }
 
     // ---- bảng Cài đặt ----
@@ -6629,6 +6644,7 @@
     const AIReader = (function () {
       let sampleFn = null, sampleImgMax = 0, ready = null;
       const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); } catch (e) { return ""; } return v; };
+      const SS = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k) || ""; if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) { return ""; } return v; };
 
       function init() {
         if (ready) return ready;
@@ -6648,14 +6664,22 @@
       // "claude" (trong claude.ai), "api" (có khóa API), hoặc "" (chưa dùng được)
       function provider() {
         if (sampleFn) return "claude";
-        if (LS("cccdAiKey")) return "api";
+        if (settings.key) return "api";
         return "";
       }
       const settings = {
         get enabled() { return LS("cccdAiOn") === "1"; },
         set enabled(v) { LS("cccdAiOn", v ? "1" : "0"); },
-        get key() { return LS("cccdAiKey"); },
-        set key(v) { LS("cccdAiKey", String(v || "").trim()); },
+        // Khóa API: mặc định chỉ giữ trong phiên đang mở (đóng app là mất);
+        // chỉ lưu lâu dài trên máy khi người dùng chọn "Ghi nhớ khóa".
+        get remember() { const r = LS("cccdAiKeyRemember"); return r ? r === "1" : !!LS("cccdAiKey"); },
+        set remember(v) { LS("cccdAiKeyRemember", v ? "1" : "0"); },
+        get key() { return LS("cccdAiKey") || SS("cccdAiKeyS"); },
+        set key(v) {
+          v = String(v || "").trim();
+          if (this.remember) { LS("cccdAiKey", v); SS("cccdAiKeyS", ""); }
+          else { try { localStorage.removeItem("cccdAiKey"); } catch (e) {} SS("cccdAiKeyS", v); }
+        },
         get model() { return LS("cccdAiModel") || "claude-sonnet-5-5"; },
         set model(v) { LS("cccdAiModel", String(v || "").trim()); }
       };
@@ -6861,8 +6885,8 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
       const keyBox = document.getElementById("aiKeyBox");
       if (keyBox) keyBox.hidden = p === "claude";
       if (!on) st.textContent = "Đang tắt — chỉ đọc offline trên máy.";
-      else if (p === "claude") st.textContent = "Đang bật • dùng tài khoản Claude của bạn.";
-      else if (p === "api") st.textContent = `Đang bật • khóa API • ${AIReader.settings.model} (cần Internet).`;
+      else if (p === "claude") st.textContent = "Đang bật • dùng tài khoản Claude • ảnh thẻ được gửi lên máy chủ AI.";
+      else if (p === "api") st.textContent = `Đang bật • khóa API • ${AIReader.settings.model} • ảnh thẻ được gửi lên máy chủ AI (cần Internet).`;
       else st.textContent = "Đang bật nhưng chưa có khóa API — bấm Cài đặt AI.";
       st.style.color = on ? (p ? "var(--emerald-fg)" : "var(--amber-fg)") : "";
     }
@@ -6892,6 +6916,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
       box.hidden = force ? false : !box.hidden;
       document.getElementById("aiConsentBox").hidden = aiConsented();
       document.getElementById("aiKey").value = AIReader.settings.key;
+      document.getElementById("aiKeyRemember").checked = AIReader.settings.remember;
       const sel = document.getElementById("aiModel"), m = AIReader.settings.model;
       if ([...sel.options].some(o => o.value === m)) sel.value = m; else { sel.value = "custom"; document.getElementById("aiModelCustom").value = m; }
       document.getElementById("aiModelCustom").hidden = sel.value !== "custom";
@@ -6899,12 +6924,13 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
     }
 
     function saveAISettings() {
+      AIReader.settings.remember = document.getElementById("aiKeyRemember").checked;
       AIReader.settings.key = document.getElementById("aiKey").value;
       const sel = document.getElementById("aiModel");
       AIReader.settings.model = sel.value === "custom" ? document.getElementById("aiModelCustom").value : sel.value;
       document.getElementById("aiSettings").hidden = true;
       refreshAIStatus();
-      setStatus("Đã lưu cài đặt AI (khóa API chỉ lưu trên máy này).", "ok");
+      setStatus(AIReader.settings.remember ? "Đã lưu cài đặt AI — khóa API được ghi nhớ trên máy này." : "Đã lưu cài đặt AI — khóa API chỉ giữ đến khi đóng app.", "ok");
     }
 
     // Đọc 1 hoặc nhiều ảnh (cùng một người) bằng AI; trả về kết quả đã chuẩn hóa hoặc null nếu lỗi
@@ -8078,7 +8104,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
     function restoreDraft() {
       let d = null;
       try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch (e) {}
-      if (!d || !d.t || Date.now() - d.t > 14 * 864e5) return false;
+      if (!d || !d.t || Date.now() - d.t > 864e5) { clearDraft(); return false; }
       draftRestoring = true;
       try {
         if (typeof sides !== "undefined" && d.s) {
