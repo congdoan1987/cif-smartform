@@ -5245,7 +5245,7 @@
       Y += mm(4);
       const qs = mm(38), qx = Rr - qs, tw = qx - mm(8) - L, labW = mm(40);
       const f = a4Dmy, rows = [["Số định danh (CCCD)", rec.cccd || "", true]];
-      if (rec.oldID) rows.push(["Số CMND cũ", rec.oldID]);
+      rows.push(["Số CMND (trước CCCD)", rec.oldID || "Không có"]);   // luôn in: số CMND 9/12 số trước khi chuyển sang CCCD
       rows.push(["Họ và tên", String(rec.nameVN || "").toLocaleUpperCase("vi-VN"), true], ["Ngày sinh", f(rec.dob)], ["Giới tính", rec.gender || ""]);
       if (rec.origin) rows.push(["Quê quán / Nơi ĐKKS", rec.origin]);
       rows.push(["Nơi thường trú", rec.address || ""], ["Ngày cấp", f(rec.issueDate)],
