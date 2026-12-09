@@ -5693,6 +5693,7 @@
 
     /* ---------- QUÉT QR TRỰC TIẾP BẰNG CAMERA — tự quét liên tục, tự thêm vào danh sách ---------- */
     const QCam = (() => {
+      let missSince = 0, hinted = false;
       let stream = null, timer = null, busy = false, facing = "environment", zoomV = 1, hwZoom = null, torchOn = false, lock = null, tick = 0, pauseUntil = 0;
       const seen = new Map();          // mã đã đọc trong lần bật camera này -> tên
       let count = 0;
@@ -5729,6 +5730,7 @@
         try { if (caps && caps.focusMode && caps.focusMode.includes("continuous")) await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (e) {}
         try { if ("wakeLock" in navigator) lock = await navigator.wakeLock.request("screen"); } catch (e) {}
         seen.clear(); count = 0; torchOn = false; setZoom(zoomV);
+        missSince = Date.now(); hinted = false;
         ui(); status("Sẵn sàng — đưa mã QR vào khung");
         loop();
       }
@@ -5772,9 +5774,9 @@
       // đọc 1 khung hình — xoay vòng 4 cách: vùng giữa to, vùng giữa nhỏ (mã xa/nhỏ), cả khung nhiều cỡ, vùng giữa tăng tương phản (bản photo mờ)
       const cv = document.createElement("canvas");
       let lastHitPlan = -1;
-      function center(v, frac, S, enhance) {
+      function center(v, frac, S, enhance, k) {
         const vw = v.videoWidth, vh = v.videoHeight, dz = v._dz || 1;
-        const side = Math.min(vw, vh) * frac / dz, size = Math.round(Math.min(S, Math.max(420, side * 1.3)));
+        const side = Math.min(vw, vh) * frac / dz, size = Math.round(Math.min(S, Math.max(420, side * (k || 1.3))));
         cv.width = size; cv.height = size; const x = cv.getContext("2d", { willReadFrequently: true });
         x.imageSmoothingQuality = "high"; x.drawImage(v, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, size, size);
         const img = x.getImageData(0, 0, size, size), d = img.data;
@@ -5785,9 +5787,9 @@
           const k = 255 / Math.max(16, hi - lo);
           for (let i = 0; i < d.length; i += 4) { const g = ((d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8); const y = Math.max(0, Math.min(255, (g - lo) * k)); d[i] = d[i + 1] = d[i + 2] = y; }
         }
-        return QRDecoder.decodeRGBA(d, size, size, enhance) || "";
+        return QRDecoder.decodeRGBA(d, size, size, true) || "";
       }
-      const PLANS = [(v) => center(v, 0.92, 900, false), (v) => center(v, 0.55, 760, false), (v) => center(v, 0.75, 900, true), (v) => {
+      const PLANS = [(v) => center(v, 0.92, 900, false), (v) => center(v, 0.55, 760, false), (v) => center(v, 0.75, 900, true), (v) => center(v, 0.36, 1000, true, 2.6), (v) => {
         const vw = v.videoWidth, vh = v.videoHeight, W = Math.min(1600, vw), H = Math.round(vh * W / vw); cv.width = W; cv.height = H; cv.getContext("2d").drawImage(v, 0, 0, W, H); return qrLive(cv) || "";
       }];
       function readFrame(v) {
@@ -5803,7 +5805,10 @@
         if (!busy && v.readyState >= 2 && Date.now() >= pauseUntil && !document.querySelector(".dup-ov, .modal-ov.show")) {
           busy = true;
           const val = readFrame(v);
-          if (val) await hit(val, v);
+          if (val) { missSince = Date.now(); hinted = false; await hit(val, v); }
+          else if (!hinted && Date.now() - missSince > 5000) {   // quét lâu chưa được: hướng dẫn cách cầm
+            hinted = true; status("Chưa đọc được — đưa mã QR lại gần cho vừa khung, giữ yên, tránh đèn lóa; hoặc kéo Phóng lên 2×", "warn");
+          }
           busy = false;
         }
         timer = setTimeout(loop, 40);
@@ -5863,7 +5868,7 @@
       function setOpt(id, val) { const o = $(id); if (o) { o.checked = val; try { saveOptions(); } catch (e) {} } }
       document.addEventListener("visibilitychange", () => { if (document.hidden && stream) stop(); });
       setTimeout(syncOpts, 0);
-      return { start, stop, toggle, flip, torch, setZoom, syncOpts, setOpt, retry, copyLink, pasteImg, isOn: () => !!stream };
+      return { start, stop, toggle, flip, torch, setZoom, syncOpts, setOpt, retry, copyLink, pasteImg, isOn: () => !!stream, _readFrame: readFrame };
     })();
     /* =========================================================================
        7. ẢNH CHỤP / ẢNH THƯ VIỆN
