@@ -3582,7 +3582,53 @@
             if (!best || score > best.score) best = { score, pts, sAvg, ratio, areaFrac: area / (w * h) };
           }
         }
+        // lượt nhạy (floor): chỉ thấy rõ 3 cạnh (cạnh thứ 4 hoà vào nền sáng) -> dựng cạnh thứ 4
+        // theo tỉ lệ cố định của thẻ 85,6 × 54 mm; 3 cạnh thật phải có mép rất rõ
+        if (!best && floor) {
+          for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+            const A = L[i], B = L[j];
+            if (angDiff(A.t, B.t) > 0.12) continue;
+            const rb = Math.abs(A.t - B.t) > Math.PI / 2 ? -B.r : B.r, sep = Math.abs(A.r - rb);
+            if (sep < minSide * 0.15) continue;
+            for (let k = 0; k < L.length; k++) {
+              if (k === i || k === j) continue;
+              const C = L[k]; if (angDiff(A.t, C.t) < 1.35) continue;
+              for (const kk of [RATIO, 1 / RATIO]) for (const sg of [1, -1]) {
+                const D = lineOf(C.t, C.r + sg * sep * kk);
+                const p1 = inter(A, C), p2 = inter(A, D), p3 = inter(B, D), p4 = inter(B, C);
+                if (!p1 || !p2 || !p3 || !p4) continue;
+                const pts = [p1, p2, p3, p4];
+                if (pts.some(p => p.x < 2 || p.y < 2 || p.x > w - 3 || p.y > h - 3)) continue;
+                const area = Math.abs((p1.x * p2.y - p2.x * p1.y) + (p2.x * p3.y - p3.x * p2.y) + (p3.x * p4.y - p4.x * p3.y) + (p4.x * p1.y - p1.x * p4.y)) / 2;
+                if (area < w * h * 0.1) continue;
+                const sp = [support(p1, p2), support(p4, p3), support(p4, p1)];   // A, B, C (cạnh thật)
+                const sMin = Math.min(...sp), sAvg = (sp[0] + sp[1] + sp[2]) / 3;
+                if (sMin < 0.8) continue;
+                const la = (Math.hypot(p1.x - p2.x, p1.y - p2.y) + Math.hypot(p3.x - p4.x, p3.y - p4.y)) / 2, lb = (Math.hypot(p2.x - p3.x, p2.y - p3.y) + Math.hypot(p4.x - p1.x, p4.y - p1.y)) / 2;
+                const ratio = Math.max(la, lb) / Math.min(la, lb);
+                const score = sAvg * Math.sqrt(area / (w * h)) + 0.15 * support(p2, p3);   // cạnh dựng có chút mép thì ưu tiên
+                if (!best || score > best.score) best = { score, pts, sAvg, ratio, areaFrac: area / (w * h), built: true };
+              }
+            }
+          }
+        }
         if (!best) return null;
+        if (best.built) {
+          // mép thẻ thật: ngay bên ngoài khung là NỀN (gần như không có nét); khung dựng nhầm vào
+          // bên trong thẻ (ảnh chân dung, dòng chữ) thì bên ngoài vẫn còn chữ / hoa văn thẻ
+          const q = best.pts, cx = (q[0].x + q[1].x + q[2].x + q[3].x) / 4, cy = (q[0].y + q[1].y + q[2].y + q[3].y) / 4;
+          let hit = 0, tot = 0;
+          for (let i = 0; i < 4; i++) {
+            const a = q[i], b = q[(i + 1) % 4], Ls = Math.hypot(b.x - a.x, b.y - a.y) || 1; let nx = -(b.y - a.y) / Ls, ny = (b.x - a.x) / Ls;
+            if (((a.x + b.x) / 2 - cx) * nx + ((a.y + b.y) / 2 - cy) * ny < 0) { nx = -nx; ny = -ny; }
+            for (let k = 1; k < 30; k++) for (const f of [0.03, 0.05, 0.07, 0.09]) {
+              const px = Math.round(a.x + (b.x - a.x) * k / 30 + nx * minSide * f), py = Math.round(a.y + (b.y - a.y) * k / 30 + ny * minSide * f);
+              if (px < 1 || py < 1 || px >= w - 1 || py >= h - 1) continue;
+              tot++; if (edge[py * w + px]) hit++;
+            }
+          }
+          best.outer = tot ? hit / tot : 1;
+        }
         best.pts = best.pts.map(p => ({ x: p.x / s, y: p.y / s }));
         return best;
       }
@@ -3724,7 +3770,7 @@
         // lượt 2 — thẻ sáng trên nền sáng (giấy / bàn trắng): dò nhạy hơn nhưng chỉ nhận khi
         // đúng tỉ lệ thẻ (±5%) và có mép thật dọc cả 4 cạnh, để không cắt nhầm vào trong thẻ
         const c = detect(src, 12);
-        if (c && c.areaFrac > 0.12 && Math.abs(c.ratio / RATIO - 1) < 0.05 && c.sAvg >= 0.85) return c;
+        if (c && c.areaFrac > 0.12 && Math.abs(c.ratio / RATIO - 1) < 0.05 && c.sAvg >= 0.85 && (!c.built || c.outer <= 0.015)) return c;
         return null;
       }
       // ---- Tinh chỉnh khung thẻ: dò lại MÉP THẬT dọc từng cạnh (sai số dưới 1 điểm ảnh), khớp đường thẳng, giao 4 góc ----
@@ -6070,7 +6116,8 @@
       { const rq = parseQRToRecord(val); a4QrSrc = (rq && !qrCamShot) ? { canvas: sourceImage, cccd: rq.cccd, lib: true } : null; }
       const res = await handleQRResult(val, thumb);
       if (res === "filled") {
-        setStatus("Đã đọc QR và điền thông tin. Kiểm tra rồi nhấn Lưu.", "ok");
+        setStatus(getVal("inpOrigin") ? "Đã đọc QR và điền thông tin. Kiểm tra rồi nhấn Lưu."
+          : `Đã đọc QR và điền thông tin. Mã QR không có Quê quán / Nơi ĐKKS — ${originHint(null).replace(/^mã QR không có mục này — /, "")}. Kiểm tra rồi nhấn Lưu.`, "ok");
         showTab("form");
       }
     }
@@ -8627,6 +8674,14 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
       ocrMerged = out;
     }
 
+    // mã QR không chứa Quê quán / Nơi ĐKKS -> chỉ đọc được từ chữ in; nhắc đúng mặt thẻ theo loại thẻ
+    function originHint(r) {
+      const iss = (r && r.issueDate) || getVal("inpIssueDate") || "", type = (r && r.cardType) || "";
+      const moi = type === "CĂN CƯỚC" || (!type && /^\d{8}$/.test(iss) && iss >= "20240701");
+      if (sides.front && sides.back) return "chưa đọc được — nhập tay";
+      return moi ? "mã QR không có mục này — chụp MẶT SAU (Nơi đăng ký khai sinh) hoặc nhập tay"
+                 : "mã QR không có mục này — chụp MẶT TRƯỚC (Quê quán) hoặc nhập tay";
+    }
     function renderOcrResult() {
       const box = document.getElementById("ocrResult");
       const r = ocrMerged;
@@ -8638,7 +8693,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
       const row = (label, key, val) => {
         const has = val !== undefined && val !== null && val !== "";
         const cls = !has ? "warn" : (r.ok[key] ? "ok" : "warn");
-        const srcTxt = !has ? (key === "origin" && originPending ? "⏳ đang đọc thêm từ chữ in trên thẻ…" : "chưa đọc được — nhập tay") : (r.ok[key] ? "✓ " : "⚠ kiểm tra • ") + (r.src[key] || "");
+        const srcTxt = !has ? (key === "origin" && originPending ? "⏳ đang đọc thêm từ chữ in trên thẻ…" : key === "origin" ? originHint(r) : "chưa đọc được — nhập tay") : (r.ok[key] ? "✓ " : "⚠ kiểm tra • ") + (r.src[key] || "");
         return `<tr><td>${label}</td><td><span class="val">${has ? escapeHTML(val) : "—"}</span><span class="src ${cls}">${escapeHTML(srcTxt)}</span></td></tr>`;
       };
       const fd = (s) => /^\d{8}$/.test(s || "") ? `${s.slice(6, 8)}/${s.slice(4, 6)}/${s.slice(0, 4)}` : s;
