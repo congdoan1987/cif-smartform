@@ -1,0 +1,17 @@
+{
+  "name": "ĐĂNG KÝ CIF&TK THEO LÔ Smartform",
+  "short_name": "CIF Smartform",
+  "description": "Quét QR CCCD, chụp 2 mặt thẻ, tạo bản A4, xuất Excel mẫu CIF — KBACDOAN",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#7A1124",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

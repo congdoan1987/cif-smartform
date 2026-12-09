@@ -15,6 +15,11 @@
   <meta name="theme-color" content="#7A1124" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="CIF Smartform" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <title>ĐĂNG KÝ CIF&amp;TK THEO LÔ Smartform</title>
   <style>
     :root {
@@ -5722,12 +5727,14 @@
       }
       function toggle() { stream ? stop() : start(); }
       function blocked(on) { const q = $("qcam"); if (q) q.classList.toggle("blocked", !!on); }
-      const APP_URL = "https://claude.ai/artifact/1t5y1mqfmKiRP6GKwpAb5A";
+      const APP_URL = /^https?:$/.test(location.protocol) && !/(^|\.)claude(usercontent)?\.(ai|com)$/.test(location.hostname)
+        ? location.origin + location.pathname
+        : "https://congdoan1987.github.io/cif-smartform/";
       async function copyLink() {
         let ok = false;
         try { await navigator.clipboard.writeText(APP_URL); ok = true; } catch (e) {}
         if (!ok) { try { const t = document.createElement("textarea"); t.value = APP_URL; document.body.appendChild(t); t.select(); ok = document.execCommand("copy"); t.remove(); } catch (e) {} }
-        if (ok) toast("Đã chép link — mở Safari, dán vào thanh địa chỉ, đăng nhập Claude rồi bấm Bật Camera", "ok");
+        if (ok) toast("Đã chép link — mở Safari, dán vào thanh địa chỉ rồi bấm Bật Camera", "ok");
         else prompt("Sao chép link này rồi mở bằng Safari:", APP_URL);
       }
       function retry() { try { localStorage.removeItem("qcBlocked"); } catch (e) {} blocked(false); start(); }
@@ -8978,5 +8985,19 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
       if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) {} }
     });
   </script>
+<script>
+  /* Bản web (GitHub Pages): lưu app vào máy để mở tức thì và dùng được khi mất mạng */
+  (function () {
+    if (!("serviceWorker" in navigator) || location.protocol !== "https:" || !/\.github\.io$/.test(location.hostname)) return;
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+    navigator.serviceWorker.addEventListener("message", function (e) {
+      if (!e.data || e.data.type !== "sw-updated") return;
+      var msg = "Đã có bản cập nhật — đóng hẳn app rồi mở lại để dùng bản mới.";
+      if (typeof toast === "function") toast(msg, "info"); else console.log(msg);
+    });
+  })();
+</script>
 </body>
 </html>
