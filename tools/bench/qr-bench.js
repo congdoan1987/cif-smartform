@@ -60,6 +60,7 @@
     }
     return out;
   }
+  window.__benchFrames = async (N) => { const out = []; for (const sc of scenarios(N)) { const cd = card(rng(sc.seed)); out.push({ f: await frame(sc, cd.text), text: cd.text, mod: sc.mod }); } return out; };
   window.qrBench = async function (N, maxFrames) {
     N = N || 120; maxFrames = maxFrames || 8;
     const res = { n: 0, ok: 0, wrong: 0, framesSum: 0, msSum: 0, msAll: 0, fail: [], byMod: {} };

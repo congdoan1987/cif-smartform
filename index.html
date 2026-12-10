@@ -5908,7 +5908,8 @@
         }
         return QRDecoder.decodeRGBA(d, size, size, true) || "";
       }
-      const PLANS = [(v) => center(v, 0.92, 900, false), (v) => center(v, 0.55, 760, false), (v) => center(v, 0.75, 900, true), (v) => center(v, 0.36, 1000, true, 2.6), (v) => {
+      // thứ tự theo đo đạc (tools/bench): cách đọc nhiều mã nhất & nhanh nhất chạy trước, cách dò rộng (chậm nhất) sau cùng
+      const PLANS = [(v) => center(v, 0.55, 760, false), (v) => center(v, 0.92, 900, false), (v) => center(v, 0.75, 900, true), (v) => center(v, 0.36, 1000, true, 2.6), (v) => {
         const vw = v.videoWidth, vh = v.videoHeight, W = Math.min(1600, vw), H = Math.round(vh * W / vw); cv.width = W; cv.height = H; cv.getContext("2d").drawImage(v, 0, 0, W, H); return qrLive(cv) || "";
       }];
       function readFrame(v) {
@@ -5930,7 +5931,7 @@
           }
           busy = false;
         }
-        timer = setTimeout(loop, 40);
+        timer = setTimeout(loop, 15);   // nghỉ ngắn giữa 2 khung: đọc được sớm hơn
       }
       async function hit(val, v) {
         const frame = $("qcFrame");
@@ -7366,7 +7367,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
           set("mSharp", "Nét " + Math.min(99, Math.round(m.sharp * 3)) , m.sharp >= 6 && m.sharp >= (scamState.maxSharp || 0) * 0.7);
           set("mGlare", m.glare > 0.015 ? "Lóa!" : "Không lóa", m.glare <= 0.015);
         }
-        if ((scamTarget === "front" || scamTarget === "a4") && !scamShots[scamTarget] && !scamQrBusy && Date.now() - scamQrAt > ((typeof qrDetector !== "undefined" && qrDetector) ? 250 : 900)) { scamQrAt = Date.now(); tryLiveQR(v, roi); }
+        if ((scamTarget === "front" || scamTarget === "a4") && !scamShots[scamTarget] && !scamQrBusy && Date.now() - scamQrAt > ((typeof qrDetector !== "undefined" && qrDetector) ? 250 : 350)) { scamQrAt = Date.now(); tryLiveQR(v, roi); }
         // kiểm tra thẻ có nằm trọn trong khung không (thẻ bị cắt mép -> mất dòng mã MRZ)
         if (Date.now() - scamFindAt > 450) { scamFindAt = Date.now(); scamFrameChk = scamCheckFrame(v); }
         if (scamFrameChk && scamFrameChk.tip) {
@@ -7764,6 +7765,16 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
 
     // ---- Đọc mã QR trực tiếp từ camera (mặt trước có mã QR): dữ liệu chính xác, chụp ngay ----
     let scamQr = "", scamQrAt = 0, scamQrBusy = false, scamQrTries = 0;
+    // khung camera chụp thẻ: mã QR mặt trước nằm ở góc trên phải -> cắt đúng góc, thử 2 cỡ
+    function qrCardCorner(c) {
+      const W = c.width, H = c.height, w = W * 0.45, h = H * 0.6;
+      for (const S of [640, 900]) {
+        const k = S / Math.max(w, h), t = document.createElement("canvas"); t.width = Math.round(w * k); t.height = Math.round(h * k);
+        const g = t.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(c, W * 0.55, 0, w, h, 0, 0, t.width, t.height);
+        try { const v = QRDecoder.decodeFromSource(t, t.width, t.height, [S]); if (v) return v; } catch (e) {}
+      }
+      return "";
+    }
     async function tryLiveQR(v, roi) {
       scamQrBusy = true;
       try {
@@ -7773,7 +7784,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
           const r = SmartCam.roiRect(v, roi), sc = Math.min(1, 1400 / Math.max(r.w, r.h));
           const c = document.createElement("canvas"); c.width = Math.round(r.w * sc); c.height = Math.round(r.h * sc);
           c.getContext("2d").drawImage(v, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
-          txt = qrLive(c);
+          txt = qrCardCorner(c) || qrLive(c);   // thẻ nằm gọn trong khung: đọc góc trên phải trước (nhanh gấp ~2,5 lần)
         }
         scamQrTries++;
         const rec = txt ? parseQRToRecord(txt) : null;
