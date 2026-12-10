@@ -5233,8 +5233,12 @@
       }
       x.fillStyle = RED; font(5.2, "bold"); text("BẢN SAO CĂN CƯỚC / CCCD", tx, mm(19.5));
       x.fillStyle = MUTED; font(3.1); text(`Lưu kèm hồ sơ mở CIF  •  Lập ngày ${a4Dmy(a4Today())}`, tx, mm(25));
-      x.fillStyle = MUTED; font(2.9, "bold"); text("SỐ ĐỊNH DANH CÁ NHÂN", Rr, mm(17), "right");
-      x.fillStyle = INK; font(5.4, "bold"); text(String(rec.cccd || "").replace(/(\d{3})(\d{3})(\d{6})/, "$1 $2 $3"), Rr, mm(24.5), "right");
+      { font(3.6, "bold"); const t = "ĐÃ ĐỐI CHIẾU BẢN GỐC", bw = x.measureText(t).width + mm(8), bh = mm(7.6), bx = Rr - bw, by = mm(10);
+        x.strokeStyle = RED; x.lineWidth = Math.max(2, mm(0.5)); a4RoundRect(x, bx, by, bw, bh, mm(1.6)); x.stroke();
+        x.fillStyle = RED; text(t, bx + bw / 2, by + bh / 2 + mm(1.3), "center"); }
+      { const id = String(rec.cccd || "").replace(/(\d{3})(\d{3})(\d{6})/, "$1 $2 $3");
+        x.fillStyle = INK; font(4.4, "bold"); text(id, Rr, mm(25), "right"); const iw = x.measureText(id).width;
+        x.fillStyle = MUTED; font(2.8, "bold"); text("SỐ ĐỊNH DANH", Rr - iw - mm(2.5), mm(25), "right"); }
       x.fillStyle = RED; x.fillRect(L, mm(30), Rr - L, Math.max(2, mm(0.6)));
 
       // ===== 2 MẶT THẺ (1:1) =====
@@ -5296,12 +5300,9 @@
       for (let i = 0; i < 4; i++) { const ly = BY + mm(17) + i * mm(8.5); x.beginPath(); x.moveTo(L + mm(5), ly); x.lineTo(midX - mm(5), ly); x.stroke(); }
       x.setLineDash([]);
       const cx = midX + (Rr - midX) / 2;
-      { font(3.4, "bold"); const t = "ĐÃ ĐỐI CHIẾU BẢN GỐC", bw = x.measureText(t).width + mm(8), bh = mm(7.4), bx = cx - bw / 2, by = BY + mm(4.5);
-        x.strokeStyle = RED; x.lineWidth = Math.max(2, mm(0.45)); a4RoundRect(x, bx, by, bw, bh, mm(1.6)); x.stroke();
-        x.fillStyle = RED; text(t, cx, by + bh / 2 + mm(1.25), "center"); }
-      x.fillStyle = MUTED; font(3); text("Ngày ……… tháng ……… năm 20………", cx, BY + mm(18.5), "center");
-      x.fillStyle = INK; font(3.3, "bold"); text("GIAO DỊCH VIÊN", cx, BY + mm(25), "center");
-      x.fillStyle = MUTED; font(2.8, "italic"); text("(Ký, ghi rõ họ tên)", cx, BY + mm(29.5), "center");
+      x.fillStyle = MUTED; font(3); text("Ngày ……… tháng ……… năm 20………", cx, BY + mm(9), "center");
+      x.fillStyle = INK; font(3.3, "bold"); text("GIAO DỊCH VIÊN", cx, BY + mm(16), "center");
+      x.fillStyle = MUTED; font(2.8, "italic"); text("(Ký, ghi rõ họ tên)", cx, BY + mm(20.5), "center");
 
       // ===== CHÂN TRANG =====
       x.fillStyle = LINE; x.fillRect(L, A4H - mm(14), Rr - L, Math.max(1, mm(0.2)));
