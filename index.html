@@ -5249,31 +5249,42 @@
         x.fillStyle = "#9AA0A6"; font(3.2); text("Chưa có ảnh mặt sau", X2 + CARD_W / 2, CY + CARD_H / 2 + mm(1), "center");
       }
 
-      // ===== BẢNG DỮ LIỆU + MÃ QR =====
-      let Y = CY + CARD_H + mm(14);
-      x.fillStyle = RED; x.fillRect(L, Y - mm(4), mm(1.2), mm(5));
-      x.fillStyle = INK; font(3.6, "bold"); text(fromQR ? "THÔNG TIN TRÍCH XUẤT TỪ MÃ QR TRÊN THẺ" : "THÔNG TIN ĐỌC TỪ THẺ", L + mm(3.2), Y);
-      Y += mm(4);
-      const qs = mm(38), qx = Rr - qs, tw = qx - mm(8) - L, labW = mm(40);
-      const f = a4Dmy, rows = [["Số định danh (CCCD)", rec.cccd || "", true]];
-      rows.push(["Số CMND (trước CCCD)", rec.oldID || "Không có"]);   // luôn in: số CMND 9/12 số trước khi chuyển sang CCCD
-      rows.push(["Họ và tên", String(rec.nameVN || "").toLocaleUpperCase("vi-VN"), true], ["Ngày sinh", f(rec.dob)], ["Giới tính", rec.gender || ""]);
-      if (rec.origin) rows.push(["Quê quán / Nơi ĐKKS", rec.origin]);
-      rows.push(["Nơi thường trú", rec.address || ""], ["Ngày cấp", f(rec.issueDate)],
-        ["Có giá trị đến", isKTH(rec.expiryDate) ? "Không thời hạn" : f(rec.expiryDate)]);
-      if (rec.cardType || rec.placeOfIssue) rows.push(["Loại thẻ / Nơi cấp", [rec.cardType, rec.placeOfIssue].filter(Boolean).join(" — ")]);
-      const rowTop = Y;
-      for (const [k, v, strong] of rows) {
-        font(3.5, strong ? "bold" : ""); const lines = a4Wrap(x, v || "—", tw - labW); const rh = mm(4.2) + lines.length * mm(5);
-        x.fillStyle = MUTED; font(3.1); text(k, L, Y + mm(5.6));
-        x.fillStyle = INK; font(3.5, strong ? "bold" : ""); lines.forEach((ln, i) => text(ln, L + labW, Y + mm(5.6) + i * mm(5)));
-        Y += rh; x.fillStyle = LINE; x.fillRect(L, Y, tw, Math.max(1, mm(0.18)));
+      // ===== KHUNG "TRÍCH XUẤT DỮ LIỆU MÃ QR CCCD": mã QR bên trái, các dòng dữ liệu bên phải =====
+      const GREEN = "#2E7D4F", f = a4Dmy;
+      const BX = L, BW0 = Rr - L, pad = mm(5), BY0 = CY + CARD_H + mm(12);
+      const qs = mm(36), qx = BX + pad, colX = qx + qs + mm(7), colW = BX + BW0 - pad - colX;
+      const lh = mm(6.2), fs = 3.5;
+      const place = rec.placeOfIssue || ((rec.issueDate || "") >= "20240701" ? "Bộ Công An" : "Cục CS QLHC về TTXH");
+      const items = [
+        `Số CCCD / ĐDCN: ${rec.cccd || ""}     (CMND cũ: ${rec.oldID || "Không có"})`,
+        `Họ và tên: ${rec.nameVN || ""}`,
+        [`Ngày sinh: ${f(rec.dob)}`, `Giới tính: ${rec.gender || ""}`],
+        `Thường trú: ${rec.address || ""}`
+      ];
+      if (rec.origin) items.push(`Quê quán: ${rec.origin}`);
+      items.push([`Ngày cấp: ${f(rec.issueDate)}`, `Nơi cấp: ${place}`]);
+      // đo trước để tính chiều cao khung
+      font(fs, "bold"); const bw = x.measureText("• ").width, lines = [];
+      for (const it of items) {
+        if (Array.isArray(it)) { lines.push({ pair: it }); continue; }
+        a4Wrap(x, it, colW - bw).forEach((ln, i) => lines.push({ t: ln, first: i === 0 }));
       }
-      const qrY = rowTop + mm(2), qrOK = QREnc.draw(x, a4QrString(rec), qx, qrY, qs);
-      if (qrOK) {
-        x.strokeStyle = LINE; x.lineWidth = Math.max(1, mm(0.25)); x.strokeRect(qx, qrY, qs, qs);
-        x.fillStyle = MUTED; font(2.6); text("Mã QR dữ liệu (in lại)", qx + qs / 2, qrY + qs + mm(4.2), "center"); text("quét để đối chiếu", qx + qs / 2, qrY + qs + mm(7.6), "center");
-      }
+      const titleH = mm(12), bodyH = Math.max(qs + mm(2), lines.length * lh + mm(2)), BH0 = titleH + bodyH + pad;
+      x.strokeStyle = GREEN; x.lineWidth = Math.max(2, mm(0.45)); x.strokeRect(BX, BY0, BW0, BH0);
+      x.fillStyle = GREEN; font(3.9, "bold"); text(fromQR ? "TRÍCH XUẤT DỮ LIỆU MÃ QR CCCD" : "THÔNG TIN ĐỌC TỪ THẺ CCCD", BX + pad, BY0 + mm(7.5));
+      x.fillRect(BX + pad, BY0 + mm(10), BW0 - pad * 2, Math.max(1, mm(0.3)));
+      const top = BY0 + titleH + mm(1.5);
+      x.fillStyle = "#fff"; x.fillRect(qx, top, qs, qs);
+      const qrOK = QREnc.draw(x, a4QrString(rec), qx + mm(1.5), top + mm(1.5), qs - mm(3));
+      x.strokeStyle = "#C9CDD3"; x.lineWidth = Math.max(1, mm(0.3)); x.strokeRect(qx, top, qs, qs);
+      if (!qrOK) { x.fillStyle = "#9AA0A6"; font(2.8); text("(không tạo được mã QR)", qx + qs / 2, top + qs / 2, "center"); }
+      x.fillStyle = INK; font(fs, "bold");
+      lines.forEach((ln, i) => {
+        const yy = top + mm(4.2) + i * lh;
+        if (ln.pair) { text("• " + ln.pair[0], colX, yy); const w0 = x.measureText("• " + ln.pair[0]).width; text("• " + ln.pair[1], colX + Math.max(w0 + mm(7), colW * 0.45), yy); }
+        else text((ln.first ? "• " : "") + ln.t, colX + (ln.first ? 0 : bw), yy);
+      });
+      let Y = BY0 + BH0;
 
       // ===== XÁC NHẬN ĐỐI CHIẾU =====
       const BY = Math.max(Y + mm(10), A4H - mm(72)), BH = mm(52), BW = Rr - L;
@@ -6511,10 +6522,50 @@
           if (code === "host_unavailable") { toast("Ứng dụng này không lưu được tệp — hãy mở trang bằng trình duyệt", "warn"); return false; }
         }
       }
+      // iPhone / máy cảm ứng: PDF, ảnh A4 gửi thẳng qua bảng Chia sẻ, CHỈ kèm tệp — không kèm
+      // đường dẫn trang (nếu mở PDF trong Safari rồi Chia sẻ > Mail, iOS tự chèn link trang web)
+      if (/\.(pdf|jpe?g)$/i.test(filename) && shareFileOnly.ok(blob, filename)) return await shareFileOnly(blob, filename);
       triggerDownload(blob, filename);
       toast(`Đã tải ${filename}`, "ok");
       return true;
     }
+    async function shareFileOnly(blob, filename) {
+      const file = new File([blob], filename, { type: blob.type || "application/octet-stream" });
+      const go = async () => {
+        try { await navigator.share({ files: [file] }); return true; }   // không truyền url / text / title
+        catch (e) {
+          if (e && e.name === "AbortError") { toast("Đã đóng bảng chia sẻ", "info"); return false; }
+          throw e;
+        }
+      };
+      try { return await go(); }
+      catch (e) {
+        if (!(e && e.name === "NotAllowedError")) { triggerDownload(blob, filename); toast(`Đã tải ${filename}`, "ok"); return true; }
+        // tạo tệp lâu nên iPhone đòi bấm lại: hiện 1 nút để gửi
+        return await new Promise((res) => {
+          const ov = document.createElement("div");
+          ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px";
+          ov.innerHTML = `<div style="background:#fff;border-radius:16px;padding:20px;max-width:360px;width:100%;text-align:center;font:16px/1.4 system-ui,sans-serif">
+            <div style="font-weight:700;margin-bottom:6px">Tệp đã sẵn sàng</div><div style="color:#5F6670;margin-bottom:16px;word-break:break-all">${escapeHTML(filename)}</div>
+            <button type="button" data-a="go" style="width:100%;min-height:48px;border:0;border-radius:12px;background:#7A1124;color:#fff;font-weight:700;font-size:16px">Gửi / Lưu tệp</button>
+            <button type="button" data-a="x" style="width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:#5F6670;font-size:16px">Đóng</button></div>`;
+          ov.addEventListener("click", async (ev) => {
+            const a = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-a");
+            if (a === "x" || ev.target === ov) { ov.remove(); res(false); return; }
+            if (a !== "go") return;
+            ov.remove();
+            try { res(await go()); } catch (e2) { triggerDownload(blob, filename); toast(`Đã tải ${filename}`, "ok"); res(true); }
+          });
+          document.body.appendChild(ov);
+        });
+      }
+    }
+    shareFileOnly.ok = (blob, filename) => {
+      try {
+        if (!navigator.share || !navigator.canShare || !matchMedia("(pointer: coarse)").matches) return false;
+        return navigator.canShare({ files: [new File([blob], filename, { type: blob.type || "application/octet-stream" })] });
+      } catch (e) { return false; }
+    };
 
     function triggerDownload(blob, filename) {
       const url = URL.createObjectURL(blob);
