@@ -307,7 +307,7 @@
     .side-box:not(.has) .side-label { display: none; }
     .side-box.has { border-color: #E2C7CD; background: #fff; }
     .side-box.has::before { display: none; }
-    .side-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .side-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #2b2b2b; }
     .side-box svg { width: 28px; height: 28px; }
     .side-box small { font-weight: 500; font-size: 11.5px; color: var(--text-muted); }
     .side-box input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; z-index: 3; }
@@ -4490,6 +4490,22 @@
           if (!res) res = r; else res.alt = (res.alt || []).concat([r]);
           if (qr || isComplete(r)) { done = true; break; }
         }
+        // mặt sau, thẻ đã nắn mà chưa thấy 3 dòng mã: đọc riêng dải chứa mã (đáy thẻ; dải trên phòng thẻ bị ngược),
+        // bỏ vân tay / chip / quốc huy gây nhiễu, phóng to cho chữ mã lớn hơn
+        if (!done && rect && opts && opts.side === "back" && !(res.mrz && res.mrz.compOK)) {
+          for (const top of [false, true]) {
+            const W = canvas.width, H = canvas.height, bh = Math.round(H * 0.45), k = Math.min(2, 2000 / W);
+            const band = document.createElement("canvas"); band.width = Math.round(W * k); band.height = Math.round(bh * k);
+            const g = band.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(canvas, 0, top ? 0 : H - bh, W, bh, 0, 0, band.width, band.height);
+            const r = await readOnce(band, presets[0], (t) => prog(label + "đọc kỹ 3 dòng mã • " + t));
+            if (r.mrz && (!res.mrz || r.mrz.conf > res.mrz.conf)) {
+              res.mrz = r.mrz;
+              if (r.dates && r.dates.length) res.dates = r.dates;
+              if (r.numbers && r.numbers.length) res.numbers = r.numbers;
+            }
+            if (res.mrz && res.mrz.compOK) { done = true; break; }
+          }
+        }
         // ảnh đã nắn mà vẫn chưa đủ -> đọc thêm ảnh gốc (phòng khi tìm nhầm khung thẻ)
         if (!done && rect) {
           const r = await readOnce(orig, presets[0], (t) => prog(label + "đọc ảnh gốc • " + t));
@@ -6839,7 +6855,9 @@
       // mặt trước đã có mã QR -> dữ liệu đã đủ, mặt sau chỉ để đối chiếu
       const other = sides[side === "front" ? "back" : "front"];
       if (other && (other.qr || (other.res && other.res.fast))) return ["Không bắt buộc — đã có QR", "ok"];
-      return [side === "back" ? "⚠ Không thấy 3 dòng mã — chụp lại trọn thẻ" : "⚠ Chưa đọc được — chụp lại trọn thẻ", "warn"];
+      if (side === "back" && !other) return ["Chưa đọc được 3 dòng mã — chụp mặt trước (có QR) là đủ", ""];
+      if (side === "back" && ocrMerged && ocrMerged.cccd && ocrMerged.dob && ocrMerged.nameVN) return ["Đã có đủ số thẻ, họ tên, ngày sinh từ mặt trước", "ok"];
+      return [side === "back" ? "⚠ Chưa đọc được 3 dòng mã — chụp lại thẳng, đủ 4 mép thẻ, hoặc bật AI" : "⚠ Chưa đọc được — chụp lại trọn thẻ, hoặc bật AI", "warn"];
     }
 
     function renderSideBox(side) {
