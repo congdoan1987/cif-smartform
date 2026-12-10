@@ -3856,13 +3856,14 @@
        Bộ giải mã QR rất nhạy với cỡ ô mã: cùng một ảnh có cỡ đọc được, có cỡ không.
        budgetMs: thời gian tối đa (0 = chỉ thử 1 lần nhanh). */
     let qrLiveTick = 0;
-    // thẻ đã nắn thẳng (ngang): mã QR ở góc trên bên phải (hoặc dưới trái nếu ảnh ngược) -> cắt đúng vùng, thử 2 cỡ
-    function qrCorner(card) {
+    // thẻ đã nắn thẳng (ngang): cắt đúng vùng góc có mã QR rồi thử 2 cỡ (mặt trước: góc trên phải; mặt sau Căn cước: thử cả 4 góc)
+    function qrCorner(card, all4) {
       const W = card.width, H = card.height;
       if (!W || !H || W < H) return "";
-      for (const [fx, fy] of [[0.62, 0], [0, 0.45]]) {
+      const spots = all4 ? [[0.62, 0], [0, 0], [0, 0.45], [0.62, 0.45]] : [[0.62, 0], [0, 0.45]];
+      for (const [fx, fy] of spots) {
         const x = W * fx, y = H * fy, w = W * 0.38, h = H * 0.55;
-        for (const S of [700, 1000]) {
+        for (const S of (all4 ? [760] : [700, 1000])) {
           const c = document.createElement("canvas"), k = S / Math.max(w, h);
           c.width = Math.round(w * k); c.height = Math.round(h * k);
           const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(card, x, y, w, h, 0, 0, c.width, c.height);
@@ -4414,8 +4415,8 @@
         let qr = null;
         if (opts && opts.qrText) qr = parseQR(opts.qrText);   // mã QR đã đọc được ngay từ camera
         const isBack = !!(opts && opts.side === "back");
-        // mặt sau không có mã QR (QR nằm ở mặt trước) -> bỏ qua để đọc nhanh hơn
-        if (!qr && !isBack) try {
+        // CCCD gắn chip: QR ở mặt trước • Căn cước (mẫu 2024): QR ở mặt sau -> mặt nào cũng thử 1 lần nhanh
+        if (!qr) try {
           let v = "";
           if (typeof qrDetector !== "undefined" && qrDetector) { try { const c = await qrDetector.detect(canvas); v = (c && c[0] && c[0].rawValue) || ""; } catch (e) {} }
           if (!v) v = qrRobust(canvas, canvas.width, canvas.height, 0);   // 1 lần thử nhanh; tìm kỹ hơn sau khi đã nắn thẻ
@@ -4436,8 +4437,8 @@
           rect = CardFind.rectify(canvas);
           if (rect) {
             canvas = rect.canvas;
-            if (!qr && !isBack) try {   // thẻ đã nắn: mã QR nằm góc trên bên phải -> đọc đúng vùng đó, phóng to
-              const v = qrCorner(canvas) || qrRobust(canvas, canvas.width, canvas.height, 250);
+            if (!qr) try {   // thẻ đã nắn: đọc đúng vùng góc có mã QR, phóng to (mặt sau: thử cả 4 góc)
+              const v = qrCorner(canvas, isBack) || (isBack ? "" : qrRobust(canvas, canvas.width, canvas.height, 250));
               if (v) qr = parseQR(v);
             } catch (e) {}
             if (qr && !(opts && opts.fullOcr)) {
@@ -4446,8 +4447,8 @@
             }
           }
         }
-        if (!rect && !qr && !isBack) try {   // không nắn được thẻ -> tìm mã QR kỹ trên ảnh gốc
-          const v = qrRobust(canvas, canvas.width, canvas.height, 600); if (v) qr = parseQR(v);
+        if (!rect && !qr) try {   // không nắn được thẻ -> tìm mã QR kỹ trên ảnh gốc
+          const v = qrRobust(canvas, canvas.width, canvas.height, isBack ? 300 : 600); if (v) qr = parseQR(v);
           if (qr && !(opts && opts.fullOcr)) return { qr, mrz: null, dates: [], numbers: [], rows: [], fields: {}, kind: "normal", fast: true };
         } catch (e) {}
         const ik = imageKind(canvas);
