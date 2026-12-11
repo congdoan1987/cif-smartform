@@ -452,6 +452,8 @@
     .vault-panel.ok { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
     .vault-panel.warn { background: #FFFBEB; color: #92400E; border-color: #FDE68A; }
     .vault-panel .vp-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    #confirmModal { z-index: 10001; }   /* hộp xác nhận luôn nằm trên khung xem A4 */
+    #confirmText { white-space: pre-line; word-break: break-word; }
     .net-modal { position: fixed; inset: 0; z-index: 9999; background: rgba(20,6,10,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
     .net-box { background: #fff; border-radius: 14px; max-width: 520px; width: 100%; max-height: 90vh; overflow: auto; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.35); border-top: 5px solid #A6192E; }
     .net-box h3 { font-size: 17px; color: #7A1124; margin-bottom: 10px; }
@@ -5286,12 +5288,29 @@
       branch: "AGRIBANK CHI NHÁNH KBANG ĐÔNG GIA LAI", place: "Kbang", teller: "ĐINH CÔNG ĐOÀN"
     };
     function a4Org() { try { return Object.assign({}, A4_ORG_DEF, JSON.parse(localStorage.getItem(A4_ORG_KEY) || "{}")); } catch (e) { return Object.assign({}, A4_ORG_DEF); } }
+    // khung nhập ngay trên trang (app Claude trên iPhone không hiện được hộp prompt() của trình duyệt)
     function a4EditOrg() {
-      const o = a4Org(), ask = (label, k) => { const v = prompt(label, o[k]); if (v === null) return false; o[k] = v.trim(); return true; };
-      if (!ask("Tên ngân hàng (dòng 1 đầu trang):", "bank") || !ask("Tên chi nhánh (dòng 2 đầu trang):", "branch")
-        || !ask("Nơi lập (in trước \"ngày … tháng … năm\"):", "place") || !ask("Họ tên giao dịch viên ký:", "teller")) return;
-      try { localStorage.setItem(A4_ORG_KEY, JSON.stringify(o)); } catch (e) {}
-      toast("Đã lưu thông tin đơn vị & người ký — áp dụng cho bản A4 tạo từ giờ", "ok");
+      const o = a4Org(), F = [["bank", "Tên ngân hàng (dòng 1 đầu trang)"], ["branch", "Tên chi nhánh (dòng 2 đầu trang)"],
+        ["place", "Nơi lập (in trước \"ngày … tháng … năm\")"], ["teller", "Họ tên giao dịch viên ký"]];
+      const ov = document.createElement("div");
+      ov.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
+      ov.innerHTML = `<form style="background:#fff;border-radius:16px;padding:18px;max-width:440px;width:100%;font:16px/1.4 system-ui,sans-serif;max-height:90vh;overflow:auto">
+        <div style="font-weight:700;font-size:17px;margin-bottom:12px;color:#7A1124">Đơn vị &amp; người ký trên bản A4</div>
+        ${F.map(([k, lb]) => `<label style="display:block;margin-bottom:10px;font-weight:600;font-size:14px">${escapeHTML(lb)}
+          <input name="${k}" value="${escapeHTML(o[k] || "")}" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;font-size:16px;padding:10px 12px;border:1px solid #D9DCE1;border-radius:10px"></label>`).join("")}
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button type="button" data-a="x" style="flex:1;min-height:46px;border:1px solid #D9DCE1;border-radius:12px;background:#fff;font-size:16px">Huỷ</button>
+          <button type="submit" style="flex:1;min-height:46px;border:0;border-radius:12px;background:#7A1124;color:#fff;font-weight:700;font-size:16px">Lưu</button>
+        </div></form>`;
+      const form = ov.querySelector("form");
+      ov.addEventListener("click", (e) => { if (e.target === ov || (e.target.getAttribute && e.target.getAttribute("data-a") === "x")) ov.remove(); });
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        F.forEach(([k]) => { o[k] = form.elements[k].value.trim(); });
+        try { localStorage.setItem(A4_ORG_KEY, JSON.stringify(o)); } catch (er) {}
+        ov.remove(); toast("Đã lưu — áp dụng cho bản A4 tạo từ giờ", "ok");
+      });
+      document.body.appendChild(ov);
     }
     // dựng tờ A4 theo mẫu chi nhánh: khung viền đôi, tên ngân hàng / chi nhánh, "ĐÃ ĐỐI CHIẾU BẢN GỐC",
     // 2 mặt thẻ đúng kích thước thật, khối ký giao dịch viên, khung trích xuất dữ liệu mã QR
@@ -5461,7 +5480,7 @@
         else if (a === "zoom") { ov.querySelector(".a4-view").classList.toggle("full"); e.target.textContent = ov.querySelector(".a4-view").classList.contains("full") ? "🔍 Vừa màn hình" : "🔍 Phóng to 100%"; }
         else if (a === "jpg") await saveFile(blob, a4Name(rec) + ".jpg");
         else if (a === "pdf") await saveFile(await pdfFromJpegs([blob]), a4Name(rec) + ".pdf");
-        else if (a === "del") { if (confirm("Xoá bản A4 của hồ sơ này?")) { await A4Store.del(id); a4Keys.delete(String(id)); ov.remove(); renderList(); } }
+        else if (a === "del") { if (await askConfirm("Xoá bản A4 của hồ sơ này?", "Xoá")) { await A4Store.del(id); a4Keys.delete(String(id)); ov.remove(); renderList(); } }
       });
       document.body.appendChild(ov);
     }
@@ -5942,7 +5961,7 @@
 #@web
         if (ok) toast("Đã chép link — mở Safari, dán vào thanh địa chỉ rồi bấm Bật Camera", "ok");
 #@end
-        else prompt("Sao chép link này rồi mở bằng Safari:", APP_URL);
+        else askConfirm("Không tự chép được. Link mở bằng Safari:\n" + APP_URL, "Đóng");
       }
       function retry() { try { localStorage.removeItem("qcBlocked"); } catch (e) {} blocked(false); start(); }
       try { if (localStorage.getItem("qcBlocked") === "1") setTimeout(() => blocked(true), 0); } catch (e) {}
@@ -7495,14 +7514,14 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
           }
           localStorage.setItem(BRAND_KEY, url);
           renderBrandLogo();
-        } catch (e) { alert("Không đọc được tệp ảnh logo này."); }
+        } catch (e) { toast("Không đọc được tệp ảnh logo này.", "warn"); }
       };
       inp.click();
     }
-    function removeBrandLogo(e) {
+    async function removeBrandLogo(e) {
       if (e) e.preventDefault();
       let has = false; try { has = !!localStorage.getItem(BRAND_KEY); } catch (er) {}
-      if (has && confirm("Gỡ logo khỏi đầu trang?")) { try { localStorage.removeItem(BRAND_KEY); } catch (er) {} renderBrandLogo(); }
+      if (has && await askConfirm("Gỡ logo khỏi đầu trang?", "Gỡ logo")) { try { localStorage.removeItem(BRAND_KEY); } catch (er) {} renderBrandLogo(); }
     }
     function initBrandLogo() {
       document.querySelectorAll(".brand-logo").forEach(el => {
