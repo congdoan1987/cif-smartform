@@ -6785,7 +6785,7 @@
       const s = sides[side];
       const useAI = aiActive();
       // AI đọc cùng lúc cả 2 mặt đang có (song song với bộ đọc offline)
-      const aiP = useAI ? startAIForSides() : null;
+      const aiP = useAI ? startAIForSide(side) : null;
       s.res = await CardReader.analyze(s.canvas, (msg) => setStatus(`${useAI ? "AI + offline • " : ""}${side === "front" ? "Mặt trước" : "Mặt sau"}: ${msg}`, "info"), s.qrText ? { qrText: s.qrText, side } : { side });
       s.qr = s.res && s.res.qr ? "qr" : "";
       if (aiP) {
@@ -6800,13 +6800,27 @@
       }
     }
 
-    // Kết quả AI cho cả thẻ (mặt trước + mặt sau gửi chung 1 lần)
-    let sideAI = null, sideAIToken = 0;
-    async function startAIForSides() {
-      const token = ++sideAIToken;
-      const canv = ["front", "back"].map(k => sides[k] && sides[k].canvas).filter(Boolean);
-      const r = await aiReadCanvas(canv);
-      if (token === sideAIToken && r) sideAI = r;
+    // Kết quả AI: mỗi mặt gửi riêng 1 lần ngay khi chụp (chụp mặt sau không gửi lại mặt trước), rồi gộp
+    let sideAI = null, sideAIToken = 0, sideAIRes = { front: null, back: null };
+    const sideAITok = { front: 0, back: 0 };
+    function mergeAI(f, b) {
+      if (!f || !b) return f || b || null;
+      const out = Object.assign({}, f);
+      for (const k of Object.keys(b)) {
+        if (k === "mrzOK") continue;
+        const backFirst = k === "issueDate" || k === "expiryDate" || k === "mrz" || k === "oldID";
+        if (b[k] && (!out[k] || backFirst)) out[k] = b[k];
+      }
+      out.mrzOK = Object.assign({}, f.mrzOK || {}, b.mrzOK || {});
+      return out;
+    }
+    async function startAIForSide(side) {
+      const token = ++sideAITok[side], all = sideAIToken, s = sides[side];
+      if (!s || !s.canvas) return null;
+      const r = await aiReadCanvas(s.canvas);
+      if (token !== sideAITok[side] || all !== sideAIToken) return null;   // đã chụp lại / thẻ mới
+      sideAIRes[side] = r;
+      sideAI = mergeAI(sideAIRes.front, sideAIRes.back);
       return r;
     }
 
@@ -6963,7 +6977,7 @@
     }
 
     function resetSides() {
-      sideAI = null; sideAIToken++;
+      sideAI = null; sideAIToken++; sideAIRes = { front: null, back: null };
       sides.front = null; sides.back = null; ocrMerged = null;
       renderSideBox("front"); renderSideBox("back");
       document.getElementById("ocrResult").innerHTML = "";
@@ -7036,7 +7050,11 @@ Quy tắc:
 - noi_thuong_tru_hoac_cu_tru: thẻ CCCD lấy "Nơi thường trú"; thẻ Căn cước lấy "Nơi cư trú". Nếu xuống dòng thì nối bằng ", ". Giữ nguyên cách viết hoa như trên thẻ.
 - ngay_cap: ở mặt sau, dòng "Ngày, tháng, năm" (CCCD) hoặc "Ngày, tháng, năm cấp" (Căn cước).
 - ngay_het_han: "Có giá trị đến" (CCCD) hoặc "Ngày, tháng, năm hết hạn" (Căn cước); nếu ghi "Không thời hạn" thì trả "KHÔNG THỜI HẠN".
-- mrz: chép nguyên 3 dòng mã ở đáy mặt sau (ký tự A-Z, 0-9, <), mỗi dòng 30 ký tự; không có thì null.`;
+- mrz: chép nguyên 3 dòng mã ở đáy mặt sau (ký tự A-Z, 0-9, <), mỗi dòng 30 ký tự; không có thì null.
+Tự kiểm tra trước khi trả lời (đọc lại ảnh nếu lệch):
+- so_cccd: chữ số thứ 4 = thế kỷ + giới tính (0 Nam/1 Nữ: sinh 1900-1999; 2 Nam/3 Nữ: sinh 2000-2099); chữ số 5-6 = 2 số cuối năm sinh.
+- ngay_het_han thường là đúng ngày, tháng sinh của năm tròn 14, 25, 40 hoặc 60 tuổi.
+- Nếu có mrz: số CCCD ở dòng 1 (ô 16-27) và ngày sinh YYMMDD đầu dòng 2 phải khớp các trường đã đọc.`;
 
       async function toJpeg(src, maxSide) {
         const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight;
@@ -7062,7 +7080,23 @@ Quy tắc:
         if (!prov) throw { code: "no_provider", message: "Chưa cấu hình AI (cần mở trong claude.ai hoặc nhập khóa API)" };
         const list = canvases.slice(0, prov === "claude" ? Math.max(1, sampleImgMax) : 4);
         const blobs = [];
-        for (const c of list) blobs.push(await toJpeg(c, 1800));
+        for (const c of list) blobs.push(await toJpeg(c, 1568));
+        const once = async () => {
+          const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 45000);
+          if (signal) signal.addEventListener("abort", () => ac.abort(), { once: true });
+          try { return await callAI(prov, blobs, ac.signal); }
+          catch (e) { if (ac.signal.aborted && !(signal && signal.aborted)) throw { code: "timeout", message: "AI phản hồi quá lâu" }; throw e; }
+          finally { clearTimeout(tm); }
+        };
+        try { return await once(); }
+        catch (e) {
+          const c = e && e.code, transient = !c || c === "rate_limited" || c === "upstream_error" || c === "timeout" || c === "invalid_json" || (e instanceof TypeError);
+          if (!transient || (signal && signal.aborted)) throw e;
+          await new Promise(r => setTimeout(r, 1500));
+          return await once();
+        }
+      }
+      async function callAI(prov, blobs, signal) {
         if (prov === "claude") {
           return await sampleFn.json(PROMPT, { images: blobs, modelTier: "default", signal, cache: false });
         }
@@ -7072,12 +7106,12 @@ Quy tắc:
         const resp = await fetch("https://api.anthropic.com/v1/messages", {
           method: "POST", signal,
           headers: { "content-type": "application/json", "x-api-key": settings.key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
-          body: JSON.stringify({ model: settings.model, max_tokens: 1500, messages: [{ role: "user", content }] })
+          body: JSON.stringify({ model: settings.model, max_tokens: 1200, temperature: 0, messages: [{ role: "user", content }] })
         });
         if (!resp.ok) {
           let msg = "Lỗi máy chủ AI (" + resp.status + ")";
           try { const j = await resp.json(); if (j && j.error && j.error.message) msg += ": " + j.error.message; } catch (e) {}
-          throw { code: resp.status === 401 ? "bad_key" : "upstream_error", message: msg };
+          throw { code: resp.status === 401 ? "bad_key" : resp.status === 429 || resp.status === 529 ? "rate_limited" : resp.status >= 500 ? "upstream_error" : "bad_request", message: msg };
         }
         const j = await resp.json();
         const text = (j.content || []).filter(x => x.type === "text").map(x => x.text).join("");
@@ -7176,6 +7210,7 @@ Quy tắc:
         if (c === "no_provider") return e.message;
         if (c === "refused") return "AI từ chối đọc ảnh này.";
         if (c === "cancelled") return "Đã dừng.";
+        if (c === "timeout") return "AI phản hồi quá lâu (mạng yếu?) — đã thử lại 1 lần.";
         return (e && e.message) ? e.message : "Lỗi không xác định khi gọi AI";
       }
 
@@ -7272,9 +7307,17 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
     }
 
     // Đọc 1 hoặc nhiều ảnh (cùng một người) bằng AI; trả về kết quả đã chuẩn hóa hoặc null nếu lỗi
+    // cắt thẳng thẻ cho AI (nới 3% để không mất chữ sát mép / 3 dòng mã); không tìm được thẻ thì gửi ảnh gốc
+    function aiCardCrop(c) {
+      try {
+        const d = CardFind.detectCard(c);
+        if (d && d.areaFrac > 0.15) return CardFind.warp(c, CardFind.order(d.pts), 1568, 1.03, 1.04);
+      } catch (e) {}
+      return c;
+    }
     async function aiReadCanvas(canvasOrList) {
       if (!aiActive()) return null;
-      const list = Array.isArray(canvasOrList) ? canvasOrList : [canvasOrList];
+      const list = (Array.isArray(canvasOrList) ? canvasOrList : [canvasOrList]).map(aiCardCrop);
       try { return AIReader.normalize(await AIReader.read(list)); }
       catch (e) { setStatus("AI: " + AIReader.errText(e) + " — dùng kết quả đọc offline.", "warn"); return null; }
     }
@@ -8454,6 +8497,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
           cardType: typeof currentCardType !== "undefined" ? currentCardType : "",
           editingId: typeof editingId !== "undefined" ? editingId : null,
           sideAI: typeof sideAI !== "undefined" ? sideAI : null,
+          sideAIRes: typeof sideAIRes !== "undefined" ? sideAIRes : null,
           formThumb: typeof formThumb !== "undefined" ? formThumb : "", formThumbBack: typeof formThumbBack !== "undefined" ? formThumbBack : "",
           manual: { prov: (document.getElementById("inpCifProv") || {}).dataset ? document.getElementById("inpCifProv").dataset.manual || "" : "", ward: document.getElementById("inpCifWard") ? document.getElementById("inpCifWard").dataset.manual || "" : "" }
         };
@@ -8475,6 +8519,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
             if (x) { sides[k] = { canvas: null, thumb: x.thumb, view: x.thumb, res: x.res, qr: x.qr, qrText: x.qrText, reading: false, fileName: x.fileName, restored: true }; if (typeof renderSideBox === "function") renderSideBox(k); }
           }
           if (d.sideAI && typeof sideAI !== "undefined") sideAI = d.sideAI;
+          if (d.sideAIRes && typeof sideAIRes !== "undefined") sideAIRes = d.sideAIRes;
           if ((sides.front || sides.back) && typeof mergeSides === "function") { mergeSides(); renderOcrResult(); if (typeof renderRefImages === "function") renderRefImages(); }
         }
         if (d.cardType && typeof setCardType === "function") setCardType(d.cardType);
