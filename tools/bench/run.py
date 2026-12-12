@@ -17,7 +17,8 @@ async def main():
         pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/index.html"); await pg.wait_for_timeout(1500)
         await pg.add_script_tag(content=(ROOT / "tools/bench/qr-bench.js").read_text(encoding="utf-8"))
-        r = await pg.evaluate(f"qrBench({N}, {F})")
+        extra = sys.argv[3] if len(sys.argv) > 3 else ""
+        r = await pg.evaluate(f"qrBench({N}, {F}{', ' + extra if extra else ''})")
         print(json.dumps(r, ensure_ascii=False)); 
         if errs: print("PAGE ERRORS:", errs[:5])
         await b.close()
