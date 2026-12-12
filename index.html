@@ -2745,11 +2745,31 @@
         });
 
         const Ldob = l2.slice(0, 6).map(digitLog), Lc6 = digitLog(l2[6]);
-        // số CCCD chứa 2 số cuối năm sinh (chữ số 5-6) -> ràng buộc mạnh cho ngày sinh
+        // số CCCD chứa 2 số cuối năm sinh (chữ số 5-6) -> ràng buộc cho ngày sinh. Số CCCD trong MRZ có
+        // 2 số kiểm tra: khi cả 2 khớp thì số CCCD rất đáng tin -> ép năm sinh theo số CCCD
         const yy = num.digits.slice(4, 6);
-        const dob = searchDigits(Ldob, (seq) => { const s = seq.join(""); return Lc6[checkDigit(s)] + (validYYMMDD(s) ? 0 : -15) + (s.slice(0, 2) === yy ? 2 : -4); });
+        const numOK = Math.exp(Lc29[checkDigit(num.digits)]) > 0.2 && Math.exp(Lc14[checkDigit(num.digits.slice(3))]) > 0.2;
+        const pick = (L, extra, res, cands) => {   // so kết quả dò với các ứng viên dựng sẵn
+          const sc = (str) => str.split("").reduce((a, ch, i) => a + L[i][+ch], 0) + extra(str.split("").map(Number));
+          let best = res; for (const c of cands) if (/^\d{6}$/.test(c) && sc(c) > best.score) best = { digits: c, score: sc(c) };
+          return best;
+        };
+        const dobExtra = (seq) => { const s = seq.join(""); return Lc6[checkDigit(s)] + (validYYMMDD(s) ? 0 : -15) + (s.slice(0, 2) === yy ? (numOK ? 3 : 2) : (numOK ? -15 : -4)); };
+        let dob = searchDigits(Ldob, dobExtra);
+        dob = pick(Ldob, dobExtra, dob, [yy + dob.digits.slice(2)]);
+        if (numOK && dob.digits.slice(0, 2) !== yy) dob = { digits: yy + dob.digits.slice(2), score: -Infinity };   // luật số định danh: số 5-6 = năm sinh
+        // ngày hết hạn = đúng ngày sinh nhật năm tròn 14 / 25 / 40 / 60 tuổi (hoặc 99-12-31: không thời hạn)
+        const c4 = +num.digits[3], birthYear = (c4 <= 1 ? 1900 : c4 <= 3 ? 2000 : 2100) + +dob.digits.slice(0, 2), mmdd = dob.digits.slice(2);
+        const miles = [14, 25, 40, 60].map(a => String((birthYear + a) % 100).padStart(2, "0") + mmdd);
         const Lexp = l2.slice(8, 14).map(digitLog), Lc14b = digitLog(l2[14]);
-        const exp = searchDigits(Lexp, (seq) => { const s = seq.join(""); return Lc14b[checkDigit(s)] + (validYYMMDD(s) ? 0 : -15); });
+        const expExtra = (seq) => { const s = seq.join(""); return Lc14b[checkDigit(s)] + (validYYMMDD(s) ? 0 : -15) + (s === "991231" || miles.includes(s) ? 2 : s.slice(2) === mmdd ? -2 : -6); };
+        let exp = searchDigits(Lexp, expExtra);
+        exp = pick(Lexp, expExtra, exp, miles.concat(["991231"]));
+        // số kiểm tra của hạn thẻ không khớp và hạn không rơi đúng mốc tuổi -> chỉ chọn trong các mốc hợp lệ
+        const compFor = (e) => { const l1x = "IDVNM" + num.digits.slice(3) + checkDigit(num.digits.slice(3)) + num.digits + "<<" + checkDigit(num.digits);
+          return Math.exp(digitLog(l2[29])[checkDigit(l1x.slice(5, 30) + dob.digits + checkDigit(dob.digits) + e + checkDigit(e) + "<<<<<<<<<<<")]) > 0.2; };
+        if ((Math.exp(Lc14b[checkDigit(exp.digits)]) <= 0.2 || !compFor(exp.digits)) && !miles.includes(exp.digits) && exp.digits !== "991231")
+          exp = pick(Lexp, expExtra, { digits: miles[0], score: -Infinity }, miles.concat(["991231"]));
 
         // giới tính: MRZ + chữ số thứ 4 của số CCCD (chẵn = Nam, lẻ = Nữ)
         const parity = parseInt(num.digits[3], 10) % 2 === 1 ? "F" : "M";
@@ -2921,7 +2941,7 @@
         return { mrz, dates: tokens.dates, numbers: tokens.numbers, lines, gray, W, H };
       }
 
-      return { readGray, classify, features, components, buildLines, checkDigit, CLASSES };
+      return { readGray, classify, features, components, buildLines, checkDigit, CLASSES, _decodeMRZ: decodeMRZ };
     })();
 
     /* =========================================================================
