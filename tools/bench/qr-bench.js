@@ -14,7 +14,7 @@
     return { text: `${id}|${old}|${name}|${d}${m}${y}|${nam ? "Nam" : "Nữ"}|${XA[Math.floor(r() * XA.length)]}|${String(1 + Math.floor(r() * 28)).padStart(2, "0")}0${1 + Math.floor(r() * 9)}2021`, id };
   }
   async function frame(sc, text) {
-    const r = rng(sc.seed), W = 1920, H = 1080;
+    const r = rng(sc.seed), W = sc.W || 1920, H = sc.H || 1080;
     const q = document.createElement("canvas"), n = QREnc.encode(text).size + 8, S = Math.round(n * sc.mod);
     q.width = q.height = S; QREnc.draw(q.getContext("2d"), text, 0, 0, S);
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
@@ -60,11 +60,13 @@
     }
     return out;
   }
-  window.__benchFrames = async (N) => { const out = []; for (const sc of scenarios(N)) { const cd = card(rng(sc.seed)); out.push({ f: await frame(sc, cd.text), text: cd.text, mod: sc.mod }); } return out; };
-  window.qrBench = async function (N, maxFrames) {
+  window.__benchFrames = async (N, W, H, mods) => { const out = []; for (const sc of scenarios(N)) { if (W) { sc.W = W; sc.H = H; } if (mods) sc.mod = mods[sc.seed % mods.length]; const cd = card(rng(sc.seed)); out.push({ f: await frame(sc, cd.text), text: cd.text, mod: sc.mod }); } return out; };
+  window.qrBench = async function (N, maxFrames, W, H, mods) {
     N = N || 120; maxFrames = maxFrames || 8;
     const res = { n: 0, ok: 0, wrong: 0, framesSum: 0, msSum: 0, msAll: 0, fail: [], byMod: {} };
     for (const sc of scenarios(N)) {
+      if (W) { sc.W = W; sc.H = H; }
+      if (mods) sc.mod = mods[sc.seed % mods.length];
       const cd = card(rng(sc.seed)), f = await frame(sc, cd.text);
       let got = "", t0 = performance.now(), k = 0, spent = 0;
       for (; k < maxFrames && !got; k++) got = QCam._readFrame(f) || "";
