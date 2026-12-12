@@ -6792,15 +6792,51 @@
 
     async function handleSideInput(event, side) {
       const file = event.target.files && event.target.files[0];
+      const lib = !(event.target && event.target.hasAttribute && event.target.hasAttribute("capture"));
       event.target.value = "";
       if (!file) return;
       stopLiveScan();
-      const img = await loadImageFile(file);
-      if (!img) { toast("Không đọc được ảnh này", "warn"); return; }
+      setStatus(`Đã nhận ảnh ${side === "front" ? "mặt trước" : "mặt sau"} — đang xử lý…`, "info");
+      let img = await loadImageFile(file);
+      if (!img) { await sleep(300); img = await loadImageFile(file); }   // iPhone đôi khi trả tệp chậm: thử lại 1 lần
+      if (!img) { toast("Không đọc được ảnh này — chụp lại giúp", "warn"); setStatus("Không đọc được ảnh vừa chụp — chụp lại giúp.", "warn"); return; }
       const canvas = makeCanvasFrom(img, img.naturalWidth, img.naturalHeight, 2000);
-      const lib = !(event.target && event.target.hasAttribute && event.target.hasAttribute("capture"));
+      img.src = "";   // nhả ảnh gốc 12 MP khỏi bộ nhớ ngay
+      sidePending.save(side, canvas, lib, 0);
       await ingestSideCanvas(side, canvas, file.name || "", undefined, undefined, lib);
+      sidePending.clear(side);
     }
+    // Ảnh vừa chụp được cất ngay (trước khi đọc chữ). Nếu iPhone tải lại trang vì thiếu bộ nhớ
+    // trong lúc đọc, lần mở sau tự khôi phục ảnh và đọc lại ở chế độ nhẹ hơn.
+    const sidePending = {
+      key: (side) => "sidePending_" + side,
+      save(side, canvas, lib, tries) {
+        try {
+          const c = makeCanvasFrom(canvas, canvas.width, canvas.height, 1600);
+          localStorage.setItem(this.key(side), JSON.stringify({ t: Date.now(), lib: !!lib, tries, data: c.toDataURL("image/jpeg", 0.85) }));
+        } catch (e) {}
+      },
+      clear(side) { try { localStorage.removeItem(this.key(side)); } catch (e) {} },
+      async resume() {
+        for (const side of ["front", "back"]) {
+          let p = null; try { p = JSON.parse(localStorage.getItem(this.key(side)) || "null"); } catch (e) {}
+          if (!p || !p.data || Date.now() - p.t > 30 * 60e3) { this.clear(side); continue; }
+          const img = new Image(); img.src = p.data;
+          try { await img.decode(); } catch (e) { this.clear(side); continue; }
+          const canvas = makeCanvasFrom(img, img.naturalWidth, img.naturalHeight, p.tries ? 1200 : 1600);
+          const name = side === "front" ? "mặt trước" : "mặt sau";
+          if (p.tries >= 2) {   // đã thử đọc 2 lần đều bị gián đoạn: giữ ảnh (để tạo A4), bỏ qua đọc chữ
+            sides[side] = { canvas, thumb: makeThumbFromSource(canvas, canvas.width, canvas.height), view: p.data, res: null, qr: "", reading: false,
+              fileName: "", qrText: "", lib: p.lib, error: "Đọc bị gián đoạn — bật AI hoặc nhập tay" };
+            renderSideBox(side); this.clear(side); toast(`Đã khôi phục ảnh ${name} (chưa đọc được chữ)`, "warn"); continue;
+          }
+          toast(`Đã khôi phục ảnh ${name} vừa chụp — đang đọc lại`, "info");
+          this.save(side, canvas, p.lib, (p.tries || 0) + 1);
+          await ingestSideCanvas(side, canvas, "", undefined, undefined, p.lib);
+          this.clear(side);
+        }
+      }
+    };
 
     // Nhận 1 ảnh (từ tệp hoặc từ Camera đọc chữ) cho mặt trước / mặt sau rồi đọc chữ
     async function ingestSideCanvas(side, canvas, fileName, what, qrText, lib) {
@@ -6879,19 +6915,31 @@
       return [side === "back" ? "⚠ Chưa đọc được 3 dòng mã — chụp lại thẳng, đủ 4 mép thẻ, hoặc bật AI" : "⚠ Chưa đọc được — chụp lại trọn thẻ, hoặc bật AI", "warn"];
     }
 
+    // mỗi mặt 1 nút chọn ảnh CỐ ĐỊNH: ô cập nhật lúc camera đang mở cũng không làm mất ảnh trả về
+    const sideInputs = {};
+    function sideInputEl(side) {
+      if (!sideInputs[side]) {
+        const el = document.createElement("input"); el.type = "file"; el.accept = "image/*"; el.setAttribute("capture", "environment");
+        el.addEventListener("change", (ev) => handleSideInput(ev, side));
+        sideInputs[side] = el;
+      }
+      return sideInputs[side];
+    }
     function renderSideBox(side) {
       const box = document.getElementById(side === "front" ? "boxFront" : "boxBack");
       const s = sides[side];
       const label = side === "front" ? "Mặt trước" : "Mặt sau";
-      const input = `<input type="file" accept="image/*" capture="environment" onchange="handleSideInput(event, '${side}')" />`;
+      const input = "";
       if (!s) {
         box.className = "side-box";
         box.innerHTML = `<span class="side-label">${label}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Chụp ${label.toLowerCase()}<small>${side === "front" ? "có ảnh chân dung" : "có 3 dòng mã ở đáy"}</small>${input}`;
+        box.appendChild(sideInputEl(side));
         return;
       }
       const st = sideStatus(side) || ["", ""];
       box.className = "side-box has";
       box.innerHTML = `<img src="${s.thumb}" alt=""><span class="side-label">${label} • chụp lại</span><span class="side-chip ${st[1]}">${escapeHTML(st[0])}</span>${input}`;
+      box.appendChild(sideInputEl(side));
     }
 
     function resetSides() {
@@ -8510,7 +8558,9 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
       setInterval(() => { if (!document.hidden) saveDraft(); }, 15000);
       renderStorageNote();
       try { if (typeof CifTemplate !== "undefined") await CifTemplate.load(); } catch (e) {}
+      try { if (!sides.front) renderSideBox("front"); if (!sides.back) renderSideBox("back"); } catch (e) {}   // gắn nút chụp cố định
       restoreDraft();
+      try { await sidePending.resume(); } catch (e) {}
     }
 
     /* =========================================================================
