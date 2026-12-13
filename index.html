@@ -1062,7 +1062,7 @@
             <label class="switch"><input type="checkbox" id="optA4Review" onchange="saveOptions()"><span></span></label>
           </div>
           <div class="switch-row">
-            <div class="lbl">Phiên bản app<small id="appVer">13/12/2026 (bản 3)</small></div>
+            <div class="lbl">Phiên bản app<small id="appVer">13/12/2026 (bản 4)</small></div>
           </div>
         <div class="opt-sec">Đọc bằng AI</div>
         <div class="ai-bar">
@@ -5038,7 +5038,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "13/12/2026 (bản 3)";
+    const APP_VER = "13/12/2026 (bản 4)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
@@ -7107,10 +7107,37 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     const scoreMRZ = (r) => r.mrz ? r.mrz.conf + r.mrz.fixed + (r.mrz.compOK ? 0.5 : 0) : 0;
     const scoreRead = (r) => scoreMRZ(r) * 2 + (r.numbers.length ? 1 + r.numbers[0].score / 10 : 0) + Math.min(3, r.dates.length) * 0.1;
 
+    // Dò mã QR trên ảnh 1 mặt thẻ: cả ảnh -> nắn thẳng thẻ rồi đọc đúng góc có mã (mặt sau Căn cước: thử cả 4 góc)
+    function findQRInSide(canvas, side) {
+      const ok = (v) => v && parseQRToRecord(v) ? v : "";
+      try {
+        let v = ok(qrRobust(canvas, canvas.width, canvas.height, side === "back" ? 300 : 600, true));
+        if (v) return v;
+        const rect = typeof CardFind !== "undefined" ? CardFind.rectify(canvas) : null;
+        if (rect && rect.canvas) {
+          v = ok(qrCorner(rect.canvas, side === "back")) || ok(qrRobust(rect.canvas, rect.canvas.width, rect.canvas.height, 600));
+          if (v) return v;
+        }
+      } catch (e) {}
+      return "";
+    }
+
     async function readSide(side) {
       const s = sides[side];
-      const useAI = aiActive();
-      // AI đọc cùng lúc cả 2 mặt đang có (song song với bộ đọc offline)
+      let useAI = aiActive();
+      // ƯU TIÊN MÃ QR: có AI thì dò mã QR trên ảnh trước; đọc được QR (ở mặt này hoặc mặt kia) thì dùng QR, KHÔNG gửi AI.
+      // Không đọc được QR mới chuyển sang đọc bằng AI.
+      if (useAI) {
+        const other = sides[side === "front" ? "back" : "front"];
+        if (!s.qrText) {
+          setStatus(`${side === "front" ? "Mặt trước" : "Mặt sau"}: đang dò mã QR…`, "info");
+          await sleep(0);
+          const v = findQRInSide(s.canvas, side);
+          if (v) s.qrText = v;
+        }
+        if (s.qrText || (other && (other.qr || other.qrText))) useAI = false;
+      }
+      // không có QR: AI đọc song song với bộ đọc offline
       const aiP = useAI ? startAIForSide(side) : null;
       s.res = await CardReader.analyze(s.canvas, (msg) => setStatus(`${useAI ? "AI + offline • " : ""}${side === "front" ? "Mặt trước" : "Mặt sau"}: ${msg}`, "info"), s.qrText ? { qrText: s.qrText, side } : { side });
       s.qr = s.res && s.res.qr ? "qr" : "";
