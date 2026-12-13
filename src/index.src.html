@@ -636,6 +636,22 @@
     .a4-meta small { font-size: 11px; color: var(--text-muted); }
     .a4-empty { text-align: center; padding: 30px 10px; color: var(--text-muted); }
     /* ===== iPhone: chống tự phóng to, nút đủ lớn để bấm, chữ dễ đọc ===== */
+    .lot-bar { display: flex; gap: 8px; align-items: stretch; margin: 0 0 12px; }
+    .lot-cur { flex: 1; min-height: 52px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; text-align: left; padding: 8px 14px; border-radius: 14px;
+      border: 1.5px solid #E6C7CD; background: #FFF7F8; color: #1F2328; font-size: 16px; }
+    .lot-cur .lot-k { flex-basis: 100%; font-size: 12.5px; color: #7A1124; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+    .lot-cur b { font-size: 17px; } .lot-cur .lot-n { color: #5F6670; font-size: 14px; margin-left: auto; }
+    .lot-new { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #7A1124; color: #fff; font-weight: 700; font-size: 15px; white-space: nowrap; }
+    .lot-close { min-height: 44px; padding: 0 14px; border: 1px solid #D9DCE1; border-radius: 12px; background: #fff; font-size: 15px; }
+    .lot-modal { background: #fff; border-radius: 16px; padding: 18px; width: 100%; max-width: 420px; max-height: 85vh; overflow: auto; font: 16px/1.4 system-ui, sans-serif; }
+    .lot-h { font-weight: 700; font-size: 17px; color: #7A1124; margin-bottom: 10px; } .lot-sub { color: #5F6670; font-size: 14px; margin-bottom: 10px; }
+    .lot-row { width: 100%; min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 14px; margin-bottom: 6px;
+      border: 1px solid #E3E5E8; border-radius: 12px; background: #fff; font-size: 16px; text-align: left; }
+    .lot-row.on { border-color: #7A1124; background: #FFF2F4; font-weight: 700; } .lot-row b { color: #7A1124; }
+    .lot-in { width: 100%; box-sizing: border-box; font-size: 16px; padding: 12px; border: 1px solid #D9DCE1; border-radius: 12px; }
+    .lot-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .a4-split { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; font-weight: 600; }
+    .a4-split input { width: 20px; height: 20px; }
     .ai-remember { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; font-weight: 600; font-size: 14px; }
     .ai-remember input { width: 20px; height: 20px; }
     .ai-remember small { flex-basis: 100%; font-weight: 400; color: var(--text-muted); font-size: 12.5px; }
@@ -666,6 +682,7 @@
   <main>
     <!-- ============ TAB 1: QUÉT ============ -->
     <section class="tab active" id="tabScan">
+      <div class="lot-bar"></div>
 #@web
       <div class="tpl-banner" id="tplBanner" hidden>
         <b>Lần đầu sử dụng: mở khoá mẫu CIF V8</b>
@@ -943,12 +960,13 @@
 
     <!-- ============ TAB 3: DANH SÁCH & XUẤT EXCEL ============ -->
     <section class="tab" id="tabList">
+      <div class="lot-bar"></div>
       <div class="card">
         <div class="card-header"><div class="card-title">Tổng hợp &amp; xuất Excel</div></div>
         <div class="card-body">
           <div class="field" style="margin-bottom:12px;">
-            <label class="field-label" for="inpBatch"><span>Nguồn dữ liệu (Đợt) cho hồ sơ mới</span></label>
-            <input type="text" id="inpBatch" placeholder="Ví dụ: Đợt 4 (chụp 05/12)" autocomplete="off" onchange="try{localStorage.setItem('cccdBatchLabel', this.value.trim())}catch(e){}" />
+            <label class="field-label" for="inpBatch"><span>Lô (trường / đợt) cho hồ sơ mới</span></label>
+            <input type="text" id="inpBatch" placeholder="Ví dụ: Đợt 4 (chụp 05/12)" autocomplete="off" onchange="lotSet(this.value)" />
           </div>
           <div class="vault-panel" hidden><div class="vp-status"></div><div class="vp-actions"></div></div>
           <div class="storage-note"></div>
@@ -992,6 +1010,7 @@
     </section>
     <!-- ============ TAB 4: BẢN A4 LƯU HỒ SƠ ============ -->
     <section class="tab" id="tabA4">
+      <div class="lot-bar"></div>
       <div class="card">
         <div class="card-header"><div class="card-title"><span class="ct-n">📄</span>Kho bản photo A4</div><span class="a4-count" id="a4Count"></span></div>
         <div class="card-body">
@@ -1003,7 +1022,8 @@
             <button type="button" class="btn btn-accent btn-sm" onclick="a4ExportPDF()">⬇ Tải PDF <span id="a4SelN"></span></button>
             <button type="button" class="btn btn-sm" onclick="a4ExportJPG()">🖼 Tải JPG</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="a4DeleteSel()">Xoá đã chọn</button>
-            <button type="button" class="btn btn-sm" onclick="a4EditOrg()">✎ Đơn vị &amp; người ký</button>
+            <button type="button" class="btn btn-sm" onclick="a4EditOrg()">✎ Đơn vị, người ký &amp; tên tệp</button>
+            <label class="a4-split"><input type="checkbox" id="a4Split" onchange="a4SetSplit(this.checked)"> Mỗi khách 1 tệp (đặt theo tên)</label>
           </div>
           <div class="a4-grid" id="a4Grid"></div>
           <div class="a4-empty" id="a4Empty" hidden>Chưa có bản A4 nào.<br><small>Bản A4 tự tạo khi chụp hoặc chọn ảnh <b>thẻ gốc</b> từ thư viện và đọc được dữ liệu. Ảnh bản phô tô sẽ bỏ qua.</small></div>
@@ -5306,30 +5326,43 @@
     // thông tin đơn vị & người ký in trên bản A4 (sửa được trong tab Bản A4)
     const A4_ORG_KEY = "a4Org_v1", A4_ORG_DEF = {
       bank: "NGÂN HÀNG NÔNG NGHIỆP VÀ PHÁT TRIỂN NÔNG THÔN VIỆT NAM",
-      branch: "AGRIBANK CHI NHÁNH KBANG ĐÔNG GIA LAI", place: "Kbang", teller: "ĐINH CÔNG ĐOÀN"
+      branch: "AGRIBANK CHI NHÁNH KBANG ĐÔNG GIA LAI", place: "Kbang", teller: "ĐINH CÔNG ĐOÀN", fileTpl: "{HO_TEN}_{CCCD}"
     };
     function a4Org() { try { return Object.assign({}, A4_ORG_DEF, JSON.parse(localStorage.getItem(A4_ORG_KEY) || "{}")); } catch (e) { return Object.assign({}, A4_ORG_DEF); } }
     // khung nhập ngay trên trang (app Claude trên iPhone không hiện được hộp prompt() của trình duyệt)
     function a4EditOrg() {
       const o = a4Org(), F = [["bank", "Tên ngân hàng (dòng 1 đầu trang)"], ["branch", "Tên chi nhánh (dòng 2 đầu trang)"],
-        ["place", "Nơi lập (in trước \"ngày … tháng … năm\")"], ["teller", "Họ tên giao dịch viên ký"]];
+        ["place", "Nơi lập (in trước \"ngày … tháng … năm\")"], ["teller", "Họ tên giao dịch viên ký"], ["fileTpl", "Mẫu tên tệp lưu (mỗi khách 1 tệp)"]];
+      const TOK = ["{HO_TEN}", "{Họ tên}", "{CCCD}", "{LO}", "{NGAY_SINH}", "{NGAY}", "{STT}"];
+      const sample = recordsList[0] || { nameVN: "Nguyễn Thị Hồng Nhung", nameNoAccent: "NGUYEN THI HONG NHUNG", cccd: "064195012345", dob: "19950815" };
       const ov = document.createElement("div");
       ov.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
       ov.innerHTML = `<form style="background:#fff;border-radius:16px;padding:18px;max-width:440px;width:100%;font:16px/1.4 system-ui,sans-serif;max-height:90vh;overflow:auto">
-        <div style="font-weight:700;font-size:17px;margin-bottom:12px;color:#7A1124">Đơn vị &amp; người ký trên bản A4</div>
+        <div style="font-weight:700;font-size:17px;margin-bottom:12px;color:#7A1124">Đơn vị, người ký &amp; tên tệp</div>
         ${F.map(([k, lb]) => `<label style="display:block;margin-bottom:10px;font-weight:600;font-size:14px">${escapeHTML(lb)}
           <input name="${k}" value="${escapeHTML(o[k] || "")}" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;font-size:16px;padding:10px 12px;border:1px solid #D9DCE1;border-radius:10px"></label>`).join("")}
+        <div style="margin:-4px 0 8px;display:flex;flex-wrap:wrap;gap:6px">${TOK.map(t => `<button type="button" data-tok="${escapeHTML(t)}" style="min-height:36px;padding:0 10px;border:1px solid #D9DCE1;border-radius:18px;background:#F6F7F9;font-size:14px">${escapeHTML(t)}</button>`).join("")}</div>
+        <div style="font-size:13px;color:#5F6670">Ví dụ: <b data-prev style="color:#1F2328;word-break:break-all"></b></div>
+        <div style="font-size:12.5px;color:#5F6670;margin-top:4px">{HO_TEN}: họ tên không dấu • {Họ tên}: có dấu • {LO}: tên lô / trường • {NGAY}: ngày lưu • {STT}: số thứ tự</div>
         <div style="display:flex;gap:8px;margin-top:14px">
           <button type="button" data-a="x" style="flex:1;min-height:46px;border:1px solid #D9DCE1;border-radius:12px;background:#fff;font-size:16px">Huỷ</button>
           <button type="submit" style="flex:1;min-height:46px;border:0;border-radius:12px;background:#7A1124;color:#fff;font-weight:700;font-size:16px">Lưu</button>
         </div></form>`;
-      const form = ov.querySelector("form");
-      ov.addEventListener("click", (e) => { if (e.target === ov || (e.target.getAttribute && e.target.getAttribute("data-a") === "x")) ov.remove(); });
+      const form = ov.querySelector("form"), tplIn = form.elements.fileTpl, prev = ov.querySelector("[data-prev]");
+      const showPrev = () => { prev.textContent = fileBase(sample, tplIn.value.trim() || FILE_TPL_DEF, 1) + ".pdf"; };
+      tplIn.addEventListener("input", showPrev); showPrev();
+      ov.addEventListener("click", (e) => {
+        const tok = e.target.getAttribute && e.target.getAttribute("data-tok");
+        if (tok) { const v = tplIn.value, i = tplIn.selectionStart ?? v.length; tplIn.value = v.slice(0, i) + (i && !/[_ \-]$/.test(v.slice(0, i)) ? "_" : "") + tok + v.slice(tplIn.selectionEnd ?? i); showPrev(); tplIn.focus(); return; }
+        if (e.target === ov || (e.target.getAttribute && e.target.getAttribute("data-a") === "x")) ov.remove();
+      });
       form.addEventListener("submit", (e) => {
         e.preventDefault();
         F.forEach(([k]) => { o[k] = form.elements[k].value.trim(); });
         try { localStorage.setItem(A4_ORG_KEY, JSON.stringify(o)); } catch (er) {}
-        ov.remove(); toast("Đã lưu — áp dụng cho bản A4 tạo từ giờ", "ok");
+        if (!o.fileTpl) o.fileTpl = FILE_TPL_DEF;
+        try { localStorage.setItem(A4_ORG_KEY, JSON.stringify(o)); } catch (er) {}
+        ov.remove(); toast("Đã lưu — đơn vị, người ký áp dụng cho bản A4 tạo từ giờ; tên tệp áp dụng ngay", "ok");
       });
       document.body.appendChild(ov);
     }
@@ -5482,7 +5515,95 @@
     }
 
     // ---------- xem / tải ----------
-    function a4Name(rec) { return `BanSao_CCCD_${rec.cccd || "x"}_${(rec.nameNoAccent || "").replace(/\s+/g, "_")}`.replace(/[^A-Za-z0-9_\-]/g, ""); }
+    // ===== LÔ (trường / đợt): hồ sơ mới vào lô đang chọn; danh sách, Excel, PDF, sao lưu chỉ lấy lô đang chọn =====
+    function lotCur() { const el = document.getElementById("inpBatch"); return el ? el.value.trim() : ""; }
+    function lotScope() { const l = lotCur(); return l ? recordsList.filter(r => (r.batch || "").trim() === l) : recordsList; }
+    // tên lô trong tên tệp: bỏ dấu (an toàn khi tải tệp lên phần mềm ngân hàng trên máy tính)
+    function lotPart() {
+      const l = lotCur(); if (!l) return "";
+      const a = l.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+      return "_" + a.replace(/[^A-Za-z0-9 ._-]/g, "").trim().replace(/\s+/g, "_").slice(0, 60);
+    }
+    function lotCounts() { const m = new Map(); for (const r of recordsList) { const k = (r.batch || "").trim(); m.set(k, (m.get(k) || 0) + 1); } return m; }
+    function lotSet(name) {
+      name = String(name || "").trim(); setVal("inpBatch", name);
+      try { localStorage.setItem("cccdBatchLabel", name); } catch (e) {}
+      a4Sel.clear(); renderList(); renderA4Tab();
+    }
+    function renderLotBars() {
+      const l = lotCur(), n = lotScope().length, all = !l;
+      document.querySelectorAll(".lot-bar").forEach(el => {
+        el.innerHTML = `<button type="button" class="lot-cur" onclick="lotPick()"><span class="lot-k">${all ? "Đang xem" : "Lô đang làm"}</span>
+          <b>${escapeHTML(all ? "Tất cả lô" : l)}</b><span class="lot-n">${n} hồ sơ ▾</span></button>
+          <button type="button" class="lot-new" onclick="lotNew()">＋ Lô mới</button>`;
+      });
+    }
+    function lotModal(inner, onClick) {
+      const ov = document.createElement("div");
+      ov.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
+      ov.innerHTML = `<div class="lot-modal">${inner}</div>`;
+      ov.addEventListener("click", (e) => { if (e.target === ov || (e.target.closest && e.target.closest("[data-x]"))) { ov.remove(); return; } onClick(e, ov); });
+      document.body.appendChild(ov); return ov;
+    }
+    function lotPick() {
+      const cur = lotCur(), m = lotCounts();
+      const names = [...m.keys()].filter(k => k).sort((a, b) => a.localeCompare(b, "vi"));
+      if (cur && !names.includes(cur)) names.unshift(cur);
+      const row = (k, label, n) => `<button type="button" class="lot-row${k === cur ? " on" : ""}" data-lot="${escapeHTML(k)}"><span>${escapeHTML(label)}</span><b>${n}</b></button>`;
+      lotModal(`<div class="lot-h">Chọn lô (trường / đợt)</div>
+        ${names.map(k => row(k, k, m.get(k) || 0)).join("")}
+        ${m.get("") ? row("\u0000", "Chưa phân lô", m.get("")) : ""}
+        ${row("", "Tất cả lô", recordsList.length)}
+        <div class="lot-foot"><button type="button" class="lot-new" data-new>＋ Lô mới</button><button type="button" class="lot-close" data-x>Đóng</button></div>`,
+        (e, ov) => {
+          if (e.target.closest("[data-new]")) { ov.remove(); lotNew(); return; }
+          const b = e.target.closest("[data-lot]"); if (!b) return;
+          const k = b.getAttribute("data-lot"); ov.remove();
+          if (k === "\u0000") { lotUnassigned(); return; }
+          lotSet(k); toast(k ? `Đang làm lô: ${k}` : "Đang xem tất cả lô", "ok");
+        });
+    }
+    // hồ sơ cũ chưa có lô: gán vào 1 lô có tên
+    function lotUnassigned() {
+      const n = recordsList.filter(r => !(r.batch || "").trim()).length;
+      const ov = lotModal(`<form><div class="lot-h">${n} hồ sơ chưa phân lô</div><div class="lot-sub">Gán các hồ sơ này vào lô:</div>
+        <input name="lot" placeholder="Ví dụ: Trường Lương Thế Vinh" autocomplete="off" class="lot-in">
+        <div class="lot-foot"><button type="button" class="lot-close" data-x>Huỷ</button><button type="submit" class="lot-new">Gán vào lô</button></div></form>`, () => {});
+      const f = ov.querySelector("form"); setTimeout(() => f.elements.lot.focus(), 50);
+      f.addEventListener("submit", async (e) => {
+        e.preventDefault(); const name = f.elements.lot.value.trim(); if (!name) return;
+        for (const r of recordsList) if (!(r.batch || "").trim()) { r.batch = name; try { await putRecordToDB(r); } catch (er) {} }
+        ov.remove(); lotSet(name); toast(`Đã gán ${n} hồ sơ vào lô ${name}`, "ok");
+      });
+    }
+    function lotNew() {
+      const ov = lotModal(`<form><div class="lot-h">Tạo lô mới</div>
+        <div class="lot-sub">Đặt tên theo trường / đơn vị / đợt. Hồ sơ quét tiếp theo sẽ vào lô này; xuất Excel, PDF chỉ lấy lô này.</div>
+        <input name="lot" placeholder="Ví dụ: Trường Nguyễn Đình Chiểu" autocomplete="off" class="lot-in">
+        <div class="lot-foot"><button type="button" class="lot-close" data-x>Huỷ</button><button type="submit" class="lot-new">Tạo lô</button></div></form>`, () => {});
+      const f = ov.querySelector("form"); setTimeout(() => f.elements.lot.focus(), 50);
+      f.addEventListener("submit", (e) => {
+        e.preventDefault(); const name = f.elements.lot.value.trim().slice(0, 80); if (!name) return;
+        ov.remove(); lotSet(name);
+        toast(`Đã tạo lô "${name}" — quét thẻ, hồ sơ mới tự vào lô này`, "ok"); showTab("scan");
+      });
+    }
+    // Tên tệp theo mẫu tự đặt (sửa ở "✎ Đơn vị, người ký & tên tệp"). Các mục ghép được:
+    // {HO_TEN} họ tên không dấu, {Họ tên} có dấu, {CCCD}, {NGAY_SINH}, {NGAY} ngày lưu, {STT} số thứ tự
+    const FILE_TPL_DEF = "{HO_TEN}_{CCCD}";
+    function fileTpl() { const t = a4Org().fileTpl; return (t && t.trim()) || FILE_TPL_DEF; }
+    function fileBase(rec, tpl, stt) {
+      const d = new Date(), dd = (n) => String(n).padStart(2, "0"), dmy = (v) => /^\d{8}$/.test(v || "") ? `${v.slice(6, 8)}-${v.slice(4, 6)}-${v.slice(0, 4)}` : "";
+      const noAcc = (rec.nameNoAccent || toUpperNoAccent(rec.nameVN || "")).trim().replace(/\s+/g, "_");
+      const vals = { "HO_TEN": noAcc, "Họ tên": (rec.nameVN || "").trim(), "CCCD": rec.cccd || "", "NGAY_SINH": dmy(rec.dob),
+        "NGAY": `${dd(d.getDate())}-${dd(d.getMonth() + 1)}-${d.getFullYear()}`, "STT": stt ? String(stt).padStart(2, "0") : "",
+        "LO": (rec.batch || "").trim().replace(/\s+/g, "_") };
+      let n = (tpl || fileTpl()).replace(/\{([^}]+)\}/g, (m, k) => k in vals ? vals[k] : m);
+      // chỉ giữ chữ (mọi ngôn ngữ, có dấu), số, khoảng trắng và . _ -  (tên an toàn khi lưu vào Tệp / gửi Mail)
+      n = n.normalize("NFC").replace(/[^\p{L}\p{M}\p{N} ._-]/gu, "").replace(/\s+/g, " ").replace(/_+/g, "_").replace(/^[ ._-]+|[ ._-]+$/g, "").slice(0, 100);
+      return n || `BanSao_CCCD_${rec.cccd || "x"}`;
+    }
+    function a4Name(rec, stt) { return fileBase(rec, null, stt); }
     async function openA4(id) {
       const rec = recordsList.find(r => r.id === id); const blob = await a4GetGood(id);
       if (!rec || !blob) { toast("Bản A4 của hồ sơ này bị lỗi và không có ảnh gốc để dựng lại — hãy chụp lại 2 mặt thẻ.", "warn"); return; }
@@ -5507,13 +5628,33 @@
     }
     // tải 1 tệp PDF gồm tất cả bản A4 trong danh sách (mỗi khách 1 trang) để in cả lô
     async function downloadAllA4() {
-      const list = recordsList.filter(r => a4Keys.has(String(r.id)));
+      const LOTRECS = lotScope();
+      const list = LOTRECS.filter(r => a4Keys.has(String(r.id)));
       if (!list.length) { toast("Chưa có bản A4 nào. Bản A4 được tạo khi chụp 2 mặt thẻ gốc.", "warn"); return; }
-      setStatus(`Đang gộp ${list.length} bản A4 thành 1 tệp PDF…`, "info");
-      const blobs = []; for (const r of list) { const b = await a4GetGood(r.id); if (b) blobs.push(b); }
-      const d = new Date(), tag = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-      await saveFile(await pdfFromJpegs(blobs), `BanSao_CCCD_${blobs.length}_KH_${tag}.pdf`);
-      setStatus(`Đã tạo PDF ${blobs.length} trang A4 — mở tệp để in.`, "ok");
+      await a4SavePdfs(list);
+    }
+    // mỗi khách 1 tệp PDF đặt theo tên (mặc định), hoặc gộp tất cả thành 1 tệp nhiều trang
+    function a4SplitOn() { try { return localStorage.getItem("a4Split_v1") !== "0"; } catch (e) { return true; } }
+    function a4SetSplit(on) { try { localStorage.setItem("a4Split_v1", on ? "1" : "0"); } catch (e) {} renderA4Tab(); }
+    async function a4SavePdfs(list) {
+      const pairs = []; for (const r of list) { const b = await a4GetGood(r.id); if (b) pairs.push([r, b]); }
+      if (!pairs.length) { toast("Các bản A4 đã chọn bị lỗi — chụp lại 2 mặt thẻ.", "warn"); return; }
+      if (pairs.length === 1 || a4SplitOn()) {
+        setStatus(`Đang tạo ${pairs.length} tệp PDF theo tên khách…`, "info");
+        const items = [], used = new Map();
+        for (const [r, b] of pairs) {
+          let name = a4Name(r); const k = name.toLowerCase(); const c = (used.get(k) || 0) + 1; used.set(k, c);
+          if (c > 1) name += `_${c}`;   // trùng tên (2 khách cùng họ tên, mẫu không có số CCCD)
+          items.push({ blob: await pdfFromJpegs([b]), name: name + ".pdf" });
+        }
+        await saveFiles(items);
+        setStatus(`Đã tạo ${items.length} tệp PDF, mỗi khách 1 tệp.`, "ok");
+      } else {
+        const d = new Date(), tag = `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
+        setStatus(`Đang gộp ${pairs.length} bản A4 thành 1 tệp PDF…`, "info");
+        await saveFile(await pdfFromJpegs(pairs.map(x => x[1])), `BanSao_CCCD${lotPart()}_${pairs.length}_khach_${tag}.pdf`);
+        setStatus(`Đã tạo 1 tệp PDF ${pairs.length} trang A4 — mở tệp để in.`, "ok");
+      }
     }
     // PDF tối giản: mỗi trang A4 là 1 ảnh JPEG (không cần thư viện ngoài)
     async function pdfFromJpegs(blobs) {
@@ -5685,9 +5826,10 @@
       catch (e) { return await blobToDataURL(b); }
     }
     async function renderA4Tab() {
+      { const cb = document.getElementById("a4Split"); if (cb) cb.checked = a4SplitOn(); }
       const grid = document.getElementById("a4Grid"); if (!grid) return;
       const q = dupNorm(document.getElementById("a4Search").value || "");
-      const all = recordsList.filter(r => a4Keys.has(String(r.id)));
+      const all = lotScope().filter(r => a4Keys.has(String(r.id)));
       const list = all.filter(r => !q || dupNorm(r.nameVN).includes(q) || String(r.cccd || "").includes(q)).slice().reverse();
       document.getElementById("a4Count").textContent = `${all.length} bản`;
       document.getElementById("a4Empty").hidden = all.length > 0;
@@ -5716,21 +5858,18 @@
       const all = document.getElementById("a4SelAll"); if (all) all.checked = n > 0 && n === recordsList.filter(r => a4Keys.has(String(r.id))).length;
       const b = document.getElementById("navA4Badge"); if (b) { b.textContent = a4Keys.size; b.style.display = a4Keys.size ? "" : "none"; }
     }
-    function a4SelectAll(on) { a4Sel.clear(); if (on) for (const r of recordsList) if (a4Keys.has(String(r.id))) a4Sel.add(String(r.id)); renderA4Tab(); }
-    function a4Targets() { const ids = a4Sel.size ? [...a4Sel] : recordsList.filter(r => a4Keys.has(String(r.id))).map(r => String(r.id)); return recordsList.filter(r => ids.includes(String(r.id))); }
+    function a4SelectAll(on) { a4Sel.clear(); if (on) for (const r of lotScope()) if (a4Keys.has(String(r.id))) a4Sel.add(String(r.id)); renderA4Tab(); }
+    function a4Targets() { const sc = lotScope(), ids = a4Sel.size ? [...a4Sel] : sc.filter(r => a4Keys.has(String(r.id))).map(r => String(r.id)); return sc.filter(r => ids.includes(String(r.id))); }
     async function a4ExportPDF() {
       const list = a4Targets(); if (!list.length) { toast("Chưa có bản A4 nào để xuất.", "warn"); return; }
-      setStatus(`Đang gộp ${list.length} bản A4 thành PDF…`, "info");
-      const blobs = []; for (const r of list) { const b = await a4GetGood(r.id); if (b) blobs.push(b); }
-      const d = new Date(), tag = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-      const name = blobs.length === 1 ? a4Name(list[0]) + ".pdf" : `BanSao_CCCD_${blobs.length}_KH_${tag}.pdf`;
-      await saveFile(await pdfFromJpegs(blobs), name);
-      toast(`Đã xuất PDF ${blobs.length} trang A4`, "ok");
+      await a4SavePdfs(list);
     }
     async function a4ExportJPG() {
       const list = a4Targets(); if (!list.length) { toast("Chưa có bản A4 nào để xuất.", "warn"); return; }
       if (list.length > 5 && !(await askConfirm(`Tải ${list.length} tệp JPG riêng lẻ? (Muốn gọn hơn hãy dùng Tải PDF — 1 tệp nhiều trang)`, "Tải JPG"))) return;
-      for (const r of list) { const b = await a4GetGood(r.id); if (b) await saveFile(b, a4Name(r) + ".jpg"); }
+      const items = [], used = new Map();
+      for (const r of list) { const b = await a4GetGood(r.id); if (!b) continue; let name = a4Name(r); const k = name.toLowerCase(), c = (used.get(k) || 0) + 1; used.set(k, c); if (c > 1) name += `_${c}`; items.push({ blob: b, name: name + ".jpg" }); }
+      await saveFiles(items);
     }
     async function a4DeleteSel() {
       if (!a4Sel.size) { toast("Chọn bản A4 cần xoá trước.", "warn"); return; }
@@ -6425,12 +6564,13 @@
     }
 
     function renderList() {
-      setTimeout(renderCifCheck, 0);
-      const total = recordsList.length;
-      const nam = recordsList.filter(r => r.gender === "Nam").length;
-      const nu = recordsList.filter(r => r.gender === "Nữ").length;
-      const c318 = recordsList.filter(r => r.maCCCD === "318").length;
-      const c004 = recordsList.filter(r => r.maCCCD === "004").length;
+      setTimeout(renderCifCheck, 0); renderLotBars();
+      const LOTRECS = lotScope();
+      const total = LOTRECS.length;
+      const nam = LOTRECS.filter(r => r.gender === "Nam").length;
+      const nu = LOTRECS.filter(r => r.gender === "Nữ").length;
+      const c318 = LOTRECS.filter(r => r.maCCCD === "318").length;
+      const c004 = LOTRECS.filter(r => r.maCCCD === "004").length;
       document.getElementById("statsStrip").innerHTML = `
         <div class="stat"><b>${total}</b><span>Tổng số</span></div>
         <div class="stat"><b>${nam}/${nu}</b><span>Nam / Nữ</span></div>
@@ -6441,11 +6581,11 @@
 
       const box = document.getElementById("recordsList");
       if (!total) {
-        box.innerHTML = `<div class="empty">Chưa có dữ liệu. Vào tab <b>Quét</b> để chụp thẻ.</div>`;
+        box.innerHTML = recordsList.length ? `<div class="empty">Lô <b>${escapeHTML(lotCur())}</b> chưa có hồ sơ. Quét thẻ — hồ sơ mới tự vào lô này.</div>` : `<div class="empty">Chưa có dữ liệu. Vào tab <b>Quét</b> để chụp thẻ.</div>`;
         return;
       }
       const q = toUpperNoAccent(getVal("searchInput"));
-      const rows = recordsList.map((r, i) => ({ r, stt: i + 1 })).filter(({ r }) =>
+      const rows = LOTRECS.map((r, i) => ({ r, stt: i + 1 })).filter(({ r }) =>
         !q || toUpperNoAccent(r.nameVN).includes(q) || String(r.nameNoAccent || "").includes(q) || String(r.cccd || "").includes(q.replace(/ /g, "")));
       if (!rows.length) { box.innerHTML = `<div class="empty">Không có hồ sơ phù hợp.</div>`; return; }
 
@@ -6663,43 +6803,56 @@
       toast(`Đã tải ${filename}`, "ok");
       return true;
     }
-    async function shareFileOnly(blob, filename) {
-      const file = new File([blob], filename, { type: blob.type || "application/octet-stream" });
+    async function shareFileOnly(blob, filename) { return shareFilesOnly([{ blob, name: filename }]); }
+    // iPhone: mở bảng Chia sẻ 1 lần cho tất cả tệp (Lưu vào Tệp / Mail…), chỉ kèm tệp — không kèm link trang
+    async function shareFilesOnly(items) {
+      const files = items.map(x => new File([x.blob], x.name, { type: x.blob.type || "application/octet-stream" }));
+      const label = files.length === 1 ? files[0].name : `${files.length} tệp`;
+      const fallback = () => { for (const x of items) triggerDownload(x.blob, x.name); toast(`Đã tải ${label}`, "ok"); return true; };
       const go = async () => {
-        try { await navigator.share({ files: [file] }); return true; }   // không truyền url / text / title
-        catch (e) {
-          if (e && e.name === "AbortError") { toast("Đã đóng bảng chia sẻ", "info"); return false; }
-          throw e;
-        }
+        try { await navigator.share({ files }); return true; }   // không truyền url / text / title
+        catch (e) { if (e && e.name === "AbortError") { toast("Đã đóng bảng chia sẻ", "info"); return false; } throw e; }
       };
       try { return await go(); }
       catch (e) {
-        if (!(e && e.name === "NotAllowedError")) { triggerDownload(blob, filename); toast(`Đã tải ${filename}`, "ok"); return true; }
+        if (!(e && e.name === "NotAllowedError")) return fallback();
         // tạo tệp lâu nên iPhone đòi bấm lại: hiện 1 nút để gửi
         return await new Promise((res) => {
           const ov = document.createElement("div");
           ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px";
-          ov.innerHTML = `<div style="background:#fff;border-radius:16px;padding:20px;max-width:360px;width:100%;text-align:center;font:16px/1.4 system-ui,sans-serif">
-            <div style="font-weight:700;margin-bottom:6px">Tệp đã sẵn sàng</div><div style="color:#5F6670;margin-bottom:16px;word-break:break-all">${escapeHTML(filename)}</div>
-            <button type="button" data-a="go" style="width:100%;min-height:48px;border:0;border-radius:12px;background:#7A1124;color:#fff;font-weight:700;font-size:16px">Gửi / Lưu tệp</button>
+          ov.innerHTML = `<div style="background:#fff;border-radius:16px;padding:20px;max-width:380px;width:100%;text-align:center;font:16px/1.4 system-ui,sans-serif">
+            <div style="font-weight:700;margin-bottom:6px">${files.length === 1 ? "Tệp đã sẵn sàng" : files.length + " tệp đã sẵn sàng"}</div>
+            <div style="color:#5F6670;margin-bottom:16px;word-break:break-word;max-height:30vh;overflow:auto;text-align:left">${files.map(f => "• " + escapeHTML(f.name)).join("<br>")}</div>
+            <button type="button" data-a="go" style="width:100%;min-height:48px;border:0;border-radius:12px;background:#7A1124;color:#fff;font-weight:700;font-size:16px">Gửi / Lưu ${files.length === 1 ? "tệp" : "tất cả"}</button>
             <button type="button" data-a="x" style="width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:#5F6670;font-size:16px">Đóng</button></div>`;
           ov.addEventListener("click", async (ev) => {
             const a = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-a");
             if (a === "x" || ev.target === ov) { ov.remove(); res(false); return; }
             if (a !== "go") return;
             ov.remove();
-            try { res(await go()); } catch (e2) { triggerDownload(blob, filename); toast(`Đã tải ${filename}`, "ok"); res(true); }
+            try { res(await go()); } catch (e2) { res(fallback()); }
           });
           document.body.appendChild(ov);
         });
       }
     }
-    shareFileOnly.ok = (blob, filename) => {
+    shareFileOnly.ok = (blob, filename) => shareFilesOk([{ blob, name: filename }]);
+    function shareFilesOk(items) {
       try {
         if (!navigator.share || !navigator.canShare || !matchMedia("(pointer: coarse)").matches) return false;
-        return navigator.canShare({ files: [new File([blob], filename, { type: blob.type || "application/octet-stream" })] });
+        return navigator.canShare({ files: items.map(x => new File([x.blob], x.name, { type: x.blob.type || "application/octet-stream" })) });
       } catch (e) { return false; }
-    };
+    }
+    // lưu nhiều tệp: iPhone -> 1 bảng chia sẻ cho tất cả; app Claude -> lưu lần lượt; máy tính -> tải lần lượt
+    async function saveFiles(items) {
+      if (!items.length) return false;
+      if (items.length === 1) return saveFile(items[0].blob, items[0].name);
+      if (!downloadsApi && shareFilesOk(items)) return shareFilesOnly(items);
+      let n = 0;
+      for (const x of items) { if (downloadsApi) { if (await saveFile(x.blob, x.name)) n++; else break; } else { triggerDownload(x.blob, x.name); n++; await sleep(250); } }
+      toast(`Đã lưu ${n}/${items.length} tệp`, n === items.length ? "ok" : "warn");
+      return n === items.length;
+    }
 
     function triggerDownload(blob, filename) {
       const url = URL.createObjectURL(blob);
@@ -6710,7 +6863,8 @@
     }
 
     async function shareOrDownloadExcel(preferShare) {
-      if (!recordsList.length) { toast("Danh sách trống", "warn"); return; }
+      const LOTRECS = lotScope();
+      if (!LOTRECS.length) { toast("Danh sách trống", "warn"); return; }
       if (!cifReady) await initCifUI();
       if (!cifReady) {   // bản web: mẫu CIF chưa mở khoá -> dẫn tới ô nhập mã thay vì im lặng
         const bn = document.getElementById("tplBanner");
@@ -6720,14 +6874,14 @@
       }
       const MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
       let files;
-      try { files = await buildCifFiles(recordsList); } catch (e) { toast("Lỗi tạo Excel mẫu CIF: " + (e && e.message || e), "warn"); return; }
-      const m = cifMissingSummary(recordsList);
+      try { files = await buildCifFiles(LOTRECS); } catch (e) { toast("Lỗi tạo Excel mẫu CIF: " + (e && e.message || e), "warn"); return; }
+      const m = cifMissingSummary(LOTRECS);
       if (m.n) toast(`${m.n} khách hàng còn thiếu trường bắt buộc: ${m.text}`, "warn");
       if (preferShare && typeof File === "function" && navigator.canShare) {
         try {
           const fs = files.map(x => new File([x.bytes], x.name, { type: MIME }));
           if (navigator.canShare({ files: fs })) {
-            await navigator.share({ files: fs, title: fs[0].name, text: `Mẫu mở CIF — ${recordsList.length} khách hàng` });
+            await navigator.share({ files: fs, title: fs[0].name, text: `Mẫu mở CIF — ${LOTRECS.length} khách hàng` });
             toast("Đã mở chia sẻ Excel", "ok");
             return;
           }
@@ -6737,17 +6891,18 @@
     }
 
     async function shareOrDownloadSummaryExcel(preferShare) {
-      if (!recordsList.length) { toast("Danh sách trống", "warn"); return; }
+      const LOTRECS = lotScope();
+      if (!LOTRECS.length) { toast("Danh sách trống", "warn"); return; }
       const MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-      const filename = `Tong_Hop_Du_Lieu_CCCD_${recordsList.length}_Ho_So_${todayTag()}.xlsx`;
+      const filename = `Tong_Hop_Du_Lieu_CCCD${lotPart()}_${LOTRECS.length}_Ho_So_${todayTag()}.xlsx`;
       let bytes;
-      try { bytes = XlsxTemplate.build(recordsList); } catch (e) { toast("Lỗi tạo Excel: " + e.message, "warn"); return; }
+      try { bytes = XlsxTemplate.build(LOTRECS); } catch (e) { toast("Lỗi tạo Excel: " + e.message, "warn"); return; }
       const blob = new Blob([bytes], { type: MIME });
       if (preferShare && typeof File === "function" && navigator.canShare) {
         try {
           const file = new File([blob], filename, { type: MIME });
           if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: filename, text: `Tổng hợp ${recordsList.length} hồ sơ CCCD` });
+            await navigator.share({ files: [file], title: filename, text: `Tổng hợp ${LOTRECS.length} hồ sơ CCCD` });
             toast("Đã mở chia sẻ Excel", "ok");
             return;
           }
@@ -6759,17 +6914,18 @@
     }
 
     function exportCSV() {
-      if (!recordsList.length) { toast("Danh sách trống", "warn"); return; }
+      const LOTRECS = lotScope();
+      if (!LOTRECS.length) { toast("Danh sách trống", "warn"); return; }
       const q = (v) => `"${String(v === null || v === undefined ? "" : v).replace(/"/g, '""')}"`;
       const asText = (v) => '"=""' + String(v || "").replace(/"/g, "") + '"""';
       const lines = [XlsxTemplate.HEAD.map(q).join(",")];
-      recordsList.forEach((r, i) => {
+      LOTRECS.forEach((r, i) => {
         const g = /^\d{4}/.test(r.cccd || "") ? (parseInt(r.cccd[3], 10) % 2 ? "Nữ" : "Nam") : "";
         lines.push([i + 1, q(r.nameVN), q(r.gender), asText(r.maCCCD), asText(r.cccd), asText(r.dob), asText(r.issueDate),
           isKTH(r.expiryDate) ? q(KTH_TEXT) : asText(r.expiryDate), q(r.placeOfIssue), q(r.cardType), q(r.nameNoAccent),
           q(r.origin || ""), q(r.address || ""), q(r.fileName || ""), q(g), q(r.batch || "")].join(","));
       });
-      saveFile(new Blob(["\uFEFF" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8;" }), `Tong_Hop_Du_Lieu_CCCD_${todayTag()}.csv`);
+      saveFile(new Blob(["\uFEFF" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8;" }), `Tong_Hop_Du_Lieu_CCCD${lotPart()}_${todayTag()}.csv`);
     }
 
     /* =========================================================================
@@ -8594,13 +8750,14 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
 
     // ---- Sao lưu / khôi phục danh sách (.json) ----
     async function backupRecords() {
-      if (!recordsList.length) { const m = "Danh sách trống, chưa có gì để sao lưu."; if (typeof toast === "function") toast(m, "warn"); else setStatus(m, "warn"); return; }
+      const LOTRECS = lotScope();
+      if (!LOTRECS.length) { const m = "Danh sách trống, chưa có gì để sao lưu."; if (typeof toast === "function") toast(m, "warn"); else setStatus(m, "warn"); return; }
       const d = new Date(), tag = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}_${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`;
-      const blob = new Blob([JSON.stringify({ app: "KBACDOAN-CCCD", version: 1, exportedAt: d.toISOString(), records: recordsList })], { type: "application/json" });
-      const name = `Sao_luu_CCCD_${recordsList.length}_KH_${tag}.json`;
+      const blob = new Blob([JSON.stringify({ app: "KBACDOAN-CCCD", version: 1, exportedAt: d.toISOString(), records: LOTRECS })], { type: "application/json" });
+      const name = `Sao_luu_CCCD${lotPart()}_${LOTRECS.length}_KH_${tag}.json`;
       if (typeof saveFile === "function") await saveFile(blob, name); else triggerDownload(blob, name);
       try { localStorage.setItem("cccdLastBackup", String(Date.now())); } catch (e) {}
-      const m = `Đã sao lưu ${recordsList.length} hồ sơ ra tệp ${name}. Giữ tệp này cẩn thận (có dữ liệu cá nhân).`;
+      const m = `Đã sao lưu ${LOTRECS.length} hồ sơ ra tệp ${name}. Giữ tệp này cẩn thận (có dữ liệu cá nhân).`;
       if (typeof toast === "function") toast(m, "ok"); else setStatus(m, "ok");
     }
     function pickRestoreFile() {
@@ -8619,8 +8776,11 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
         const rec = sanitizeRecord(Object.assign({}, r)); delete rec.id;
         await putRecordToDB(rec); add++;
       }
-      if (typeof renderList === "function") renderList(); else if (typeof renderTable === "function") renderTable();
-      const m = `Đã khôi phục ${add} hồ sơ${skip ? `, bỏ qua ${skip} (trùng hoặc không hợp lệ)` : ""}.`;
+      // tệp sao lưu của 1 lô (1 trường) -> chuyển sang đúng lô đó để làm tiếp
+      const lots = [...new Set(recs.map(r => String((r && r.batch) || "").trim()))];
+      if (lots.length === 1 && lots[0] && typeof lotSet === "function") lotSet(lots[0]);
+      else if (typeof renderList === "function") renderList(); else if (typeof renderTable === "function") renderTable();
+      const m = `Đã khôi phục ${add} hồ sơ${lots.length === 1 && lots[0] ? ` vào lô ${lots[0]}` : ""}${skip ? `, bỏ qua ${skip} (trùng hoặc không hợp lệ)` : ""}.`;
       if (typeof toast === "function") toast(m, "ok"); else setStatus(m, "ok");
     }
 
@@ -8967,16 +9127,17 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
       const tag = (typeof todayTag === "function") ? todayTag() : new Date().toISOString().slice(0, 10).replace(/-/g, "");
       return files.map((bytes, i) => ({
         bytes,
-        name: `Mau_mo_CIF_KH_moi_V8_${Math.min(CifTemplate.MAX_ROWS, list.length - i * CifTemplate.MAX_ROWS)}_KH_${tag}${files.length > 1 ? `_phan${i + 1}` : ""}.xlsx`
+        name: `Mau_mo_CIF_V8${lotPart() || "_KH_moi"}_${Math.min(CifTemplate.MAX_ROWS, list.length - i * CifTemplate.MAX_ROWS)}_KH_${tag}${files.length > 1 ? `_phan${i + 1}` : ""}.xlsx`
       }));
     }
 
     function renderCifCheck() {
       const el = document.getElementById("cifCheck"); if (!el) return;
-      if (!cifReady || !recordsList.length) { el.textContent = ""; el.className = "cif-check"; return; }
-      const m = cifMissingSummary(recordsList);
-      const ck = typeof listErrorSummary === "function" ? listErrorSummary(recordsList) : { n: 0, ex: [] };
-      el.textContent = (m.n ? `Mẫu mở CIF: ${m.n}/${recordsList.length} khách hàng còn thiếu trường bắt buộc (*) — ${m.text}` : `Mẫu mở CIF: đủ trường bắt buộc cho ${recordsList.length} khách hàng.`)
+      const LOTRECS = lotScope();
+      if (!cifReady || !LOTRECS.length) { el.textContent = ""; el.className = "cif-check"; return; }
+      const m = cifMissingSummary(LOTRECS);
+      const ck = typeof listErrorSummary === "function" ? listErrorSummary(LOTRECS) : { n: 0, ex: [] };
+      el.textContent = (m.n ? `Mẫu mở CIF: ${m.n}/${LOTRECS.length} khách hàng còn thiếu trường bắt buộc (*) — ${m.text}` : `Mẫu mở CIF: đủ trường bắt buộc cho ${LOTRECS.length} khách hàng.`)
         + (ck.n ? `  •  KIỂM TRA CHÉO: ${ck.n} hồ sơ có lỗi (${ck.ex.join("; ")}${ck.n > ck.ex.length ? "; …" : ""}) — mở Sửa để xem chi tiết.` : "  •  Kiểm tra chéo: không phát hiện lỗi.");
       el.className = "cif-check " + (m.n || ck.n ? "warn" : "ok");
     }
