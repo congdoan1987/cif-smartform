@@ -423,7 +423,12 @@
     :root { --primary: #7A1124; --primary-hover: #560B19; --accent: #A6192E; --bg: #F6F1F2; --surface-alt: #FBF8F8; --border: #DDCDD1; --border-light: #EEE3E5; --text: #1F1416; --text-muted: #6B5A5E; }
     .topbar { background: linear-gradient(120deg, #560B19 0%, #7A1124 40%, #A6192E 100%); border-bottom: 3px solid #C9A13B; justify-content: flex-start; }
     .topbar .tb-text { flex: 1; min-width: 0; }
-    .topbar h1 { font-size: 14.5px; letter-spacing: .2px; }
+    .topbar h1 { font-size: clamp(13px, 4.1vw, 16.5px); letter-spacing: .2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .set-btn { position: relative; }
+    .set-btn.net-on::after { content: ""; position: absolute; top: 1px; right: 1px; width: 10px; height: 10px; border-radius: 50%; background: #60A5FA; border: 2px solid #7A1124; }
+    .net-row .lbl b { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .4px; padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 1px; background: #DCFCE7; color: #166534; }
+    .net-row.on .lbl b { background: #FFD27A; color: #4A2A00; }
     .topbar p { color: #F3D9DE; }
     .topbar .badge-offline { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.4); color: #fff; }
     .brand-logo { height: 40px; min-width: 40px; max-width: 120px; padding: 3px 6px; border-radius: 9px; background: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
@@ -696,7 +701,7 @@
       <h1>KBACDOAN- SMARTFORM</h1>
       <p>Đọc CCCD &bull; QR &bull; Xuất Excel</p>
     </div>
-    <div class="tb-btns"><button type="button" class="net-toggle off" onclick="toggleOnline()"><span class="nt-dot"></span>OFFLINE</button><button type="button" class="set-btn" onclick="openSettings()" aria-label="Cài đặt" title="Cài đặt quét &amp; AI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+    <div class="tb-btns"><button type="button" class="set-btn" onclick="openSettings()" aria-label="Cài đặt" title="Cài đặt quét &amp; AI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </header>
 
   <main>
@@ -1062,7 +1067,7 @@
             <label class="switch"><input type="checkbox" id="optA4Review" onchange="saveOptions()"><span></span></label>
           </div>
           <div class="switch-row">
-            <div class="lbl">Phiên bản app<small id="appVer">13/12/2026 (bản 4)</small></div>
+            <div class="lbl">Phiên bản app<small id="appVer">13/12/2026 (bản 5)</small></div>
           </div>
         <div class="opt-sec">Đọc bằng AI</div>
         <div class="ai-bar">
@@ -5038,7 +5043,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "13/12/2026 (bản 4)";
+    const APP_VER = "13/12/2026 (bản 5)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
@@ -8179,7 +8184,13 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
     }
     const netToast = (m, k) => { if (typeof toast === "function") toast(m, k || "ok"); else if (typeof setStatus === "function") setStatus(m, k === "warn" ? "warn" : "ok"); };
 
+    async function onNetSwitch() { await toggleOnline(); renderNet(); }
     function renderNet() {
+      const sw = document.getElementById("optOnline"); if (sw) sw.checked = !!netOnline;
+      const row = document.getElementById("netRow"); if (row) row.classList.toggle("on", !!netOnline);
+      const bd = document.getElementById("netBadge"); if (bd) bd.textContent = netOnline ? "ONLINE" : "OFFLINE";
+      const nt = document.getElementById("netTxt"); if (nt) nt.textContent = netOnline ? "Đang ONLINE: sao lưu mã hoá & đồng bộ giữa các máy" : "Đang OFFLINE: hồ sơ chỉ lưu trên máy này";
+      document.querySelectorAll(".set-btn").forEach(b => b.classList.toggle("net-on", !!netOnline));
       document.querySelectorAll(".net-toggle").forEach(b => {
         b.className = "net-toggle " + (netOnline ? "on" : "off");
         b.innerHTML = `<span class="nt-dot"></span>${netOnline ? "ONLINE" : "OFFLINE"}`;
