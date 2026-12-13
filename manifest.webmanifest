@@ -1,6 +1,6 @@
 {
-  "name": "ĐĂNG KÝ CIF&TK THEO LÔ Smartform",
-  "short_name": "CIF Smartform",
+  "name": "KBACDOAN- SMARTFORM",
+  "short_name": "KBACDOAN- SMARTFORM",
   "description": "Quét QR CCCD, chụp 2 mặt thẻ, tạo bản A4, xuất Excel mẫu CIF — KBACDOAN",
   "lang": "vi",
   "start_url": "./",
