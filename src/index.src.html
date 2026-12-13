@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 #@end
   <title>KBACDOAN- SMARTFORM</title>
   <meta name="claude:search" content="Ứng dụng đọc thẻ căn cước công dân Việt Nam bằng ảnh chụp hoặc mã QR, rồi điền sẵn mẫu mở hồ sơ khách hàng và xuất ra Excel hoặc PDF. Người dùng chụp hai mặt thẻ, kiểm tra các trường đã đọc, sửa nếu cần và lưu vào danh sách. Giao diện di động gọn, nút lớn, nền sáng. Còn gọi là công cụ nhập liệu CCCD, đọc QR căn cước, smart form.">
@@ -1111,7 +1111,7 @@
             <label class="switch"><input type="checkbox" id="optA4Review" onchange="saveOptions()"><span></span></label>
           </div>
           <div class="switch-row">
-            <div class="lbl">Phiên bản app<small id="appVer">13/12/2026 (bản 5)</small></div>
+            <div class="lbl">Phiên bản app<small id="appVer">13/12/2026 (bản 6)</small></div>
           </div>
         <div class="opt-sec">Đọc bằng AI</div>
         <div class="ai-bar">
@@ -5085,7 +5085,7 @@
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "13/12/2026 (bản 5)";
+    const APP_VER = "13/12/2026 (bản 6)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
