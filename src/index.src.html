@@ -1089,6 +1089,9 @@
             <div class="lbl">Xem lại 4 góc trước khi chốt bản A4<small>Mặc định TẮT: máy tự căn góc. Bật nếu muốn tự kiểm tra từng thẻ</small></div>
             <label class="switch"><input type="checkbox" id="optA4Review" onchange="saveOptions()"><span></span></label>
           </div>
+          <div class="switch-row">
+            <div class="lbl">Phiên bản app<small id="appVer">13/12/2026 (bản 3)</small></div>
+          </div>
         <div class="opt-sec">Đọc bằng AI</div>
         <div class="ai-bar">
           <label class="ai-switch"><input type="checkbox" id="aiToggle" onchange="toggleAI(this)" /> <b>Đọc bằng AI (Claude)</b></label>
@@ -4370,10 +4373,11 @@
           for (const p of L.pats) {
             const r = fuzzyFind(norm, p, Math.floor(p.length / 6));
             if (!r) continue;
-            // nhãn phải nằm gần đầu dòng
+            // nhãn phải nằm gần đầu dòng; nhãn dài (>= 12 ký tự, ít lỗi) thì cho phép có chữ rác phía trước
+            // (thẻ CCCD gắn chip: ảnh chân dung / cột "Có giá trị đến" bên trái hay bị đọc lẫn vào cùng hàng)
             const startApprox = r.end - p.length;
-            if (startApprox > 16) continue;
-            const score = p.length - r.err * 3;
+            if (startApprox > 16 && !(p.length >= 12 && startApprox <= 44 && r.err <= Math.floor(p.length / 7))) continue;
+            const score = p.length - r.err * 3 - (startApprox > 16 ? 2 : 0);
             if (!best || score > best.score) best = { key: L.key, end: r.end, score, map, norm };
           }
         }
@@ -4434,6 +4438,30 @@
         return rows.sort((a, b) => a.cy - b.cy);
       }
 
+      // Dòng địa chỉ / quê quán: cắt phần cột trái bị đọc lẫn vào cùng hàng (vd. "Có giá trị đến: 22/01/2028  Xã …"),
+      // bỏ nhãn tiếng Anh/Việt còn sót và các "từ" rác lẫn chữ với số (vd. "vis622ý84") do đọc nhầm vùng ảnh chân dung
+      function cleanPlaceText(t) {
+        let s = String(t || "").replace(/\s+/g, " ").trim();
+        if (!s) return "";
+        // có ngày tháng trong dòng -> phần trước ngày (kể cả ngày) là cột trái
+        const dm = [...s.matchAll(/\d{1,2}\s*[\/\-.]\s*\d{1,2}\s*[\/\-.]\s*(?:19|20|21)\d{2}/g)];
+        if (dm.length) { const last = dm[dm.length - 1]; s = s.slice(last.index + last[0].length); }
+        // nhãn ngày hết hạn còn sót ở đầu dòng
+        { const { norm, map } = normMap(s);
+          for (const p of ["CO GIA TRI DEN", "DATE OF EXPIRY", "GIA TRI DEN"]) {
+            const r = fuzzyFind(norm.slice(0, p.length + 8), p, Math.floor(p.length / 5));
+            if (r) { s = s.slice(r.end >= map.length ? s.length : map[r.end]); break; }
+          } }
+        // từ rác: chữ - số - chữ đan xen ("vis622ý84", "2ơag", "don22")
+        const ws = s.replace(/^[\s:;.,\-–—\/]+/, "").split(" ").filter(w => {
+          const x = w.replace(/[,.;:]+$/, "");
+          if (!x) return true;
+          if (/\d/.test(x) && /\p{L}/u.test(x) && !/^(\d+[\p{L}]{0,2}|[\p{L}]{2,}\d{1,3})$/u.test(x) && !/^\d+[\/\-]\d+\p{L}?$/u.test(x)) return false;
+          return true;
+        });
+        return ws.join(" ").replace(/^[\s,;.\-–—]+|[\s,;\-–—]+$/g, "").trim();
+      }
+
       function parseFields(rows) {
         const f = {};
         const labelOf = rows.map(r => findLabel(r.text));
@@ -4480,12 +4508,15 @@
               break;
             }
             case "residence": case "origin": case "birthreg": {
-              let parts = v ? [v] : [];
+              let parts = v ? [cleanPlaceText(v)] : [];
               for (let k = 1; k <= 2; k++) {
                 const n = next(k);
-                if (!n || n.conf < 0.45 || (n.text.match(/[A-Za-zÀ-ỹĐđ]/g) || []).length < 4) break;
-                parts.push(n.text);
+                if (!n || n.conf < 0.45) break;
+                const t = cleanPlaceText(n.text);
+                if ((t.match(/[A-Za-zÀ-ỹĐđ]/g) || []).length < 4) break;
+                parts.push(t);
               }
+              parts = parts.filter(Boolean);
               const a = cleanAddress(VnFix.fixAddress(parts.join(", ").replace(/,\s*,/g, ",")));
               if (a.length >= 4) f[lab.key === "residence" ? "address" : (lab.key === "origin" ? "origin" : "birthReg")] = a;
               break;
@@ -4522,7 +4553,7 @@
             const n = noAcc(rows[i].text);
             if (BAD.test(n)) continue;
             const kinds = new Set((n.match(ADM) || []).map(x => x.split(/\s+/)[0]));
-            if (kinds.size >= 2 && rows[i].text.length >= 10 && (rows[i].text.includes(",") || PROV.test(n))) { f.address = cleanAddress(VnFix.fixAddress(rows[i].text)); f.addressGuess = true; break; }
+            if (kinds.size >= 2 && rows[i].text.length >= 10 && (rows[i].text.includes(",") || PROV.test(n))) { f.address = cleanAddress(VnFix.fixAddress(cleanPlaceText(rows[i].text))); f.addressGuess = true; break; }
           }
         }
         return f;
@@ -4707,7 +4738,13 @@
           }
           res.mrz = best.mrz; res.dates = best.dates; res.numbers = best.numbers;
           const mrzLines = best.mrz ? best.mrz.lines : [];
-          const cands = best.lines.filter(l => !mrzLines.includes(l) && l.m.length >= 3 && (l.x1 - l.x0) > 2.5 * l.capH && l.capH >= 8).slice(0, 40);
+          let cands = best.lines.filter(l => !mrzLines.includes(l) && l.m.length >= 3 && (l.x1 - l.x0) > 2.5 * l.capH && l.capH >= 8);
+          if (cands.length > 40) {
+            // quá nhiều "dòng" (vân tay ở mặt sau CCCD gắn chip, hoa văn nền…): giữ 40 dòng giống chữ nhất
+            // (nhiều ký tự, chiều cao đều) thay vì 40 dòng trên cùng — tránh bỏ sót dòng "Ngày, tháng, năm" (ngày cấp)
+            const textiness = (l) => { const hs = l.m.map(c => c.h).sort((x, y) => x - y), med = hs[hs.length >> 1] || 1; return l.m.length * l.m.filter(c => Math.abs(c.h - med) <= 0.35 * med).length / l.m.length; };
+            cands = cands.map(l => [l, textiness(l)]).sort((x, y) => y[1] - x[1]).slice(0, 40).map(x => x[0]).sort((x, y) => x.cy - y.cy);
+          }
           const segs = [];
           // đọc các dòng song song trên nhiều luồng CPU (nếu trình duyệt cho phép)
           let par = null;
@@ -5027,8 +5064,12 @@
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
+    const APP_VER = "13/12/2026 (bản 3)";
     async function initQR() {
-      ZXQR.init();
+      ZXQR.init().then(ok => {
+        const e = document.getElementById("appVer");
+        if (e) e.textContent = APP_VER + " • đọc QR: " + (ok ? "zxing (bộ đọc mới)" : "bộ đọc cũ — máy chưa chạy được bộ đọc mới");
+      });
       if (!("BarcodeDetector" in window)) return true;
       try {
         if (typeof BarcodeDetector.getSupportedFormats === "function") {
