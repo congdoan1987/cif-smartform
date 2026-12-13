@@ -1077,7 +1077,7 @@
             <label class="switch"><input type="checkbox" id="optA4Review" onchange="saveOptions()"><span></span></label>
           </div>
           <div class="switch-row">
-            <div class="lbl">Phiên bản app<small id="appVer">13/12/2026 (bản 6)</small></div>
+            <div class="lbl">Phiên bản app<small id="appVer">13/12/2026 (bản 7)</small></div>
           </div>
         <div class="opt-sec">Đọc bằng AI</div>
         <div class="ai-bar">
@@ -5053,7 +5053,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "13/12/2026 (bản 6)";
+    const APP_VER = "13/12/2026 (bản 7)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
@@ -5523,7 +5523,49 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     }
     // dựng tờ A4 theo mẫu chi nhánh: khung viền đôi, tên ngân hàng / chi nhánh, "ĐÃ ĐỐI CHIẾU BẢN GỐC",
     // 2 mặt thẻ đúng kích thước thật, khối ký giao dịch viên, khung trích xuất dữ liệu mã QR
+    // ---- xoay ảnh thẻ cho xuôi chiều trước khi đặt lên A4 ----
+    // Thẻ chụp dọc / lộn ngược: nắn xong cạnh dài đã nằm ngang nhưng có thể ngược 180°.
+    // Dấu hiệu: mặt trước có quốc huy đỏ ở góc trên-trái và mã QR góc trên-phải;
+    // mặt sau có 3 dòng mã (MRZ) chạy suốt chiều ngang ở phía dưới.
+    function a4Rot(src, deg) {
+      const r = deg % 180 !== 0, c = document.createElement("canvas"); c.width = r ? src.height : src.width; c.height = r ? src.width : src.height;
+      const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.translate(c.width / 2, c.height / 2); x.rotate(deg * Math.PI / 180); x.drawImage(src, -src.width / 2, -src.height / 2);
+      for (const k of ["_rect", "_quad", "_trim", "_manual"]) if (src[k] !== undefined) c[k] = src[k];
+      c._rot = ((src._rot || 0) + deg) % 360; return c;
+    }
+    function a4UpScore(card, side) {
+      const W = 240, H = Math.round(W / 1.585), c = document.createElement("canvas"); c.width = W; c.height = H;
+      const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(card, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data;
+      const P = (X, Y) => { const i = (Y * W + X) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+      const lum = (p) => p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11;
+      const red = (x0, y0, x1, y1) => { let n = 0, t = 0; for (let Y = y0 * H | 0; Y < y1 * H; Y++) for (let X = x0 * W | 0; X < x1 * W; X++) { const p = P(X, Y); t++; if (p[0] > 140 && p[0] - p[1] > 55 && p[0] - p[2] > 45) n++; } return n / Math.max(1, t); };
+      const qr = (x0, y0, x1, y1) => { let n = 0, t = 0; for (let Y = y0 * H | 0; Y < y1 * H; Y++) for (let X = (x0 * W | 0) + 1; X < x1 * W; X++) { t++; if (Math.abs(lum(P(X, Y)) - lum(P(X - 1, Y))) > 85) n++; } return n / Math.max(1, t); };
+      // số hàng mà nét chữ tối trải trên >= 7/10 bề ngang (dòng MRZ)
+      const mrz = (y0, y1) => {
+        let rows = 0; const Ls = []; for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X += 3) Ls.push(lum(P(X, Y)));
+        const sorted = Ls.slice().sort((a, b) => a - b), dark = Math.min(105, sorted[Ls.length >> 1] * 0.6);
+        for (let Y = y0 * H | 0; Y < y1 * H; Y++) { let bins = 0; for (let b = 0; b < 10; b++) { let hit = false; for (let X = (b * W / 10) | 0; X < ((b + 1) * W / 10) && !hit; X++) if (lum(P(X, Y)) < dark) hit = true; if (hit) bins++; } if (bins >= 7) rows++; }
+        return rows;
+      };
+      const rel = (a, b, eps) => (a - b) / (a + b + eps);
+      const front = () => rel(red(0, 0, 0.3, 0.42), red(0.7, 0.58, 1, 1), 0.004) + rel(qr(0.72, 0, 1, 0.45), qr(0, 0.55, 0.28, 1), 0.01);
+      const back = () => rel(mrz(0.62, 1), mrz(0, 0.38), 2);
+      if (side === "front") return front();
+      if (side === "back") return back();
+      const f = front(), b = back(); return Math.abs(f) > Math.abs(b) ? f : b;
+    }
+    function a4Upright(card, side) {
+      if (!card || card._manual) return card;
+      try {
+        // ảnh gốc chưa cắt được mà đứng dọc -> xoay ngang trước
+        if (card.height > card.width * 1.15) { const a = a4Rot(card, 90), b = a4Rot(card, 270); card = a4UpScore(a, side) >= a4UpScore(b, side) ? a : b; }
+        const sc = a4UpScore(card, side);
+        if (sc < -0.12) card = a4Rot(card, 180);
+      } catch (e) {}
+      return card;
+    }
     function buildA4Sheet(front, back, rec, fromQR) {
+      front = a4Upright(front, "front"); back = a4Upright(back, "back");
       const c = document.createElement("canvas"); c.width = A4W; c.height = A4H;
       const x = c.getContext("2d"), mm = (v) => Math.round(v * MM), F = "Arial, Helvetica, sans-serif", SERIF = "'Times New Roman', Times, serif";
       const RED = "#7A1124", INK = "#1F2328", MUTED = "#5F6670", GREEN = "#2E7D4F", org = a4Org();
@@ -5999,7 +6041,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
         if (!st) return; const s0 = st; close();
         try {
           const rec = recordsList.find(r => String(r.id) === String(s0.id)); if (!rec) return;
-          const mk = (sd) => { if (!sd) return null; const c = CardFind.warp(sd.img, CardFind.order(sd.q), 1600, 1, 1); c._rect = true; return c; };
+          const mk = (sd) => { if (!sd) return null; const c = CardFind.warp(sd.img, CardFind.order(sd.q), 1600, 1, 1); c._rect = true; c._manual = true; return c; };
           const front = mk(s0.sides.front), back = mk(s0.sides.back);
           const blob = await canvasToBlob(buildA4Sheet(front, back, rec, s0.fromQR), 0.86); if (!blob) return;
           await A4Store.put(rec.id, blob); a4Keys.add(String(rec.id));
@@ -7201,7 +7243,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       recheckKey = key;
       const tok = sideAIToken, ai0 = sideAI;
       setStatus("AI và bộ đọc offline ra khác nhau ở " + items.map(i => ({ nameVN: "họ tên", address: "địa chỉ", origin: "quê quán / nơi ĐKKS" })[i.k]).join(", ") + " — AI đang đọc lại kỹ…", "info");
-      const canv = ["front", "back"].map(k => sides[k] && sides[k].canvas).filter(Boolean).map(aiCardCrop);
+      const canv = ["front", "back"].filter(k => sides[k] && sides[k].canvas).map(k => aiCardCrop(sides[k].canvas, k));
       const r = await AIReader.recheck(canv, items);
       if (!r || tok !== sideAIToken || sideAI !== ai0) return false;
       sideAI = Object.assign({}, sideAI, { recheck: Object.assign({}, sideAI.recheck || {}, r) });
@@ -7210,7 +7252,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     async function startAIForSide(side) {
       const token = ++sideAITok[side], all = sideAIToken, s = sides[side];
       if (!s || !s.canvas) return null;
-      const r = await aiReadCanvas(s.canvas);
+      const r = await aiReadCanvas(s.canvas, side);
       if (token !== sideAITok[side] || all !== sideAIToken) return null;   // đã chụp lại / thẻ mới
       sideAIRes[side] = r;
       sideAI = mergeAI(sideAIRes.front, sideAIRes.back);
@@ -7650,7 +7692,13 @@ Trả lời DUY NHẤT một đối tượng JSON chỉ gồm các khóa: ${item
           if (o) { out[k] = o; out.src[k] = (off.src && off.src[k]) || "offline"; out.ok[k] = oOK; }
         }
         // AI tự chép MRZ và số kiểm tra khớp -> xác nhận
-        if (ai.mrzOK.cccd && ai.mrzOK.cccd === out.cccd) { out.ok.cccd = true; out.src.cccd += " • MRZ ✓"; }
+        // 3 dòng mã MRZ AI chép lại đã qua số kiểm tra mà số AI đọc ở chỗ khác lệch -> lấy theo MRZ (trừ khi đã có mã QR)
+        const qrK = (k) => off && fromQR(off, k);
+        const cent = (yy) => { const d4 = out.cccd ? +out.cccd[3] : NaN; if (d4 === 0 || d4 === 1) return "19"; if (d4 === 2 || d4 === 3) return "20"; return +yy > +String(new Date().getFullYear()).slice(2) ? "19" : "20"; };
+        if (ai.mrzOK.cccd && out.cccd !== ai.mrzOK.cccd && !qrK("cccd")) { out.src.cccd = `MRZ (số kiểm tra ✓; đã đọc: ${out.cccd || "—"})`; out.cccd = ai.mrzOK.cccd; }
+        if (ai.mrzOK.dob6 && (!out.dob || out.dob.slice(2) !== ai.mrzOK.dob6) && !qrK("dob")) { const v = cent(ai.mrzOK.dob6.slice(0, 2)) + ai.mrzOK.dob6; out.src.dob = `MRZ (số kiểm tra ✓; đã đọc: ${out.dob || "—"})`; out.dob = v; }
+        if (ai.mrzOK.exp6 && ai.mrzOK.exp6 !== "991231" && (!out.expiryDate || out.expiryDate.slice(2) !== ai.mrzOK.exp6) && !qrK("expiryDate") && /^\d{6}$/.test(ai.mrzOK.exp6)) { out.src.expiryDate = `MRZ (số kiểm tra ✓; đã đọc: ${out.expiryDate || "—"})`; out.expiryDate = "20" + ai.mrzOK.exp6; }
+        if (ai.mrzOK.cccd && ai.mrzOK.cccd === out.cccd) { out.ok.cccd = true; if (!/MRZ/.test(out.src.cccd || "")) out.src.cccd += " • MRZ ✓"; }
         if (ai.mrzOK.dob6 && out.dob && out.dob.slice(2) === ai.mrzOK.dob6 && valid("dob", out.dob, out)) { out.ok.dob = true; }
         if (ai.mrzOK.exp6 && out.expiryDate && out.expiryDate.slice(2) === ai.mrzOK.exp6) { out.ok.expiryDate = true; }
         // họ tên: khớp tên trong MRZ (không dấu) -> ✓
@@ -7770,16 +7818,19 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
 
     // Đọc 1 hoặc nhiều ảnh (cùng một người) bằng AI; trả về kết quả đã chuẩn hóa hoặc null nếu lỗi
     // cắt thẳng thẻ cho AI (nới 3% để không mất chữ sát mép / 3 dòng mã); không tìm được thẻ thì gửi ảnh gốc
-    function aiCardCrop(c) {
+    // ảnh gửi AI: cắt sát thẻ, nắn thẳng và xoay xuôi chiều (thẻ chụp dọc / lộn ngược AI đọc chậm và dễ sai hơn)
+    function aiCardCrop(c, side) {
+      side = side === "front" || side === "back" ? side : "";
       try {
         const d = CardFind.detectCard(c);
-        if (d && d.areaFrac > 0.15) return CardFind.warp(c, CardFind.order(d.pts), 1568, 1.03, 1.04);
+        if (d && d.areaFrac > 0.15) return a4Upright(CardFind.warp(c, CardFind.order(d.pts), 1568, 1.03, 1.04), side);
       } catch (e) {}
+      try { if (c.height > c.width * 1.15) return a4Upright(c, side); } catch (e) {}
       return c;
     }
-    async function aiReadCanvas(canvasOrList) {
+    async function aiReadCanvas(canvasOrList, side) {
       if (!aiActive()) return null;
-      const list = (Array.isArray(canvasOrList) ? canvasOrList : [canvasOrList]).map(aiCardCrop);
+      const list = (Array.isArray(canvasOrList) ? canvasOrList : [canvasOrList]).map(c => aiCardCrop(c, side));
       try { return AIReader.normalize(await AIReader.read(list)); }
       catch (e) { setStatus("AI: " + AIReader.errText(e) + " — dùng kết quả đọc offline.", "warn"); return null; }
     }

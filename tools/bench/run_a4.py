@@ -21,7 +21,7 @@ async def main():
         pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto(f"http://127.0.0.1:{s.server_address[1]}/index.html"); await pg.wait_for_timeout(1500)
         await pg.add_script_tag(content=(ROOT / "tools/bench/a4-bench.js").read_text(encoding="utf-8"))
-        r = await pg.evaluate(f"a4Bench({N})")
+        r = await pg.evaluate(f"a4Bench({N}, {{rot: {'true' if '--rot' in sys.argv else 'false'}}})")
         rows = r.pop("rows"); print(json.dumps(r))
         if "-v" in sys.argv:
             for x in rows: print(json.dumps(x, ensure_ascii=False))
