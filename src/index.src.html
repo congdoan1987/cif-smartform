@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 #@end
   <title>KBACDOAN- SMARTFORM</title>
   <meta name="claude:search" content="Ứng dụng đọc thẻ căn cước công dân Việt Nam bằng ảnh chụp hoặc mã QR, rồi điền sẵn mẫu mở hồ sơ khách hàng và xuất ra Excel hoặc PDF. Người dùng chụp hai mặt thẻ, kiểm tra các trường đã đọc, sửa nếu cần và lưu vào danh sách. Giao diện di động gọn, nút lớn, nền sáng. Còn gọi là công cụ nhập liệu CCCD, đọc QR căn cước, smart form.">
@@ -499,6 +499,9 @@
     /* ---- camera quét QR liên tục ---- */
     .qcam { display: grid; gap: 8px; }
     .qcam[hidden] { display: none !important; }
+    .qcam.idle .qcam-bar, .qcam.idle .qcam-view, .qcam.idle .qcam-opts { display: none; }
+    .qcam:not(.idle) .qc-big { display: none; }
+    .qcam.idle .qcam-tools { justify-content: center; }
     body.web-mode .qcam:not(.blocked) ~ .qq-main { min-height: 0; padding: 12px 16px; }
     .qc-note { display: none; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 12px; border-radius: 12px; background: #FFF7ED; border: 1px solid #FED7AA; color: #7C2D12; font-size: 12.5px; line-height: 1.4; }
     .qc-note button { flex: 0 0 auto; border: 0; background: none; color: #A6192E; font-weight: 700; font-size: 12.5px; text-decoration: underline; padding: 0; }
@@ -734,7 +737,14 @@
           </label>
 #@end
 #@web
-          <div class="qcam" id="qcam">
+          <div class="qcam idle" id="qcam">
+            <button type="button" class="qq-btn qq-main qq-qr qc-big" onclick="QCam.start()" aria-label="Bật camera quét mã QR">
+            <span class="qq-ico"><svg viewBox="0 0 48 48" aria-hidden="true">
+              <g fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15V9a4 4 0 0 1 4-4h6"/><path d="M33 5h6a4 4 0 0 1 4 4v6"/><path d="M43 33v6a4 4 0 0 1-4 4h-6"/><path d="M15 43H9a4 4 0 0 1-4-4v-6"/></g>
+              <g fill="#fff"><rect x="13" y="13" width="9.5" height="9.5" rx="1.2"/><rect x="25.5" y="13" width="9.5" height="9.5" rx="1.2"/><rect x="13" y="25.5" width="9.5" height="9.5" rx="1.2"/><rect x="25.5" y="25.5" width="4.5" height="4.5" rx=".6"/><rect x="30.5" y="30.5" width="4.5" height="4.5" rx=".6"/><rect x="25.5" y="31.5" width="3.5" height="3.5" rx=".5"/><rect x="31.5" y="25.5" width="3.5" height="3.5" rx=".5"/></g>
+              <g fill="#A6192E"><rect x="16" y="16" width="3.5" height="3.5"/><rect x="28.5" y="16" width="3.5" height="3.5"/><rect x="16" y="28.5" width="3.5" height="3.5"/></g>
+            </svg></span>
+            </button>
             <div class="qcam-bar">
               <button type="button" class="qc-on" id="qcBtnOn" onclick="QCam.toggle()">▶ Bật Camera</button>
               <button type="button" class="qc-b" onclick="QCam.flip()">🔄 Đổi cam</button>
@@ -1101,7 +1111,7 @@
             <label class="switch"><input type="checkbox" id="optA4Review" onchange="saveOptions()"><span></span></label>
           </div>
           <div class="switch-row">
-            <div class="lbl">Phiên bản app<small id="appVer">13/12/2026 (bản 5)</small></div>
+            <div class="lbl">Phiên bản app<small id="appVer">13/12/2026 (bản 6)</small></div>
           </div>
         <div class="opt-sec">Đọc bằng AI</div>
         <div class="ai-bar">
@@ -5075,7 +5085,7 @@
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "13/12/2026 (bản 5)";
+    const APP_VER = "13/12/2026 (bản 6)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
@@ -6275,6 +6285,7 @@
         $("qcCount").textContent = on ? `Đã thêm: ${count} • Tổng DS: ${recordsList.length}` : "";
       }
       async function start() {
+        if ($("qcam")) $("qcam").classList.remove("idle");
 #@claude
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status("Máy không cho mở camera trực tiếp — dùng nút CHỤP ẢNH MÃ QR bên dưới.", "warn"); return; }
 #@end
@@ -6323,7 +6334,7 @@
         stream = null; const v = $("qcVideo"); if (v) v.srcObject = null;
         if (lock) { try { lock.release(); } catch (e) {} lock = null; }
         $("qcFrame").classList.remove("ok"); ui();
-        status("Bấm ▶ Bật Camera để quét liên tục");
+        status("Bấm ▶ Bật Camera để quét liên tục"); $("qcam").classList.add("idle");
       }
       function toggle() { stream ? stop() : start(); }
       function blocked(on) { const q = $("qcam"); if (q) q.classList.toggle("blocked", !!on); }
