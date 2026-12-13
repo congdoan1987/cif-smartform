@@ -642,7 +642,8 @@
     @media screen and (pointer: coarse) {
       textarea, input[type="password"], input[type="search"], input[type="number"], input[type="tel"], input[type="email"], input:not([type]),
       .paste-box textarea, .tpl-unlock input, .a4-bar input[type=search] { font-size: 16px !important; }
-      .btn-sm, .ck-fix, .tpl-btn, .qc-tool { min-height: 44px !important; }
+      .btn-sm, .ck-fix, .tpl-btn, .qc-tool, .qc-on, .qc-b, .net-toggle { min-height: 44px !important; }
+      .set-btn { width: 44px !important; height: 44px !important; }
       .btn-sm { padding-left: 12px; padding-right: 12px; font-size: 14px !important; }
       .rec-actions .btn-sm { min-width: 60px; }
       .ck-fix, .storage-note .sn-btn, .storage-note .sn-x { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; font-size: 14px; }
@@ -6711,7 +6712,12 @@
     async function shareOrDownloadExcel(preferShare) {
       if (!recordsList.length) { toast("Danh sách trống", "warn"); return; }
       if (!cifReady) await initCifUI();
-      if (!cifReady) return;
+      if (!cifReady) {   // bản web: mẫu CIF chưa mở khoá -> dẫn tới ô nhập mã thay vì im lặng
+        const bn = document.getElementById("tplBanner");
+        toast("Cần mở khoá mẫu CIF V8 trước khi xuất Excel — nhập mã ở khung đầu trang Quét", "warn");
+        if (bn) { bn.hidden = false; showTab("scan"); setTimeout(() => { bn.scrollIntoView({ behavior: "smooth", block: "center" }); const c = document.getElementById("tplCode"); if (c) c.focus(); }, 150); }
+        return;
+      }
       const MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
       let files;
       try { files = await buildCifFiles(recordsList); } catch (e) { toast("Lỗi tạo Excel mẫu CIF: " + (e && e.message || e), "warn"); return; }
@@ -7652,6 +7658,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
         let t = null;
         el.addEventListener("touchstart", (e) => { t = setTimeout(() => { t = null; longPressed = true; removeBrandLogo(); }, 700); }, { passive: true });
         el.addEventListener("touchend", () => { if (t) clearTimeout(t); });
+        el.addEventListener("touchmove", () => { if (t) { clearTimeout(t); t = null; } }, { passive: true });   // đang cuộn trang: không hỏi gỡ logo
       });
       renderBrandLogo();
     }
