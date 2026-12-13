@@ -1195,6 +1195,8 @@
     <div class="scam-thumbs" id="scamThumbs"></div>
   </div>
 
+  <!-- Bộ đọc mã QR zxing-cpp (gói zxing-wasm 3.1.9, giấy phép MIT / Apache-2.0) — nhúng sẵn, chạy offline -->
+  <script>@@ZXING_JS@@</script>
   <script>
     /* Ngày hết hạn "KHÔNG THỜI HẠN" — ghi đúng như in trên thẻ; vẫn nhận dạng cũ "KHONG THOI HAN" */
     /* KBACDOAN */
@@ -1781,6 +1783,85 @@
        nắn phối cảnh -> đọc thông tin định dạng/phiên bản -> bỏ mặt nạ ->
        đọc từ mã -> sửa lỗi Reed-Solomon -> giải mã dữ liệu (UTF-8).
        ========================================================================= */
+    /* =========================================================================
+       BỘ ĐỌC QR zxing-cpp (WebAssembly, nhúng sẵn trong trang, không cần mạng).
+       Đọc được nhiều mã khó hơn và nhanh hơn bộ đọc JavaScript cũ; nếu máy không
+       chạy được (iOS quá cũ…) thì app tự dùng lại bộ đọc cũ.
+       ========================================================================= */
+    const ZXQR = (function () {
+      const GZ = "@@ZXING_WASM_GZ@@";
+      let ready = false, loading = null;
+      const OPTS = { formats: ["QRCode"], tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true, maxNumberOfSymbols: 4 };
+      function init() {
+        if (ready) return Promise.resolve(true);
+        if (loading) return loading;
+        loading = (async () => {
+          try {
+            if (typeof ZXingWASM === "undefined" || typeof WebAssembly === "undefined" || typeof DecompressionStream === "undefined" || !ZXingWASM.__zxSetModule) return false;
+            const bin = Uint8Array.from(atob(GZ), c => c.charCodeAt(0));
+            const wasm = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+            const mod = await ZXingWASM.prepareZXingModule({ overrides: { wasmBinary: wasm }, fireImmediately: true });
+            ZXingWASM.__zxSetModule(mod);
+            ready = true;
+          } catch (e) { ready = false; }
+          return ready;
+        })();
+        return loading;
+      }
+      // Đọc đồng bộ từ ảnh RGBA; trả về "" nếu không đọc được (hoặc bộ đọc chưa sẵn sàng)
+      function read(rgba, w, h) {
+        if (!ready || !rgba || rgba.byteLength !== w * h * 4) return "";
+        try {
+          const res = ZXingWASM.readBarcodesSync({ data: rgba, width: w, height: h }, OPTS) || [];
+          let best = "";
+          for (const r of res) {
+            if (!r || !r.isValid || !r.text) continue;
+            if (r.text.indexOf("|") !== -1) return r.text;
+            if (!best) best = r.text;
+          }
+          return best;
+        } catch (e) { return ""; }
+      }
+      // Ảnh mờ / chụp xa / bản photo nhạt: cắt từng vùng, phóng to, làm nét và giãn tương phản rồi đọc lại
+      function boxBlur(g, w, h, r) {
+        const t = new Float32Array(w * h), o = new Float32Array(w * h), n = 2 * r + 1;
+        for (let y = 0; y < h; y++) { let s = 0; for (let x = -r; x <= r; x++) s += g[y * w + Math.min(w - 1, Math.max(0, x))]; for (let x = 0; x < w; x++) { t[y * w + x] = s / n; s += g[y * w + Math.min(w - 1, x + r + 1)] - g[y * w + Math.max(0, x - r)]; } }
+        for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y <= r; y++) s += t[Math.min(h - 1, Math.max(0, y)) * w + x]; for (let y = 0; y < h; y++) { o[y * w + x] = s / n; s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } }
+        return o;
+      }
+      function prep(d, W, H, x, y, w, h, s, sharp) {
+        const ow = Math.round(w * s), oh = Math.round(h * s), g = new Float32Array(ow * oh);
+        const p = (xx, yy) => { const k = (yy * W + xx) * 4; return d[k] * 0.299 + d[k + 1] * 0.587 + d[k + 2] * 0.114; };
+        for (let j = 0; j < oh; j++) for (let i = 0; i < ow; i++) {
+          const fx = x + i / s, fy = y + j / s, x0 = Math.min(W - 2, Math.max(0, fx | 0)), y0 = Math.min(H - 2, Math.max(0, fy | 0)), ax = fx - x0, ay = fy - y0;
+          g[j * ow + i] = (p(x0, y0) * (1 - ax) + p(x0 + 1, y0) * ax) * (1 - ay) + (p(x0, y0 + 1) * (1 - ax) + p(x0 + 1, y0 + 1) * ax) * ay;
+        }
+        let out = g;
+        if (sharp) { const b = boxBlur(g, ow, oh, Math.max(1, Math.round(s * 1.5))); out = new Float32Array(ow * oh); for (let k = 0; k < g.length; k++) out[k] = g[k] + sharp * (g[k] - b[k]); }
+        const hs = new Uint32Array(256); for (const v of out) hs[Math.max(0, Math.min(255, v | 0))]++;
+        const n = out.length; let lo = 0, hi = 255, c = 0;
+        for (lo = 0; lo < 255; lo++) { c += hs[lo]; if (c > n * 0.02) break; }
+        c = 0; for (hi = 255; hi > 0; hi--) { c += hs[hi]; if (c > n * 0.02) break; }
+        const sc = 255 / Math.max(1, hi - lo), rgba = new Uint8ClampedArray(ow * oh * 4);
+        for (let k = 0; k < n; k++) { const v = (out[k] - lo) * sc; rgba[k * 4] = rgba[k * 4 + 1] = rgba[k * 4 + 2] = v; rgba[k * 4 + 3] = 255; }
+        return { data: rgba, w: ow, h: oh };
+      }
+      function readHard(d, W, H, deadline) {
+        if (!ready || W < 40 || H < 40) return "";
+        const R = [[0, 0, W, H], [W * 0.4, 0, W * 0.6, H * 0.6], [0, 0, W * 0.6, H * 0.6], [0, H * 0.4, W * 0.6, H * 0.6], [W * 0.4, H * 0.4, W * 0.6, H * 0.6], [W * 0.25, H * 0.2, W * 0.5, H * 0.6]];
+        for (const [x, y, w, h] of R) {
+          const s = Math.min(2, 2200 / Math.max(w, h));
+          for (const sh of [0.8, 1.6]) {
+            if (deadline && performance.now() > deadline) return "";
+            const im = prep(d, W, H, x | 0, y | 0, w | 0, h | 0, s, sh), v = read(im.data, im.w, im.h);
+            if (v) return v;
+          }
+        }
+        return "";
+      }
+      return { init, read, readHard, isReady: () => ready };
+    })();
+
     const QRDecoder = (function () {
       // ---------- GF(256) & Reed-Solomon (đa thức nguyên thủy 0x11D, gốc sinh từ alpha^0) ----------
       const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
@@ -2424,6 +2505,8 @@
       // ---------- API ----------
       // Đọc từ ImageData (hoặc mảng RGBA) — thử nhiều cách nhị phân hóa
       function decodeRGBA(rgba, w, h, allowUpscale) {
+        const z = ZXQR.read(rgba, w, h);
+        if (z) return z;
         const gray = toGray(rgba, w, h);
         return decodeGray(gray, w, h, allowUpscale);
       }
@@ -3658,15 +3741,15 @@
         let best = null;
         for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
           const A = L[i], B = L[j];
-          if (angDiff(A.t, B.t) > 0.2) continue;
+          const pAB = angDiff(A.t, B.t); if (pAB > 0.42) continue;   // chụp nghiêng: 2 cạnh đối không còn song song
           // khoảng cách 2 cạnh song song (đổi dấu r nếu góc lệch qua 0/180)
           const rb = Math.abs(A.t - B.t) > Math.PI / 2 ? -B.r : B.r;
           if (Math.abs(A.r - rb) < minSide * 0.15) continue;
           for (let k = 0; k < L.length; k++) for (let l = k + 1; l < L.length; l++) {
             if (k === i || k === j || l === i || l === j) continue;
             const C = L[k], D = L[l];
-            if (angDiff(C.t, D.t) > 0.2) continue;
-            const ad = angDiff(A.t, C.t); if (ad < 1.2) continue;   // ~69°..90°
+            const pCD = angDiff(C.t, D.t); if (pCD > 0.42) continue;
+            const ad = Math.min(angDiff(A.t, C.t), angDiff(A.t, D.t), angDiff(B.t, C.t), angDiff(B.t, D.t)); if (ad < 1.0) continue;   // ~57°..90°
             const rd = Math.abs(C.t - D.t) > Math.PI / 2 ? -D.r : D.r;
             if (Math.abs(C.r - rd) < minSide * 0.15) continue;
             const p1 = inter(A, C), p2 = inter(A, D), p3 = inter(B, D), p4 = inter(B, C);
@@ -3677,14 +3760,16 @@
             const d23 = Math.hypot(p2.x - p3.x, p2.y - p3.y), d41 = Math.hypot(p4.x - p1.x, p4.y - p1.y);
             const la = (d12 + d34) / 2, lb = (d23 + d41) / 2;
             if (Math.min(la, lb) < minSide * 0.2) continue;
-            const ratio = Math.max(la, lb) / Math.min(la, lb);
+            // tỉ lệ theo cạnh dài hơn của mỗi cặp (cạnh xa máy bị ngắn lại khi chụp nghiêng)
+            const ratio = Math.max(Math.max(d12, d34), Math.max(d23, d41)) / Math.min(Math.max(d12, d34), Math.max(d23, d41));
             if (ratio < 1.42 || ratio > 1.8) continue;
             const area = Math.abs((p1.x * p2.y - p2.x * p1.y) + (p2.x * p3.y - p3.x * p2.y) + (p3.x * p4.y - p4.x * p3.y) + (p4.x * p1.y - p1.x * p4.y)) / 2;
             if (area < w * h * 0.1) continue;
             const sp = [support(p1, p2), support(p2, p3), support(p3, p4), support(p4, p1)];
             const sMin = Math.min(...sp), sAvg = (sp[0] + sp[1] + sp[2] + sp[3]) / 4;
             if (sMin < 0.35 || sAvg < 0.55) continue;
-            const score = sAvg * (0.6 + 0.4 * sMin) * Math.sqrt(area / (w * h)) * Math.exp(-Math.abs(Math.log(ratio / RATIO)) * 3);
+            // lệch song song do chụp nghiêng: chấp nhận nhưng ưu tiên khung vuông vắn hơn
+            const score = sAvg * (0.6 + 0.4 * sMin) * Math.sqrt(area / (w * h)) * Math.exp(-Math.abs(Math.log(ratio / RATIO)) * 3) * Math.exp(-1.2 * Math.max(0, pAB + pCD - 0.2));
             if (!best || score > best.score) best = { score, pts, sAvg, ratio, areaFrac: area / (w * h) };
           }
         }
@@ -3936,8 +4021,8 @@
           const inter = (a, b) => { const det = a.ux * b.uy - a.uy * b.ux; if (Math.abs(det) < 1e-6) return null; const t = ((b.x - a.x) * b.uy - (b.y - a.y) * b.ux) / det; return { x: a.x + a.ux * t, y: a.y + a.uy * t }; };
           const out = [];
           for (let i = 0; i < 4; i++) { const pt = inter(lines[(i + 3) % 4], lines[i]); if (!pt || Math.hypot(pt.x - q[i].x, pt.y - q[i].y) > band * 2) return quad; out.push({ x: pt.x / S, y: pt.y / S }); }
-          const l1 = Math.hypot(out[1].x - out[0].x, out[1].y - out[0].y) + Math.hypot(out[2].x - out[3].x, out[2].y - out[3].y);
-          const l2 = Math.hypot(out[3].x - out[0].x, out[3].y - out[0].y) + Math.hypot(out[2].x - out[1].x, out[2].y - out[1].y);
+          const l1 = Math.max(Math.hypot(out[1].x - out[0].x, out[1].y - out[0].y), Math.hypot(out[2].x - out[3].x, out[2].y - out[3].y));
+          const l2 = Math.max(Math.hypot(out[3].x - out[0].x, out[3].y - out[0].y), Math.hypot(out[2].x - out[1].x, out[2].y - out[1].y));
           const ratio = Math.max(l1, l2) / Math.min(l1, l2);
           if (!(ratio > 1.4 && ratio < 1.8)) return quad;
           // chỉ nhận khung mới nếu mép thẻ dọc khung mới RÕ & ĐỀU hơn khung cũ (tránh bám vào hoa văn nền)
@@ -3977,7 +4062,7 @@
       }
       return "";
     }
-    function qrRobust(src, sw, sh, budgetMs) {
+    function qrRobust(src, sw, sh, budgetMs, noHard) {
       const t0 = performance.now(), B = budgetMs || 0, M = Math.max(sw, sh), seen = new Set();
       const tryAt = (s, w, h, c) => { const e = Math.min(s, Math.max(w, h)); const k = (c ? "c" : "f") + e; if (seen.has(k)) return ""; seen.add(k); try { return QRDecoder.decodeFromSource(c || src, w, h, [e]) || ""; } catch (er) { return ""; } };
       let v = tryAt(1600, sw, sh); if (v || B <= 0) return v;
@@ -3989,6 +4074,16 @@
         if (performance.now() - t0 > B) break;
         v = crop ? tryAt(s, c.width, c.height, c) : tryAt(s, sw, sh);
         if (v) return v;
+      }
+      // còn thời gian: làm nét, giãn tương phản từng vùng rồi đọc lại bằng zxing (ảnh mờ, bản photo nhạt)
+      if (!noHard && ZXQR.isReady() && performance.now() - t0 < B) {
+        try {
+          const k = Math.min(1, 1600 / M), u = document.createElement("canvas");
+          u.width = Math.max(1, Math.round(sw * k)); u.height = Math.max(1, Math.round(sh * k));
+          const ux = u.getContext("2d", { willReadFrequently: true }); ux.imageSmoothingQuality = "high"; ux.drawImage(src, 0, 0, u.width, u.height);
+          v = ZXQR.readHard(ux.getImageData(0, 0, u.width, u.height).data, u.width, u.height, t0 + B + 1200);
+          if (v) return v;
+        } catch (e) {}
       }
       return "";
     }
@@ -4933,6 +5028,7 @@
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
     async function initQR() {
+      ZXQR.init();
       if (!("BarcodeDetector" in window)) return true;
       try {
         if (typeof BarcodeDetector.getSupportedFormats === "function") {
@@ -5226,8 +5322,10 @@
       } catch (e) { return card; }
     }
     function a4CardFromQuad(src, quad, rough) {
-      let q = CardFind.refineQuad(src, quad, rough ? 0.05 : 0.015);
-      q = CardFind.refineQuad(src, q, rough ? 0.012 : 0.006);
+      // dò mép 3 lượt: rộng -> hẹp (khung dò thô có thể lệch 1–2% khi thẻ sáng trên nền sáng / chụp nghiêng)
+      let q = CardFind.refineQuad(src, quad, rough ? 0.05 : 0.04);
+      q = CardFind.refineQuad(src, q, rough ? 0.02 : 0.015);
+      q = CardFind.refineQuad(src, q, 0.006);
       q = CardFind.order(q);
       let c = CardFind.warp(src, q, 1600, 0.994, 0.99); c._rect = true; c._quad = q;
       return a4TrimBg(src, q, c);
@@ -5761,7 +5859,7 @@
       const $ = (id) => document.getElementById(id);
       const fullQ = (c) => [{ x: 0, y: 0 }, { x: c.width, y: 0 }, { x: c.width, y: c.height }, { x: 0, y: c.height }];
       function autoQ(c) {
-        try { const d = CardFind.detectCard(c); if (d) return CardFind.order(CardFind.refineQuad(c, d.pts, 0.015)); } catch (e) {}
+        try { const d = CardFind.detectCard(c); if (d) { let q = CardFind.refineQuad(c, d.pts, 0.04); q = CardFind.refineQuad(c, q, 0.015); return CardFind.order(CardFind.refineQuad(c, q, 0.006)); } } catch (e) {}
         return null;
       }
       function insetQ(c) { const w = c.width, h = c.height, mx = w * 0.08, my = h * 0.08; return [{ x: mx, y: my }, { x: w - mx, y: my }, { x: w - mx, y: h - my }, { x: mx, y: h - my }]; }
@@ -6435,7 +6533,7 @@
       for (const fy of [0, 0.25, 0.5]) for (const fx of [0.5, 0.25, 0]) {
         await sleep(0);
         const c = cropCanvas(big, bw * fx, bh * fy, cw, ch);
-        v = qrRobust(c, c.width, c.height, 250); if (v) return v;
+        v = qrRobust(c, c.width, c.height, 250, true); if (v) return v;
       }
       return "";
     }
