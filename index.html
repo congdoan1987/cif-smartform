@@ -646,6 +646,12 @@
     .lot-row.on { border-color: #7A1124; background: #FFF2F4; font-weight: 700; } .lot-row b { color: #7A1124; }
     .lot-in { width: 100%; box-sizing: border-box; font-size: 16px; padding: 12px; border: 1px solid #D9DCE1; border-radius: 12px; }
     .lot-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .lot-line { display: flex; gap: 6px; margin-bottom: 6px; } .lot-line .lot-row { margin-bottom: 0; flex: 1; min-width: 0; }
+    .lot-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lot-ed { min-width: 48px; min-height: 48px; border: 1px solid #E3E5E8; border-radius: 12px; background: #fff; color: #7A1124; font-size: 14px; font-weight: 700; }
+    .lot-danger { margin-top: 16px; padding-top: 12px; border-top: 1px dashed #E3E5E8; display: grid; gap: 8px; }
+    .lot-bo { min-height: 44px; border: 1px solid #D9DCE1; border-radius: 12px; background: #fff; font-size: 15px; }
+    .lot-del { min-height: 44px; border: 0; border-radius: 12px; background: #FDECEC; color: #B42318; font-weight: 700; font-size: 15px; }
     .a4-split { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; font-weight: 600; }
     .a4-split input { width: 20px; height: 20px; }
     .ai-remember { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; font-weight: 600; font-size: 14px; }
@@ -5516,12 +5522,13 @@
       if (cur && !names.includes(cur)) names.unshift(cur);
       const row = (k, label, n) => `<button type="button" class="lot-row${k === cur ? " on" : ""}" data-lot="${escapeHTML(k)}"><span>${escapeHTML(label)}</span><b>${n}</b></button>`;
       lotModal(`<div class="lot-h">Chọn lô (trường / đợt)</div>
-        ${names.map(k => row(k, k, m.get(k) || 0)).join("")}
+        ${names.map(k => `<div class="lot-line">${row(k, k, m.get(k) || 0)}<button type="button" class="lot-ed" data-ed="${escapeHTML(k)}" aria-label="Sửa hoặc xoá lô ${escapeHTML(k)}">✎ Sửa</button></div>`).join("")}
         ${m.get("") ? row("\u0000", "Chưa phân lô", m.get("")) : ""}
         ${row("", "Tất cả lô", recordsList.length)}
         <div class="lot-foot"><button type="button" class="lot-new" data-new>＋ Lô mới</button><button type="button" class="lot-close" data-x>Đóng</button></div>`,
         (e, ov) => {
           if (e.target.closest("[data-new]")) { ov.remove(); lotNew(); return; }
+          const ed = e.target.closest("[data-ed]"); if (ed) { ov.remove(); lotEdit(ed.getAttribute("data-ed")); return; }
           const b = e.target.closest("[data-lot]"); if (!b) return;
           const k = b.getAttribute("data-lot"); ov.remove();
           if (k === "\u0000") { lotUnassigned(); return; }
@@ -5541,6 +5548,41 @@
         ov.remove(); lotSet(name); toast(`Đã gán ${n} hồ sơ vào lô ${name}`, "ok");
       });
     }
+    // đổi tên / bỏ lô / xoá lô kèm hồ sơ
+    function lotEdit(name) {
+      const recs = () => recordsList.filter(r => (r.batch || "").trim() === name), n = recs().length;
+      const ov = lotModal(`<form><div class="lot-h">Sửa lô</div>
+        <div class="lot-sub">Đổi tên lô (${n} hồ sơ sẽ mang tên mới):</div>
+        <input name="lot" value="${escapeHTML(name)}" autocomplete="off" class="lot-in">
+        <div class="lot-foot"><button type="button" class="lot-close" data-x>Huỷ</button><button type="submit" class="lot-new">Lưu tên</button></div>
+        <div class="lot-danger">
+          <button type="button" class="lot-bo" data-bo>Bỏ lô, giữ ${n} hồ sơ (chuyển về "Chưa phân lô")</button>
+          <button type="button" class="lot-del" data-del>Xoá lô và xoá ${n} hồ sơ</button>
+        </div></form>`, async (e, ov2) => {
+          if (e.target.closest("[data-bo]")) {
+            if (!(await askConfirm(`Bỏ lô "${name}"? ${n} hồ sơ vẫn giữ trên máy, chuyển về "Chưa phân lô".`, "Bỏ lô"))) return;
+            await lotRetag(recs(), ""); ov2.remove(); if (lotCur() === name) lotSet(""); else lotSet(lotCur());
+            toast(`Đã bỏ lô "${name}" — ${n} hồ sơ chuyển về Chưa phân lô`, "ok"); return;
+          }
+          if (e.target.closest("[data-del]")) {
+            if (!(await askConfirm(`XOÁ lô "${name}" và ${n} hồ sơ trong lô (kèm bản A4)? Không khôi phục được — hãy chắc đã xuất Excel / sao lưu lô này.`, `Xoá ${n} hồ sơ`))) return;
+            for (const r of recs()) { await deleteRecordFromDB(r.id); if (editingId === r.id) setEditingState(null); }
+            ov2.remove(); if (lotCur() === name) lotSet(""); else lotSet(lotCur());
+            toast(`Đã xoá lô "${name}" và ${n} hồ sơ`, "ok");
+          }
+        });
+      const f = ov.querySelector("form");
+      f.addEventListener("submit", async (e) => {
+        e.preventDefault(); const nn = f.elements.lot.value.trim().slice(0, 80);
+        if (!nn || nn === name) { ov.remove(); return; }
+        const exist = recordsList.some(r => (r.batch || "").trim() === nn);
+        if (exist && !(await askConfirm(`Đã có lô "${nn}". Gộp ${n} hồ sơ của "${name}" vào lô đó?`, "Gộp lô"))) return;
+        await lotRetag(recs(), nn); ov.remove();
+        lotSet(lotCur() === name ? nn : lotCur());
+        toast(exist ? `Đã gộp vào lô "${nn}"` : `Đã đổi tên lô thành "${nn}"`, "ok");
+      });
+    }
+    async function lotRetag(list, nn) { for (const r of list) { r.batch = nn; try { await putRecordToDB(r); } catch (er) {} } }
     function lotNew() {
       const ov = lotModal(`<form><div class="lot-h">Tạo lô mới</div>
         <div class="lot-sub">Đặt tên theo trường / đơn vị / đợt. Hồ sơ quét tiếp theo sẽ vào lô này; xuất Excel, PDF chỉ lấy lô này.</div>
