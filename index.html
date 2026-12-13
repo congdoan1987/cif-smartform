@@ -632,6 +632,8 @@
     .a4-meta small { font-size: 11px; color: var(--text-muted); }
     .a4-empty { text-align: center; padding: 30px 10px; color: var(--text-muted); }
     /* ===== iPhone: chống tự phóng to, nút đủ lớn để bấm, chữ dễ đọc ===== */
+    .a4-split { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; font-weight: 600; }
+    .a4-split input { width: 20px; height: 20px; }
     .ai-remember { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; font-weight: 600; font-size: 14px; }
     .ai-remember input { width: 20px; height: 20px; }
     .ai-remember small { flex-basis: 100%; font-weight: 400; color: var(--text-muted); font-size: 12.5px; }
@@ -976,7 +978,8 @@
             <button type="button" class="btn btn-accent btn-sm" onclick="a4ExportPDF()">⬇ Tải PDF <span id="a4SelN"></span></button>
             <button type="button" class="btn btn-sm" onclick="a4ExportJPG()">🖼 Tải JPG</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="a4DeleteSel()">Xoá đã chọn</button>
-            <button type="button" class="btn btn-sm" onclick="a4EditOrg()">✎ Đơn vị &amp; người ký</button>
+            <button type="button" class="btn btn-sm" onclick="a4EditOrg()">✎ Đơn vị, người ký &amp; tên tệp</button>
+            <label class="a4-split"><input type="checkbox" id="a4Split" onchange="a4SetSplit(this.checked)"> Mỗi khách 1 tệp (đặt theo tên)</label>
           </div>
           <div class="a4-grid" id="a4Grid"></div>
           <div class="a4-empty" id="a4Empty" hidden>Chưa có bản A4 nào.<br><small>Bản A4 tự tạo khi chụp hoặc chọn ảnh <b>thẻ gốc</b> từ thư viện và đọc được dữ liệu. Ảnh bản phô tô sẽ bỏ qua.</small></div>
@@ -5271,30 +5274,43 @@
     // thông tin đơn vị & người ký in trên bản A4 (sửa được trong tab Bản A4)
     const A4_ORG_KEY = "a4Org_v1", A4_ORG_DEF = {
       bank: "NGÂN HÀNG NÔNG NGHIỆP VÀ PHÁT TRIỂN NÔNG THÔN VIỆT NAM",
-      branch: "AGRIBANK CHI NHÁNH KBANG ĐÔNG GIA LAI", place: "Kbang", teller: "ĐINH CÔNG ĐOÀN"
+      branch: "AGRIBANK CHI NHÁNH KBANG ĐÔNG GIA LAI", place: "Kbang", teller: "ĐINH CÔNG ĐOÀN", fileTpl: "{HO_TEN}_{CCCD}"
     };
     function a4Org() { try { return Object.assign({}, A4_ORG_DEF, JSON.parse(localStorage.getItem(A4_ORG_KEY) || "{}")); } catch (e) { return Object.assign({}, A4_ORG_DEF); } }
     // khung nhập ngay trên trang (app Claude trên iPhone không hiện được hộp prompt() của trình duyệt)
     function a4EditOrg() {
       const o = a4Org(), F = [["bank", "Tên ngân hàng (dòng 1 đầu trang)"], ["branch", "Tên chi nhánh (dòng 2 đầu trang)"],
-        ["place", "Nơi lập (in trước \"ngày … tháng … năm\")"], ["teller", "Họ tên giao dịch viên ký"]];
+        ["place", "Nơi lập (in trước \"ngày … tháng … năm\")"], ["teller", "Họ tên giao dịch viên ký"], ["fileTpl", "Mẫu tên tệp lưu (mỗi khách 1 tệp)"]];
+      const TOK = ["{HO_TEN}", "{Họ tên}", "{CCCD}", "{NGAY_SINH}", "{NGAY}", "{STT}"];
+      const sample = recordsList[0] || { nameVN: "Nguyễn Thị Hồng Nhung", nameNoAccent: "NGUYEN THI HONG NHUNG", cccd: "064195012345", dob: "19950815" };
       const ov = document.createElement("div");
       ov.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
       ov.innerHTML = `<form style="background:#fff;border-radius:16px;padding:18px;max-width:440px;width:100%;font:16px/1.4 system-ui,sans-serif;max-height:90vh;overflow:auto">
-        <div style="font-weight:700;font-size:17px;margin-bottom:12px;color:#7A1124">Đơn vị &amp; người ký trên bản A4</div>
+        <div style="font-weight:700;font-size:17px;margin-bottom:12px;color:#7A1124">Đơn vị, người ký &amp; tên tệp</div>
         ${F.map(([k, lb]) => `<label style="display:block;margin-bottom:10px;font-weight:600;font-size:14px">${escapeHTML(lb)}
           <input name="${k}" value="${escapeHTML(o[k] || "")}" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;font-size:16px;padding:10px 12px;border:1px solid #D9DCE1;border-radius:10px"></label>`).join("")}
+        <div style="margin:-4px 0 8px;display:flex;flex-wrap:wrap;gap:6px">${TOK.map(t => `<button type="button" data-tok="${escapeHTML(t)}" style="min-height:36px;padding:0 10px;border:1px solid #D9DCE1;border-radius:18px;background:#F6F7F9;font-size:14px">${escapeHTML(t)}</button>`).join("")}</div>
+        <div style="font-size:13px;color:#5F6670">Ví dụ: <b data-prev style="color:#1F2328;word-break:break-all"></b></div>
+        <div style="font-size:12.5px;color:#5F6670;margin-top:4px">{HO_TEN}: họ tên không dấu • {Họ tên}: có dấu • {NGAY}: ngày lưu • {STT}: số thứ tự</div>
         <div style="display:flex;gap:8px;margin-top:14px">
           <button type="button" data-a="x" style="flex:1;min-height:46px;border:1px solid #D9DCE1;border-radius:12px;background:#fff;font-size:16px">Huỷ</button>
           <button type="submit" style="flex:1;min-height:46px;border:0;border-radius:12px;background:#7A1124;color:#fff;font-weight:700;font-size:16px">Lưu</button>
         </div></form>`;
-      const form = ov.querySelector("form");
-      ov.addEventListener("click", (e) => { if (e.target === ov || (e.target.getAttribute && e.target.getAttribute("data-a") === "x")) ov.remove(); });
+      const form = ov.querySelector("form"), tplIn = form.elements.fileTpl, prev = ov.querySelector("[data-prev]");
+      const showPrev = () => { prev.textContent = fileBase(sample, tplIn.value.trim() || FILE_TPL_DEF, 1) + ".pdf"; };
+      tplIn.addEventListener("input", showPrev); showPrev();
+      ov.addEventListener("click", (e) => {
+        const tok = e.target.getAttribute && e.target.getAttribute("data-tok");
+        if (tok) { const v = tplIn.value, i = tplIn.selectionStart ?? v.length; tplIn.value = v.slice(0, i) + (i && !/[_ \-]$/.test(v.slice(0, i)) ? "_" : "") + tok + v.slice(tplIn.selectionEnd ?? i); showPrev(); tplIn.focus(); return; }
+        if (e.target === ov || (e.target.getAttribute && e.target.getAttribute("data-a") === "x")) ov.remove();
+      });
       form.addEventListener("submit", (e) => {
         e.preventDefault();
         F.forEach(([k]) => { o[k] = form.elements[k].value.trim(); });
         try { localStorage.setItem(A4_ORG_KEY, JSON.stringify(o)); } catch (er) {}
-        ov.remove(); toast("Đã lưu — áp dụng cho bản A4 tạo từ giờ", "ok");
+        if (!o.fileTpl) o.fileTpl = FILE_TPL_DEF;
+        try { localStorage.setItem(A4_ORG_KEY, JSON.stringify(o)); } catch (er) {}
+        ov.remove(); toast("Đã lưu — đơn vị, người ký áp dụng cho bản A4 tạo từ giờ; tên tệp áp dụng ngay", "ok");
       });
       document.body.appendChild(ov);
     }
@@ -5447,7 +5463,21 @@
     }
 
     // ---------- xem / tải ----------
-    function a4Name(rec) { return `BanSao_CCCD_${rec.cccd || "x"}_${(rec.nameNoAccent || "").replace(/\s+/g, "_")}`.replace(/[^A-Za-z0-9_\-]/g, ""); }
+    // Tên tệp theo mẫu tự đặt (sửa ở "✎ Đơn vị, người ký & tên tệp"). Các mục ghép được:
+    // {HO_TEN} họ tên không dấu, {Họ tên} có dấu, {CCCD}, {NGAY_SINH}, {NGAY} ngày lưu, {STT} số thứ tự
+    const FILE_TPL_DEF = "{HO_TEN}_{CCCD}";
+    function fileTpl() { const t = a4Org().fileTpl; return (t && t.trim()) || FILE_TPL_DEF; }
+    function fileBase(rec, tpl, stt) {
+      const d = new Date(), dd = (n) => String(n).padStart(2, "0"), dmy = (v) => /^\d{8}$/.test(v || "") ? `${v.slice(6, 8)}-${v.slice(4, 6)}-${v.slice(0, 4)}` : "";
+      const noAcc = (rec.nameNoAccent || toUpperNoAccent(rec.nameVN || "")).trim().replace(/\s+/g, "_");
+      const vals = { "HO_TEN": noAcc, "Họ tên": (rec.nameVN || "").trim(), "CCCD": rec.cccd || "", "NGAY_SINH": dmy(rec.dob),
+        "NGAY": `${dd(d.getDate())}-${dd(d.getMonth() + 1)}-${d.getFullYear()}`, "STT": stt ? String(stt).padStart(2, "0") : "" };
+      let n = (tpl || fileTpl()).replace(/\{([^}]+)\}/g, (m, k) => k in vals ? vals[k] : m);
+      // chỉ giữ chữ (mọi ngôn ngữ, có dấu), số, khoảng trắng và . _ -  (tên an toàn khi lưu vào Tệp / gửi Mail)
+      n = n.normalize("NFC").replace(/[^\p{L}\p{M}\p{N} ._-]/gu, "").replace(/\s+/g, " ").replace(/_+/g, "_").replace(/^[ ._-]+|[ ._-]+$/g, "").slice(0, 100);
+      return n || `BanSao_CCCD_${rec.cccd || "x"}`;
+    }
+    function a4Name(rec, stt) { return fileBase(rec, null, stt); }
     async function openA4(id) {
       const rec = recordsList.find(r => r.id === id); const blob = await a4GetGood(id);
       if (!rec || !blob) { toast("Bản A4 của hồ sơ này bị lỗi và không có ảnh gốc để dựng lại — hãy chụp lại 2 mặt thẻ.", "warn"); return; }
@@ -5474,11 +5504,30 @@
     async function downloadAllA4() {
       const list = recordsList.filter(r => a4Keys.has(String(r.id)));
       if (!list.length) { toast("Chưa có bản A4 nào. Bản A4 được tạo khi chụp 2 mặt thẻ gốc.", "warn"); return; }
-      setStatus(`Đang gộp ${list.length} bản A4 thành 1 tệp PDF…`, "info");
-      const blobs = []; for (const r of list) { const b = await a4GetGood(r.id); if (b) blobs.push(b); }
-      const d = new Date(), tag = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-      await saveFile(await pdfFromJpegs(blobs), `BanSao_CCCD_${blobs.length}_KH_${tag}.pdf`);
-      setStatus(`Đã tạo PDF ${blobs.length} trang A4 — mở tệp để in.`, "ok");
+      await a4SavePdfs(list);
+    }
+    // mỗi khách 1 tệp PDF đặt theo tên (mặc định), hoặc gộp tất cả thành 1 tệp nhiều trang
+    function a4SplitOn() { try { return localStorage.getItem("a4Split_v1") !== "0"; } catch (e) { return true; } }
+    function a4SetSplit(on) { try { localStorage.setItem("a4Split_v1", on ? "1" : "0"); } catch (e) {} renderA4Tab(); }
+    async function a4SavePdfs(list) {
+      const pairs = []; for (const r of list) { const b = await a4GetGood(r.id); if (b) pairs.push([r, b]); }
+      if (!pairs.length) { toast("Các bản A4 đã chọn bị lỗi — chụp lại 2 mặt thẻ.", "warn"); return; }
+      if (pairs.length === 1 || a4SplitOn()) {
+        setStatus(`Đang tạo ${pairs.length} tệp PDF theo tên khách…`, "info");
+        const items = [], used = new Map();
+        for (const [r, b] of pairs) {
+          let name = a4Name(r); const k = name.toLowerCase(); const c = (used.get(k) || 0) + 1; used.set(k, c);
+          if (c > 1) name += `_${c}`;   // trùng tên (2 khách cùng họ tên, mẫu không có số CCCD)
+          items.push({ blob: await pdfFromJpegs([b]), name: name + ".pdf" });
+        }
+        await saveFiles(items);
+        setStatus(`Đã tạo ${items.length} tệp PDF, mỗi khách 1 tệp.`, "ok");
+      } else {
+        const d = new Date(), tag = `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
+        setStatus(`Đang gộp ${pairs.length} bản A4 thành 1 tệp PDF…`, "info");
+        await saveFile(await pdfFromJpegs(pairs.map(x => x[1])), `BanSao_CCCD_${pairs.length}_khach_${tag}.pdf`);
+        setStatus(`Đã tạo 1 tệp PDF ${pairs.length} trang A4 — mở tệp để in.`, "ok");
+      }
     }
     // PDF tối giản: mỗi trang A4 là 1 ảnh JPEG (không cần thư viện ngoài)
     async function pdfFromJpegs(blobs) {
@@ -5650,6 +5699,7 @@
       catch (e) { return await blobToDataURL(b); }
     }
     async function renderA4Tab() {
+      { const cb = document.getElementById("a4Split"); if (cb) cb.checked = a4SplitOn(); }
       const grid = document.getElementById("a4Grid"); if (!grid) return;
       const q = dupNorm(document.getElementById("a4Search").value || "");
       const all = recordsList.filter(r => a4Keys.has(String(r.id)));
@@ -5685,17 +5735,14 @@
     function a4Targets() { const ids = a4Sel.size ? [...a4Sel] : recordsList.filter(r => a4Keys.has(String(r.id))).map(r => String(r.id)); return recordsList.filter(r => ids.includes(String(r.id))); }
     async function a4ExportPDF() {
       const list = a4Targets(); if (!list.length) { toast("Chưa có bản A4 nào để xuất.", "warn"); return; }
-      setStatus(`Đang gộp ${list.length} bản A4 thành PDF…`, "info");
-      const blobs = []; for (const r of list) { const b = await a4GetGood(r.id); if (b) blobs.push(b); }
-      const d = new Date(), tag = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-      const name = blobs.length === 1 ? a4Name(list[0]) + ".pdf" : `BanSao_CCCD_${blobs.length}_KH_${tag}.pdf`;
-      await saveFile(await pdfFromJpegs(blobs), name);
-      toast(`Đã xuất PDF ${blobs.length} trang A4`, "ok");
+      await a4SavePdfs(list);
     }
     async function a4ExportJPG() {
       const list = a4Targets(); if (!list.length) { toast("Chưa có bản A4 nào để xuất.", "warn"); return; }
       if (list.length > 5 && !(await askConfirm(`Tải ${list.length} tệp JPG riêng lẻ? (Muốn gọn hơn hãy dùng Tải PDF — 1 tệp nhiều trang)`, "Tải JPG"))) return;
-      for (const r of list) { const b = await a4GetGood(r.id); if (b) await saveFile(b, a4Name(r) + ".jpg"); }
+      const items = [], used = new Map();
+      for (const r of list) { const b = await a4GetGood(r.id); if (!b) continue; let name = a4Name(r); const k = name.toLowerCase(), c = (used.get(k) || 0) + 1; used.set(k, c); if (c > 1) name += `_${c}`; items.push({ blob: b, name: name + ".jpg" }); }
+      await saveFiles(items);
     }
     async function a4DeleteSel() {
       if (!a4Sel.size) { toast("Chọn bản A4 cần xoá trước.", "warn"); return; }
@@ -6606,43 +6653,56 @@
       toast(`Đã tải ${filename}`, "ok");
       return true;
     }
-    async function shareFileOnly(blob, filename) {
-      const file = new File([blob], filename, { type: blob.type || "application/octet-stream" });
+    async function shareFileOnly(blob, filename) { return shareFilesOnly([{ blob, name: filename }]); }
+    // iPhone: mở bảng Chia sẻ 1 lần cho tất cả tệp (Lưu vào Tệp / Mail…), chỉ kèm tệp — không kèm link trang
+    async function shareFilesOnly(items) {
+      const files = items.map(x => new File([x.blob], x.name, { type: x.blob.type || "application/octet-stream" }));
+      const label = files.length === 1 ? files[0].name : `${files.length} tệp`;
+      const fallback = () => { for (const x of items) triggerDownload(x.blob, x.name); toast(`Đã tải ${label}`, "ok"); return true; };
       const go = async () => {
-        try { await navigator.share({ files: [file] }); return true; }   // không truyền url / text / title
-        catch (e) {
-          if (e && e.name === "AbortError") { toast("Đã đóng bảng chia sẻ", "info"); return false; }
-          throw e;
-        }
+        try { await navigator.share({ files }); return true; }   // không truyền url / text / title
+        catch (e) { if (e && e.name === "AbortError") { toast("Đã đóng bảng chia sẻ", "info"); return false; } throw e; }
       };
       try { return await go(); }
       catch (e) {
-        if (!(e && e.name === "NotAllowedError")) { triggerDownload(blob, filename); toast(`Đã tải ${filename}`, "ok"); return true; }
+        if (!(e && e.name === "NotAllowedError")) return fallback();
         // tạo tệp lâu nên iPhone đòi bấm lại: hiện 1 nút để gửi
         return await new Promise((res) => {
           const ov = document.createElement("div");
           ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px";
-          ov.innerHTML = `<div style="background:#fff;border-radius:16px;padding:20px;max-width:360px;width:100%;text-align:center;font:16px/1.4 system-ui,sans-serif">
-            <div style="font-weight:700;margin-bottom:6px">Tệp đã sẵn sàng</div><div style="color:#5F6670;margin-bottom:16px;word-break:break-all">${escapeHTML(filename)}</div>
-            <button type="button" data-a="go" style="width:100%;min-height:48px;border:0;border-radius:12px;background:#7A1124;color:#fff;font-weight:700;font-size:16px">Gửi / Lưu tệp</button>
+          ov.innerHTML = `<div style="background:#fff;border-radius:16px;padding:20px;max-width:380px;width:100%;text-align:center;font:16px/1.4 system-ui,sans-serif">
+            <div style="font-weight:700;margin-bottom:6px">${files.length === 1 ? "Tệp đã sẵn sàng" : files.length + " tệp đã sẵn sàng"}</div>
+            <div style="color:#5F6670;margin-bottom:16px;word-break:break-word;max-height:30vh;overflow:auto;text-align:left">${files.map(f => "• " + escapeHTML(f.name)).join("<br>")}</div>
+            <button type="button" data-a="go" style="width:100%;min-height:48px;border:0;border-radius:12px;background:#7A1124;color:#fff;font-weight:700;font-size:16px">Gửi / Lưu ${files.length === 1 ? "tệp" : "tất cả"}</button>
             <button type="button" data-a="x" style="width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:#5F6670;font-size:16px">Đóng</button></div>`;
           ov.addEventListener("click", async (ev) => {
             const a = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-a");
             if (a === "x" || ev.target === ov) { ov.remove(); res(false); return; }
             if (a !== "go") return;
             ov.remove();
-            try { res(await go()); } catch (e2) { triggerDownload(blob, filename); toast(`Đã tải ${filename}`, "ok"); res(true); }
+            try { res(await go()); } catch (e2) { res(fallback()); }
           });
           document.body.appendChild(ov);
         });
       }
     }
-    shareFileOnly.ok = (blob, filename) => {
+    shareFileOnly.ok = (blob, filename) => shareFilesOk([{ blob, name: filename }]);
+    function shareFilesOk(items) {
       try {
         if (!navigator.share || !navigator.canShare || !matchMedia("(pointer: coarse)").matches) return false;
-        return navigator.canShare({ files: [new File([blob], filename, { type: blob.type || "application/octet-stream" })] });
+        return navigator.canShare({ files: items.map(x => new File([x.blob], x.name, { type: x.blob.type || "application/octet-stream" })) });
       } catch (e) { return false; }
-    };
+    }
+    // lưu nhiều tệp: iPhone -> 1 bảng chia sẻ cho tất cả; app Claude -> lưu lần lượt; máy tính -> tải lần lượt
+    async function saveFiles(items) {
+      if (!items.length) return false;
+      if (items.length === 1) return saveFile(items[0].blob, items[0].name);
+      if (!downloadsApi && shareFilesOk(items)) return shareFilesOnly(items);
+      let n = 0;
+      for (const x of items) { if (downloadsApi) { if (await saveFile(x.blob, x.name)) n++; else break; } else { triggerDownload(x.blob, x.name); n++; await sleep(250); } }
+      toast(`Đã lưu ${n}/${items.length} tệp`, n === items.length ? "ok" : "warn");
+      return n === items.length;
+    }
 
     function triggerDownload(blob, filename) {
       const url = URL.createObjectURL(blob);
