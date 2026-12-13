@@ -477,6 +477,10 @@
     .qq-main .qq-txt b { font-size: 21px; font-weight: 800; letter-spacing: .6px; }
     .qq-main .qq-txt small { font-size: 12.5px; opacity: .9; margin-top: 4px; }
     .qq-main:active { transform: scale(.985); }
+    /* nút QR gọn: biểu tượng + chữ QR, căn giữa */
+    .qq-qr { justify-content: center; gap: 22px; min-height: 96px; padding: 14px 24px; }
+    .qq-qr .qq-ico { width: 60px; height: 60px; } .qq-qr .qq-ico svg { width: 56px; height: 56px; }
+    .qq-qr .qq-txt b { font-size: 40px; font-weight: 800; letter-spacing: 4px; margin-right: -4px; line-height: 1; }
     .qq-paste { background: #FFF8E6; border-color: #EBD9A8; color: #5A3E00; }
     .qq-guide { border: 1px dashed var(--border); border-radius: 12px; padding: 8px 12px; background: var(--surface-alt); font-size: 13px; }
     .qq-guide summary { cursor: pointer; font-weight: 700; color: var(--primary); }
@@ -701,13 +705,13 @@
         <div class="card-header"><div class="card-title"><span class="ct-n">1</span>Thẻ có mã QR <span class="ct-tag">nhanh &amp; đúng nhất</span></div></div>
         <div class="card-body">
 #@claude
-          <label class="qq-btn qq-main">
+          <label class="qq-btn qq-main qq-qr" aria-label="Quét mã QR trên thẻ">
             <span class="qq-ico"><svg viewBox="0 0 48 48" aria-hidden="true">
               <g fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15V9a4 4 0 0 1 4-4h6"/><path d="M33 5h6a4 4 0 0 1 4 4v6"/><path d="M43 33v6a4 4 0 0 1-4 4h-6"/><path d="M15 43H9a4 4 0 0 1-4-4v-6"/></g>
               <g fill="#fff"><rect x="13" y="13" width="9.5" height="9.5" rx="1.2"/><rect x="25.5" y="13" width="9.5" height="9.5" rx="1.2"/><rect x="13" y="25.5" width="9.5" height="9.5" rx="1.2"/><rect x="25.5" y="25.5" width="4.5" height="4.5" rx=".6"/><rect x="30.5" y="30.5" width="4.5" height="4.5" rx=".6"/><rect x="25.5" y="31.5" width="3.5" height="3.5" rx=".5"/><rect x="31.5" y="25.5" width="3.5" height="3.5" rx=".5"/></g>
               <g fill="#A6192E"><rect x="16" y="16" width="3.5" height="3.5"/><rect x="28.5" y="16" width="3.5" height="3.5"/><rect x="16" y="28.5" width="3.5" height="3.5"/></g>
             </svg></span>
-            <span class="qq-txt"><b id="qqShootText">QUÉT MÃ QR</b><small>Hướng camera vào mã QR trên thẻ → bấm chụp. Tự đọc &amp; lưu ngay.</small></span>
+            <span class="qq-txt"><b id="qqShootText">QR</b></span>
             <input type="file" accept="image/*" capture="environment" onchange="handlePhotoInput(event)" />
           </label>
 #@end
@@ -5042,8 +5046,8 @@
       el.hidden = false; el.innerHTML = "";
       const b = document.createElement("b"); b.textContent = `✓ ${rec.nameVN} • ${rec.cccd}`;
 #@claude
-      el.appendChild(b); el.appendChild(document.createTextNode(`Đã lưu — tổng ${recordsList.length} hồ sơ. Bấm QUÉT MÃ QR để quét thẻ tiếp theo.`));
-      const t = document.getElementById("qqShootText"); if (t) t.textContent = "QUÉT THẺ TIẾP THEO";
+      el.appendChild(b); el.appendChild(document.createTextNode(`Đã lưu — tổng ${recordsList.length} hồ sơ. Bấm nút QR để quét thẻ tiếp theo.`));
+      const t = document.getElementById("qqShootText"); if (t) t.textContent = "QR";
 #@end
 #@web
       el.appendChild(b); el.appendChild(document.createTextNode(`Đã lưu — tổng ${recordsList.length} hồ sơ. Đưa mã tiếp theo vào khung camera.`));
