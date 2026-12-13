@@ -477,6 +477,9 @@
     .qq-main .qq-txt b { font-size: 21px; font-weight: 800; letter-spacing: .6px; }
     .qq-main .qq-txt small { font-size: 12.5px; opacity: .9; margin-top: 4px; }
     .qq-main:active { transform: scale(.985); }
+    /* nút QR gọn: biểu tượng + chữ QR, căn giữa */
+    .qq-qr { justify-self: center; justify-content: center; width: 112px; height: 112px; min-height: 0; padding: 0; border-radius: 28px; }
+    .qq-qr .qq-ico { width: 64px; height: 64px; } .qq-qr .qq-ico svg { width: 60px; height: 60px; }
     .qq-paste { background: #FFF8E6; border-color: #EBD9A8; color: #5A3E00; }
     .qq-guide { border: 1px dashed var(--border); border-radius: 12px; padding: 8px 12px; background: var(--surface-alt); font-size: 13px; }
     .qq-guide summary { cursor: pointer; font-weight: 700; color: var(--primary); }
@@ -672,6 +675,20 @@
       .topbar p, .field-hint, .stat span, .tag, .side-box small, .smartcam-open small, .scam-meters,
       .ocr-table .src, .app-footer .cr-sub, .ct-tag, .a4-meta small, .ai-warn { font-size: 13px; }
     }
+
+    /* ---- cân chỉnh bố cục cho hài hoà ---- */
+    .topbar p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .photo-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .photo-tools { width: 100%; margin-left: 0; margin-right: 0; justify-content: stretch; }
+    .photo-tools .btn { width: 100%; margin: 0; white-space: nowrap; padding-left: 4px; padding-right: 4px; min-height: 44px; justify-content: center; }
+    details.filters { width: 100%; box-sizing: border-box; }
+    .lib-sec .big-actions.one .big-btn:not(#btnLiveScan) { width: 100%; max-width: none; border-radius: 14px; justify-content: flex-start; padding: 12px 16px; min-height: 54px; }
+    .export-grid .btn { min-height: 48px; white-space: nowrap; }
+    .a4-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .a4-actions .btn { min-height: 44px; white-space: nowrap; justify-content: center; padding-left: 6px; padding-right: 6px; }
+    .a4-actions .a4-org, .a4-actions .a4-split { grid-column: 1 / -1; }
+    .qcam-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .qcam-tools .qc-tool { justify-content: center; min-height: 44px; }
   </style>
 </head>
 <body>
@@ -680,7 +697,7 @@
     <div class="brand-logo" role="button" tabindex="0"></div>
     <div class="tb-text">
       <h1>KBACDOAN- SMARTFORM</h1>
-      <p>Chụp 2 mặt &bull; Tự đọc chữ &amp; QR &bull; Xuất Excel</p>
+      <p>Đọc CCCD &bull; QR &bull; Xuất Excel</p>
     </div>
     <div class="tb-btns"><button type="button" class="net-toggle off" onclick="toggleOnline()"><span class="nt-dot"></span>OFFLINE</button><button type="button" class="set-btn" onclick="openSettings()" aria-label="Cài đặt" title="Cài đặt quét &amp; AI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </header>
@@ -701,13 +718,12 @@
         <div class="card-header"><div class="card-title"><span class="ct-n">1</span>Thẻ có mã QR <span class="ct-tag">nhanh &amp; đúng nhất</span></div></div>
         <div class="card-body">
 #@claude
-          <label class="qq-btn qq-main">
+          <label class="qq-btn qq-main qq-qr" aria-label="Quét mã QR trên thẻ">
             <span class="qq-ico"><svg viewBox="0 0 48 48" aria-hidden="true">
               <g fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15V9a4 4 0 0 1 4-4h6"/><path d="M33 5h6a4 4 0 0 1 4 4v6"/><path d="M43 33v6a4 4 0 0 1-4 4h-6"/><path d="M15 43H9a4 4 0 0 1-4-4v-6"/></g>
               <g fill="#fff"><rect x="13" y="13" width="9.5" height="9.5" rx="1.2"/><rect x="25.5" y="13" width="9.5" height="9.5" rx="1.2"/><rect x="13" y="25.5" width="9.5" height="9.5" rx="1.2"/><rect x="25.5" y="25.5" width="4.5" height="4.5" rx=".6"/><rect x="30.5" y="30.5" width="4.5" height="4.5" rx=".6"/><rect x="25.5" y="31.5" width="3.5" height="3.5" rx=".5"/><rect x="31.5" y="25.5" width="3.5" height="3.5" rx=".5"/></g>
               <g fill="#A6192E"><rect x="16" y="16" width="3.5" height="3.5"/><rect x="28.5" y="16" width="3.5" height="3.5"/><rect x="16" y="28.5" width="3.5" height="3.5"/></g>
             </svg></span>
-            <span class="qq-txt"><b id="qqShootText">QUÉT MÃ QR</b><small>Hướng camera vào mã QR trên thẻ → bấm chụp. Tự đọc &amp; lưu ngay.</small></span>
             <input type="file" accept="image/*" capture="environment" onchange="handlePhotoInput(event)" />
           </label>
 #@end
@@ -796,9 +812,9 @@
           <div class="preview-wrap" id="previewWrap">
             <canvas id="photoCanvas"></canvas>
           </div>
-          <div class="row" id="photoTools" style="display:none; margin-top:10px;">
-            <button type="button" class="btn btn-sm grow" onclick="rotateImage(-90)">&#8634; Xoay trái</button>
-            <button type="button" class="btn btn-sm grow" onclick="rotateImage(90)">Xoay phải &#8635;</button>
+          <div class="row photo-tools" id="photoTools" style="display:none; margin-top:10px;">
+            <button type="button" class="btn btn-sm grow" onclick="rotateImage(-90)" aria-label="Xoay trái">&#8634; Trái</button>
+            <button type="button" class="btn btn-sm grow" onclick="rotateImage(90)" aria-label="Xoay phải">Phải &#8635;</button>
             <button type="button" class="btn btn-sm grow" id="btnBW" onclick="toggleBWMode()">Đen trắng</button>
             <button type="button" class="btn btn-primary btn-sm grow" onclick="scanQRFromCanvas(false)">Đọc lại QR</button>
           </div>
@@ -995,9 +1011,9 @@
           <div class="export-grid">
             <button type="button" class="btn btn-accent wide" onclick="shareOrDownloadExcel(true)">Chia sẻ Excel mẫu mở CIF (Zalo, Email…)</button>
             <button type="button" class="btn btn-primary" onclick="shareOrDownloadExcel(false)">Tải Excel mẫu mở CIF</button>
-            <button type="button" class="btn" onclick="shareOrDownloadSummaryExcel(false)">Bảng tổng hợp (mẫu cũ)</button>
+            <button type="button" class="btn" onclick="shareOrDownloadSummaryExcel(false)">Bảng tổng hợp</button>
             <button type="button" class="btn" onclick="exportCSV()">Tải CSV</button>
-            <button type="button" class="btn btn-a4" onclick="downloadAllA4()">📄 Tải PDF bản A4 cả lô</button>
+            <button type="button" class="btn btn-a4" onclick="downloadAllA4()">📄 PDF A4 cả lô</button>
             <button type="button" class="btn" onclick="backupRecords()">Sao lưu (.json)</button>
             <button type="button" class="btn" onclick="pickRestoreFile()">Khôi phục từ tệp</button>
             <button type="button" class="btn btn-danger wide" onclick="clearAllRecords()">Xóa toàn bộ danh sách</button>
@@ -1028,7 +1044,7 @@
             <button type="button" class="btn btn-accent btn-sm" onclick="a4ExportPDF()">⬇ Tải PDF <span id="a4SelN"></span></button>
             <button type="button" class="btn btn-sm" onclick="a4ExportJPG()">🖼 Tải JPG</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="a4DeleteSel()">Xoá đã chọn</button>
-            <button type="button" class="btn btn-sm" onclick="a4EditOrg()">✎ Đơn vị, người ký &amp; tên tệp</button>
+            <button type="button" class="btn btn-sm a4-org" onclick="a4EditOrg()">✎ Đơn vị, người ký &amp; tên tệp</button>
             <label class="a4-split"><input type="checkbox" id="a4Split" onchange="a4SetSplit(this.checked)"> Mỗi khách 1 tệp (đặt theo tên)</label>
           </div>
           <div class="a4-grid" id="a4Grid"></div>
@@ -1263,13 +1279,15 @@
     /* =========================================================================
        1. CHUẨN HÓA CHUỖI & NGÀY
        ========================================================================= */
+    // các kiểu dấu nháy (’ ‘ ` ´ ʼ) trong tên dân tộc thiểu số -> dấu ' chuẩn
+    const APOS_RE = /[\u2019\u2018\u0060\u00B4\u02BC\u02B9\u2032]/g;
     function toVietnameseTitleCase(str) {
       const clean = fixVietnameseText(str).trim().replace(/\s+/g, " ");
       if (!clean) return "";
-      return clean.split(" ").map(w => {
-        const chars = Array.from(w);
-        return chars[0].toLocaleUpperCase("vi-VN") + chars.slice(1).join("").toLocaleLowerCase("vi-VN");
-      }).join(" ");
+      return clean.replace(APOS_RE, "'").replace(/\s*'\s*/g, "'").split(" ").map(w => w.split("'").map(p => {
+        const chars = Array.from(p);
+        return chars.length ? chars[0].toLocaleUpperCase("vi-VN") + chars.slice(1).join("").toLocaleLowerCase("vi-VN") : "";
+      }).join("'")).join(" ");
     }
 
     function toUpperNoAccent(str, keepEdges) {
@@ -1277,6 +1295,14 @@
       s = s.normalize("NFD").replace(/[\u0300-\u036F]/g, "");
       s = s.toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/ {2,}/g, " ");
       return keepEdges ? s.replace(/^ +/, "") : s.trim();
+    }
+    // Họ tên IN HOA KHÔNG DẤU cho mẫu CIF: giữ dấu nháy của tên dân tộc (SIU H'BEL), bỏ dấu tiếng Việt
+    function toNameNoAccent(str, keepEdges) {
+      let s = fixVietnameseText(str).replace(APOS_RE, "'").replace(/Đ/g, "D").replace(/đ/g, "d");
+      s = s.normalize("NFD").replace(/[\u0300-\u036F]/g, "");
+      s = s.toUpperCase().replace(/[^A-Z0-9 ']/g, " ").replace(/ *' */g, "'").replace(/'{2,}/g, "'").replace(/ {2,}/g, " ");
+      // đang gõ (keepEdges) thì giữ dấu nháy ở cuối để gõ tiếp được H'BEL
+      return keepEdges ? s.replace(/^[ ']+/, "") : s.trim().replace(/(^|\s)'+|'+(?=\s|$)/g, "$1").trim();
     }
 
     function isValidYMD(s) {
@@ -1367,7 +1393,7 @@
       const info = cardInfo(cardTypeFromIssue(issueDate) || "CĂN CƯỚC CÔNG DÂN");
       return Object.assign({
         nameVN,
-        nameNoAccent: toUpperNoAccent(nameVN),
+        nameNoAccent: toNameNoAccent(nameVN),
         gender,
         cccd,
         oldID: (parts[1] || "").replace(/\D/g, ""),
@@ -1465,7 +1491,7 @@
     function setVal(id, v) { document.getElementById(id).value = (v === null || v === undefined) ? "" : v; }
 
     function syncNamesFromVN() {
-      setVal("inpNameNoAccent", toUpperNoAccent(getVal("inpNameVN"), true).trimEnd());
+      setVal("inpNameNoAccent", toNameNoAccent(getVal("inpNameVN"), true).trimEnd());
     }
     function normalizeDateField(id) { setVal(id, normalizeToYYYYMMDD(getVal(id))); }
 
@@ -1514,7 +1540,7 @@
 
     function fillForm(rec) {
       setVal("inpNameVN", rec.nameVN);
-      setVal("inpNameNoAccent", rec.nameNoAccent || toUpperNoAccent(rec.nameVN));
+      setVal("inpNameNoAccent", rec.nameNoAccent || toNameNoAccent(rec.nameVN));
       setVal("inpCCCD", rec.cccd);
       handleCCCDInput();
       setVal("inpGender", rec.gender === "Nữ" ? "Nữ" : "Nam");
@@ -1534,7 +1560,7 @@
       const nameVN = toVietnameseTitleCase(getVal("inpNameVN"));
       return {
         nameVN,
-        nameNoAccent: toUpperNoAccent(getVal("inpNameNoAccent") || nameVN),
+        nameNoAccent: toNameNoAccent(getVal("inpNameNoAccent") || nameVN),
         gender: getVal("inpGender"),
         maCCCD: getVal("inpMaCCCD").trim(),
         cccd: getVal("inpCCCD").replace(/\D/g, ""),
@@ -4708,7 +4734,7 @@
           const r2 = refineName(out.nameVN, tName, mName);
           if (r2 && r2 !== out.nameVN) { out.nameVN = r2; out.src.nameVN += " • đối chiếu từng chữ"; out.ok.nameVN = false; }
         }
-        out.nameNoAccent = noAcc(out.nameVN || "");
+        out.nameNoAccent = toNameNoAccent(out.nameVN || "");
 
         // Giới tính
         // Bỏ phiếu từ 3 nguồn độc lập: chữ in "Giới tính", ô giới tính trong MRZ (M/F), mã giới tính trong số CCCD
@@ -4829,7 +4855,7 @@
         const degraded = results.some(r => r.kind && r.kind !== "normal");
         if (degraded && !qr) {
           out.degraded = true;
-          if (out.nameVN && !/^mã QR/.test(out.src.nameVN || "")) { const pn = toVietnameseTitleCase(VnFix.preferNameTones(out.nameVN)); if (pn !== out.nameVN) { out.nameVN = pn; out.nameNoAccent = noAcc(pn); } }
+          if (out.nameVN && !/^mã QR/.test(out.src.nameVN || "")) { const pn = toVietnameseTitleCase(VnFix.preferNameTones(out.nameVN)); if (pn !== out.nameVN) { out.nameVN = pn; out.nameNoAccent = toNameNoAccent(pn); } }
           for (const k of ["nameVN", "address", "origin"]) if (out[k] && out.ok[k]) { out.ok[k] = false; out.src[k] += " • ảnh mờ: kiểm tra dấu"; }
         }
         return out.cccd || out.nameVN || out.dob ? out : null;
@@ -5042,8 +5068,8 @@
       el.hidden = false; el.innerHTML = "";
       const b = document.createElement("b"); b.textContent = `✓ ${rec.nameVN} • ${rec.cccd}`;
 #@claude
-      el.appendChild(b); el.appendChild(document.createTextNode(`Đã lưu — tổng ${recordsList.length} hồ sơ. Bấm QUÉT MÃ QR để quét thẻ tiếp theo.`));
-      const t = document.getElementById("qqShootText"); if (t) t.textContent = "QUÉT THẺ TIẾP THEO";
+      el.appendChild(b); el.appendChild(document.createTextNode(`Đã lưu — tổng ${recordsList.length} hồ sơ. Bấm nút QR để quét thẻ tiếp theo.`));
+      const t = document.getElementById("qqShootText"); if (t) t.textContent = "QR";
 #@end
 #@web
       el.appendChild(b); el.appendChild(document.createTextNode(`Đã lưu — tổng ${recordsList.length} hồ sơ. Đưa mã tiếp theo vào khung camera.`));
@@ -6420,7 +6446,7 @@
       rotationDeg = 0;
       renderProcessedCanvas();
       document.getElementById("previewWrap").classList.add("show");
-      document.getElementById("photoTools").style.display = "flex";
+      document.getElementById("photoTools").style.display = "grid";
       document.getElementById("filterBox").style.display = "block";
       formThumb = makeThumbFromSource(sourceImage, sourceImage.width, sourceImage.height);
       await scanQRFromCanvas(true);
@@ -7007,10 +7033,15 @@
         mergeSides();
         const enough = ocrMerged && ocrMerged.cccd && ocrMerged.nameVN && ocrMerged.dob && (s.qr || ocrMerged.issueDate);
         if (enough) {
-          aiP.then(() => { if (sides[side] === s) { mergeSides(); renderOcrResult(); setStatus("AI đã đối chiếu xong kết quả.", "ok"); } }).catch(() => {});
+          aiP.then(async () => {
+            if (sides[side] !== s) return;
+            mergeSides(); renderOcrResult(); setStatus("AI đã đối chiếu xong kết quả.", "ok");
+            if (await aiRecheckConflicts().catch(() => false)) { if (sides[side] === s) { mergeSides(); renderOcrResult(); setStatus("AI đã đọc lại kỹ chỗ lệch — kiểm tra các mục đánh dấu.", "ok"); } }
+          }).catch(() => {});
           return;
         }
         setStatus("Đang chờ AI đọc ảnh…", "info"); await aiP;
+        await aiRecheckConflicts().catch(() => false);
       }
     }
 
@@ -7027,6 +7058,25 @@
       }
       out.mrzOK = Object.assign({}, f.mrzOK || {}, b.mrzOK || {});
       return out;
+    }
+    // AI và offline lệch họ tên / địa chỉ / quê quán -> nhờ AI đọc lại kỹ riêng các mục đó (1 lần cho mỗi bộ ảnh)
+    let recheckKey = "";
+    async function aiRecheckConflicts() {
+      if (!sideAI || !aiActive() || typeof AIReader.conflicts !== "function") return false;
+      const all = ["front", "back"].map(k => sides[k]).filter(s => s && s.res);
+      if (!all.length) return false;
+      const items = AIReader.conflicts([sideAI], CardReader.merge(all.map(s => s.res)));
+      if (!items.length) return false;
+      const key = sideAIToken + ":" + sideAITok.front + ":" + sideAITok.back + ":" + items.map(i => i.k).join(",");
+      if (key === recheckKey) return false;
+      recheckKey = key;
+      const tok = sideAIToken, ai0 = sideAI;
+      setStatus("AI và bộ đọc offline ra khác nhau ở " + items.map(i => ({ nameVN: "họ tên", address: "địa chỉ", origin: "quê quán / nơi ĐKKS" })[i.k]).join(", ") + " — AI đang đọc lại kỹ…", "info");
+      const canv = ["front", "back"].map(k => sides[k] && sides[k].canvas).filter(Boolean).map(aiCardCrop);
+      const r = await AIReader.recheck(canv, items);
+      if (!r || tok !== sideAIToken || sideAI !== ai0) return false;
+      sideAI = Object.assign({}, sideAI, { recheck: Object.assign({}, sideAI.recheck || {}, r) });
+      return true;
     }
     async function startAIForSide(side) {
       const token = ++sideAITok[side], all = sideAIToken, s = sides[side];
@@ -7380,6 +7430,70 @@ Tự kiểm tra trước khi trả lời (đọc lại ảnh nếu lệch):
       }
       const lev = (a, b) => { a = String(a); b = String(b); const m = a.length, n = b.length; const d = Array.from({ length: m + 1 }, (_, i) => [i].concat(new Array(n).fill(0))); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; };
 
+      // so khớp 1 trường giữa 2 cách đọc (chữ: cho lệch vài ký tự / dấu)
+      const TEXT_K = ["nameVN", "address", "origin"];
+      function sameField(k, a, b) {
+        if (!a || !b) return false;
+        if (TEXT_K.includes(k)) {
+          // số thôn / tổ / số nhà khác nhau là KHÁC (không cho lệch như chữ)
+          const dg = x => (String(x).match(/\d+/g) || []).join(",");
+          if (dg(a) !== dg(b)) return false;
+          return lev(toUpperNoAccent(a), toUpperNoAccent(b)) <= Math.max(1, Math.floor(toUpperNoAccent(a).length / 12));
+        }
+        return a === b;
+      }
+      const fromQR = (off, k) => !!(off && off.src && /^mã QR/.test(off.src[k] || ""));
+      // các mục chữ (họ tên, địa chỉ, quê quán) mà AI và bộ đọc offline ra khác nhau, không có mã QR để phân xử
+      function conflicts(aiList, off) {
+        const ai = {};
+        for (const a of (aiList || []).filter(Boolean)) for (const k of TEXT_K) if (!ai[k] && a[k]) ai[k] = a[k];
+        return TEXT_K.filter(k => ai[k] && off && off[k] && !fromQR(off, k) && !sameField(k, ai[k], off[k])).map(k => ({ k, a: ai[k], o: off[k] }));
+      }
+
+      // AI đọc lại KỸ HƠN (mức mạnh nhất) riêng các mục đang lệch, cho biết 2 cách đọc trước để đối chiếu
+      const RK = { nameVN: ["ho_ten", "Họ và tên"], address: ["noi_thuong_tru_hoac_cu_tru", "Nơi thường trú (thẻ CCCD) / Nơi cư trú (thẻ Căn cước)"], origin: ["que_quan_hoac_noi_dkks", "Quê quán (thẻ CCCD) / Nơi đăng ký khai sinh (thẻ Căn cước)"] };
+      async function recheck(canvases, items, signal) {
+        await init();
+        const prov = provider();
+        if (!prov || !items || !items.length) return null;
+        const list = canvases.slice(0, prov === "claude" ? Math.max(1, sampleImgMax) : 4);
+        const blobs = [];
+        for (const c of list) blobs.push(await toJpeg(c, 1568));
+        const lines = items.map(it => `- ${RK[it.k][0]} (${RK[it.k][1]}): lần 1 đọc "${it.a}", lần 2 đọc "${it.o}"`).join("\n");
+        const prompt = `Ảnh đính kèm là thẻ Căn cước công dân / thẻ Căn cước Việt Nam (mặt trước và/hoặc mặt sau) của MỘT người.
+Hai lần đọc trước cho kết quả KHÁC NHAU ở các mục dưới đây:
+${lines}
+Hãy nhìn thật kỹ đúng dòng chữ in trên thẻ và đọc lại từng ký tự, từng dấu tiếng Việt (kể cả chữ dân tộc thiểu số như H'Bél, Y'Long, Ksor, Rơ Châm, Đăk, Kông). Kết quả đúng có thể giống một trong hai lần đọc hoặc khác cả hai. Không đoán, không sửa chính tả; dòng xuống hàng thì nối bằng ", ".
+Trả lời DUY NHẤT một đối tượng JSON chỉ gồm các khóa: ${items.map(it => '"' + RK[it.k][0] + '"').join(", ")}; mục nào không đọc được rõ thì để null.`;
+        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 60000);
+        if (signal) signal.addEventListener("abort", () => ac.abort(), { once: true });
+        try {
+          let j;
+          if (prov === "claude") j = await sampleFn.json(prompt, { images: blobs, modelTier: "complex", signal: ac.signal, cache: false });
+          else {
+            const content = [];
+            for (const b of blobs) content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: await blobToB64(b) } });
+            content.push({ type: "text", text: prompt });
+            const resp = await fetch("https://api.anthropic.com/v1/messages", {
+              method: "POST", signal: ac.signal,
+              headers: { "content-type": "application/json", "x-api-key": settings.key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+              body: JSON.stringify({ model: settings.model, max_tokens: 600, temperature: 0, messages: [{ role: "user", content }] })
+            });
+            if (!resp.ok) return null;
+            const r = await resp.json();
+            j = parseJSONLoose((r.content || []).filter(x => x.type === "text").map(x => x.text).join(""));
+          }
+          if (!j || typeof j !== "object") return null;
+          const out = {};
+          for (const it of items) {
+            const v = j[RK[it.k][0]];
+            if (v !== null && v !== undefined && String(v).trim()) out[it.k] = fixVietnameseText(String(v)).trim().replace(/\s+/g, " ");
+          }
+          return Object.keys(out).length ? out : null;
+        } catch (e) { return null; }
+        finally { clearTimeout(tm); }
+      }
+
       // Gộp: kết quả AI (đã chuẩn hóa, có thể nhiều ảnh) + kết quả offline (CardReader.merge)
       function combine(aiList, off) {
         const ai = {};
@@ -7387,15 +7501,20 @@ Tự kiểm tra trước khi trả lời (đọc lại ảnh nếu lệch):
         ai.mrzOK = Object.assign({}, ...aiList.filter(Boolean).map(a => a.mrzOK || {}));
         const out = { src: {}, ok: {}, viaAI: true };
         const K = ["cccd", "nameVN", "gender", "dob", "issueDate", "expiryDate", "cardType", "origin", "address"];
-        const same = (k, a, b) => {
-          if (!a || !b) return false;
-          if (k === "nameVN" || k === "address" || k === "origin") return lev(toUpperNoAccent(a), toUpperNoAccent(b)) <= Math.max(1, Math.floor(toUpperNoAccent(a).length / 12));
-          return a === b;
-        };
+        const same = sameField;
+        const rc = ai.recheck || {};
         for (const k of K) {
           const a = ai[k], o = off ? off[k] : "";
           const oOK = !!(off && off.ok && off.ok[k]);
+          // mã QR là dữ liệu số của chính thẻ -> luôn tin mã QR, AI chỉ để đối chiếu
+          if (o && fromQR(off, k)) { out[k] = o; out.src[k] = a && !same(k, a, o) ? `mã QR (AI đọc: ${a})` : (a ? "mã QR + AI khớp" : off.src[k]); out.ok[k] = true; continue; }
           if (a && o && same(k, a, o)) { out[k] = a; out.src[k] = "AI + offline khớp"; out.ok[k] = true; continue; }
+          // AI đã đọc lại kỹ mục đang lệch: khớp cách đọc nào thì lấy cách đó (đã có 2 lần đọc giống nhau)
+          if (rc[k] && a && o) {
+            if (same(k, rc[k], a)) { out[k] = a; out.src[k] = "AI (đọc lại kỹ khớp)"; out.ok[k] = true; continue; }
+            if (same(k, rc[k], o)) { out[k] = o; out.src[k] = "offline (AI đọc lại kỹ khớp)"; out.ok[k] = true; continue; }
+            out[k] = rc[k]; out.src[k] = `AI đọc lại kỹ (lần đầu: ${a} / offline: ${o})`; out.ok[k] = false; continue;
+          }
           // số/ngày có số kiểm tra MRZ (offline) mà AI đọc khác -> tin MRZ, đánh dấu kiểm tra
           if (o && oOK && a && a !== o && (k === "cccd" || k === "dob" || k === "expiryDate")) { out[k] = o; out.src[k] = `MRZ (AI đọc: ${a})`; out.ok[k] = false; continue; }
           if (a) { out[k] = a; out.src[k] = "AI"; out.ok[k] = valid(k, a, ai); continue; }
@@ -7412,7 +7531,7 @@ Tự kiểm tra trước khi trả lời (đọc lại ảnh nếu lệch):
         if (out.cardType && out.issueDate && !valid("cardType", out.cardType, out)) { out.cardType = out.issueDate >= "20240701" ? "CĂN CƯỚC" : "CĂN CƯỚC CÔNG DÂN"; out.src.cardType = "theo ngày cấp"; out.ok.cardType = true; }
         if (!out.cardType) { out.cardType = out.issueDate && out.issueDate >= "20240701" ? "CĂN CƯỚC" : "CĂN CƯỚC CÔNG DÂN"; out.src.cardType = "theo ngày cấp"; out.ok.cardType = !!out.issueDate; }
         out.oldID = ai.oldID || (off && off.oldID) || "";
-        out.nameNoAccent = toUpperNoAccent(out.nameVN || "");
+        out.nameNoAccent = toNameNoAccent(out.nameVN || "");
         return out.cccd || out.nameVN ? out : null;
       }
 
@@ -7452,7 +7571,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
         return pts;
       }
 
-      return { init, provider, settings, read, normalize, combine, errText, corners, cornersAvailable };
+      return { init, provider, settings, read, normalize, combine, conflicts, recheck, errText, corners, cornersAvailable };
     })();
 
     /* =========================================================================
@@ -8454,7 +8573,9 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
 
       // Bảng chuyển xã/phường/thị trấn CŨ -> xã/phường MỚI của tỉnh Gia Lai (gồm Bình Định cũ)
       // theo Nghị quyết 1664/NQ-UBTVQH15 (hiệu lực 01/7/2025). "*" = chỉ một phần xã cũ chuyển sang -> cần kiểm tra
-      const GL_MAP_SRC = "xã Nhơn Lộc=xã An Nhơn Tây;xã Nhơn Tân=xã An Nhơn Tây;thị trấn Ngô Mây=xã Phù Cát;xã Cát Trinh=xã Phù Cát;xã Cát Tân=xã Phù Cát;xã Cát Nhơn=xã Xuân An;xã Cát Tường=xã Xuân An;xã Cát Hưng=xã Ngô Mây;xã Cát Thắng=xã Ngô Mây;xã Cát Chánh=xã Ngô Mây;thị trấn Cát Tiến=xã Cát Tiến;xã Cát Thành=xã Cát Tiến;xã Cát Hải=xã Cát Tiến;thị trấn Cát Khánh=xã Đề Gi;xã Cát Minh=xã Đề Gi;xã Cát Tài=xã Đề Gi;xã Cát Hanh=xã Hòa Hội;xã Cát Hiệp=xã Hòa Hội;xã Cát Lâm=xã Hội Sơn;xã Cát Sơn=xã Hội Sơn;thị trấn Phù Mỹ=xã Phù Mỹ;xã Mỹ Quang=xã Phù Mỹ;xã Mỹ Chánh Tây=xã Phù Mỹ;xã Mỹ Chánh=xã An Lương;xã Mỹ Thành=xã An Lương;xã Mỹ Cát=xã An Lương;thị trấn Bình Dương=xã Bình Dương;xã Mỹ Lợi=xã Bình Dương;xã Mỹ Phong=xã Bình Dương;xã Mỹ An=xã Phù Mỹ Đông;xã Mỹ Thọ=xã Phù Mỹ Đông;xã Mỹ Thắng=xã Phù Mỹ Đông;xã Mỹ Trinh=xã Phù Mỹ Tây;xã Mỹ Hòa=xã Phù Mỹ Tây;xã Mỹ Tài=xã Phù Mỹ Nam;xã Mỹ Hiệp=xã Phù Mỹ Nam;xã Mỹ Đức=xã Phù Mỹ Bắc;xã Mỹ Châu=xã Phù Mỹ Bắc;xã Mỹ Lộc=xã Phù Mỹ Bắc;thị trấn Tuy Phước=xã Tuy Phước;thị trấn Diêu Trì=xã Tuy Phước;xã Phước Thuận=xã Tuy Phước;xã Phước Nghĩa=xã Tuy Phước;xã Phước Lộc=xã Tuy Phước;xã Phước Sơn=xã Tuy Phước Đông;xã Phước Hòa=xã Tuy Phước Đông;xã Phước Thắng=xã Tuy Phước Đông;xã Phước An=xã Tuy Phước Tây;xã Phước Thành=xã Tuy Phước Tây;xã Phước Hiệp=xã Tuy Phước Bắc;xã Phước Hưng=xã Tuy Phước Bắc;xã Phước Quang=xã Tuy Phước Bắc;thị trấn Phú Phong=xã Tây Sơn;xã Tây Xuân=xã Tây Sơn;xã Bình Nghi=xã Tây Sơn;xã Tây Giang=xã Bình Khê;xã Tây Thuận=xã Bình Khê;xã Vĩnh An=xã Bình Phú;xã Bình Tường=xã Bình Phú;xã Tây Phú=xã Bình Phú;xã Bình Thuận=xã Bình Hiệp;xã Bình Tân=xã Bình Hiệp;xã Tây An=xã Bình Hiệp;xã Tây Vinh=xã Bình An;xã Tây Bình=xã Bình An;xã Bình Hòa=xã Bình An;xã Bình Thành=xã Bình An;thị trấn Tăng Bạt Hổ=xã Hoài Ân;xã Ân Phong=xã Hoài Ân;xã Ân Đức=xã Hoài Ân;xã Ân Tường Đông=xã Hoài Ân;xã Ân Tường Tây=xã Ân Tường;xã Ân Hữu=xã Ân Tường;xã Đak Mang=xã Ân Tường;xã Ân Nghĩa=xã Kim Sơn;xã Bok Tới=xã Kim Sơn;xã Ân Sơn=xã Vạn Đức;xã Ân Tín=xã Vạn Đức;xã Ân Thạnh=xã Vạn Đức;xã Ân Hảo Tây=xã Ân Hảo;xã Ân Hảo Đông=xã Ân Hảo;xã Ân Mỹ=xã Ân Hảo;thị trấn Vân Canh=xã Vân Canh;xã Canh Thuận=xã Vân Canh;xã Canh Hòa=xã Vân Canh;xã Canh Hiệp=xã Vân Canh*;xã Canh Vinh=xã Canh Vinh;xã Canh Hiển=xã Canh Vinh;xã Canh Liên=xã Canh Liên*;thị trấn Vĩnh Thạnh=xã Vĩnh Thạnh;xã Vĩnh Hảo=xã Vĩnh Thạnh;xã Vĩnh Hiệp=xã Vĩnh Thịnh;xã Vĩnh Thịnh=xã Vĩnh Thịnh;xã Vĩnh Thuận=xã Vĩnh Quang;xã Vĩnh Hòa=xã Vĩnh Quang;xã Vĩnh Quang=xã Vĩnh Quang;xã Vĩnh Kim=xã Vĩnh Sơn;xã Vĩnh Sơn=xã Vĩnh Sơn;xã An Hòa=xã An Hòa;xã An Quang=xã An Hòa;xã An Nghĩa=xã An Hòa*;thị trấn An Lão=xã An Lão;xã An Tân=xã An Lão;xã An Hưng=xã An Lão;xã An Trung (An Lão)=xã An Vinh;xã An Dũng=xã An Vinh;xã An Vinh=xã An Vinh;xã An Toàn=xã An Toàn;xã Nghĩa Hưng=xã Biển Hồ;xã Chư Đang Ya=xã Biển Hồ;xã Hà Bầu=xã Biển Hồ;xã Biển Hồ=xã Biển Hồ;xã Ia Kênh=xã Gào;xã Ia Pếch=xã Gào;xã Gào=xã Gào;thị trấn Ia Ly=xã Ia Ly;xã Ia Mơ Nông=xã Ia Ly;xã Ia Kreng=xã Ia Ly;thị trấn Phú Hòa=xã Chư Păh;xã Nghĩa Hòa=xã Chư Păh;xã Hòa Phú=xã Chư Păh;xã Đăk Tơ Ver=xã Ia Khươl;xã Hà Tây=xã Ia Khươl;xã Ia Khươl=xã Ia Khươl;xã Ia Ka=xã Ia Phí;xã Ia Nhin=xã Ia Phí;xã Ia Phí=xã Ia Phí;thị trấn Chư Prông=xã Chư Prông;xã Ia Phìn=xã Chư Prông;xã Ia Kly=xã Chư Prông;xã Ia Drang=xã Chư Prông;xã Thăng Hưng=xã Bàu Cạn;xã Bình Giáo=xã Bàu Cạn;xã Bàu Cạn=xã Bàu Cạn;xã Ia O (Chư Prông)=xã Ia Boòng;xã Ia Me=xã Ia Boòng;xã Ia Boòng=xã Ia Boòng;xã Ia Piơr=xã Ia Lâu;xã Ia Lâu=xã Ia Lâu;xã Ia Ga=xã Ia Pia;xã Ia Vê=xã Ia Pia;xã Ia Pia=xã Ia Pia;xã Ia Băng (Chư Prông)=xã Ia Tôr;xã Ia Bang=xã Ia Tôr;xã Ia Tôr=xã Ia Tôr;thị trấn Chư Sê=xã Chư Sê;xã Dun=xã Chư Sê;xã Ia Blang=xã Chư Sê;xã Ia Pal=xã Chư Sê;xã Ia Glai=xã Chư Sê;xã Bar Măih=xã Bờ Ngoong;xã Ia Tiêm=xã Bờ Ngoong;xã Chư Pơng=xã Bờ Ngoong;xã Bờ Ngoong=xã Bờ Ngoong;xã Ia Hlốp=xã Ia Ko;xã Ia Hla=xã Ia Ko;xã Ia Ko=xã Ia Ko;xã Ayun (Chư Sê)=xã Al Bá;xã Kông Htok=xã Al Bá;xã Al Bá=xã Al Bá;thị trấn Nhơn Hòa (Chư Pưh)=xã Chư Pưh;xã Chư Don=xã Chư Pưh;xã Ia Phang=xã Chư Pưh;xã Ia Blứ=xã Ia Le;xã Ia Le=xã Ia Le;xã Ia Dreng=xã Ia Hrú;xã Ia Rong=xã Ia Hrú;xã HBông=xã Ia Hrú;xã Ia Hrú=xã Ia Hrú;xã Tú An=xã Cửu An;xã Xuân An=xã Cửu An;xã Song An=xã Cửu An;xã Cửu An=xã Cửu An;thị trấn Đak Pơ=xã Đak Pơ;xã Hà Tam=xã Đak Pơ;xã An Thành=xã Đak Pơ;xã Yang Bắc=xã Đak Pơ;xã Phú An=xã Ya Hội;xã Ya Hội=xã Ya Hội;thị trấn Kbang=xã Kbang;xã Lơ Ku=xã Kbang;xã Đak Smar=xã Kbang;xã Đông=xã Kông Bơ La;xã Nghĩa An=xã Kông Bơ La;xã Kông Bơ La=xã Kông Bơ La;xã Kông Lơng Khơng=xã Tơ Tung;xã Tơ Tung=xã Tơ Tung;xã Sơ Pai=xã Sơn Lang;xã Sơn Lang=xã Sơn Lang;xã Kon Pne=xã Đak Rong;xã Đak Rong=xã Đak Rong;thị trấn Kông Chro=xã Kông Chro;xã Yang Trung=xã Kông Chro;xã Yang Nam=xã Kông Chro;xã Đăk Tơ Pang=xã Ya Ma;xã Kông Yang=xã Ya Ma;xã Ya Ma=xã Ya Ma;xã An Trung (Kông Chro)=xã Chư Krey;xã Chư Krey=xã Chư Krey;xã Đăk Kơ Ning=xã SRó;xã SRó=xã SRó;xã Đăk Pling=xã Đăk Song;xã Đăk Song=xã Đăk Song;xã Đăk Pơ Pho=xã Chơ Long;xã Chơ GLong=xã Chơ Long;xã Chư Băh=xã Ia Rbol;xã Ia Rbol=xã Ia Rbol;xã Ia Sao (Ayun Pa)=xã Ia Sao;xã Ia Rtô=xã Ia Sao;thị trấn Phú Thiện=xã Phú Thiện;xã Ia Sol=xã Phú Thiện;xã Ia Piar=xã Phú Thiện;xã Ia Yeng=xã Phú Thiện;xã Ayun Hạ=xã Chư A Thai;xã Ia Ake=xã Chư A Thai;xã Chư A Thai=xã Chư A Thai;xã Chrôh Pơnan=xã Ia Hiao;xã Ia Peng=xã Ia Hiao;xã Ia Hiao=xã Ia Hiao;xã Chư Răng=xã Pờ Tó;xã Pờ Tó=xã Pờ Tó;xã Ia Mrơn=xã Ia Pa;xã Kim Tân=xã Ia Pa;xã Ia Trôk=xã Ia Pa;xã Chư Mố=xã Ia Tul;xã Ia Broăi=xã Ia Tul;xã Ia Kdăm=xã Ia Tul;xã Ia Tul=xã Ia Tul;thị trấn Phú Túc=xã Phú Túc;xã Phú Cần=xã Phú Túc;xã Chư Ngọc=xã Phú Túc;xã Ia Mlah=xã Phú Túc;xã Đất Bằng=xã Phú Túc;xã Ia Rmok=xã Ia Dreh;xã Krông Năng=xã Ia Dreh;xã Ia Dreh=xã Ia Dreh;xã Chư RCăm=xã Ia Rsai;xã Chư Gu=xã Ia Rsai;xã Ia Rsai=xã Ia Rsai;xã Ia Rsươm=xã Uar;xã Chư Drăng=xã Uar;xã Uar=xã Uar;thị trấn Đak Đoa=xã Đak Đoa;xã Tân Bình=xã Đak Đoa;xã Glar=xã Đak Đoa;xã Đak Krong=xã Kon Gang;xã Hneng=xã Kon Gang;xã Nam Yang=xã Kon Gang;xã Kon Gang=xã Kon Gang;xã Ia Băng (Đak Đoa)=xã Ia Băng;xã Adơk=xã Ia Băng;xã Ia Pết=xã Ia Băng;xã Hnol=xã KDang;xã Trang=xã KDang;xã KDang=xã KDang;xã Hà Đông=xã Đak Sơmei;xã Đak Sơmei=xã Đak Sơmei;thị trấn Kon Dơng=xã Mang Yang;xã Đăk Yă=xã Mang Yang;xã Đak Djrăng=xã Mang Yang;xã Hải Yang=xã Mang Yang;xã Đê Ar=xã Lơ Pang;xã Kon Thụp=xã Lơ Pang;xã Lơ Pang=xã Lơ Pang;xã Đak Trôi=xã Kon Chiêng;xã Kon Chiêng=xã Kon Chiêng;xã Đak Ta Ley=xã Hra;xã Hra=xã Hra;xã Đak Jơ Ta=xã Ayun;xã Ayun (Mang Yang)=xã Ayun;thị trấn Ia Kha=xã Ia Grai;xã Ia Bă=xã Ia Grai;xã Ia Grăng=xã Ia Grai;xã Ia Tô=xã Ia Krái;xã Ia Khai=xã Ia Krái;xã Ia Krái=xã Ia Krái;xã Ia Sao (Ia Grai)=xã Ia Hrung;xã Ia Yok=xã Ia Hrung;xã Ia Dêr=xã Ia Hrung;xã Ia Hrung=xã Ia Hrung;thị trấn Chư Ty=xã Đức Cơ;xã Ia Kriêng=xã Đức Cơ;xã Ia Kla=xã Ia Dơk;xã Ia Dơk=xã Ia Dơk;xã Ia Lang=xã Ia Krêl;xã Ia Din=xã Ia Krêl;xã Ia Krêl=xã Ia Krêl;phường Đống Đa (Quy Nhơn)=phường Quy Nhơn;phường Hải Cảng=phường Quy Nhơn;phường Thị Nại=phường Quy Nhơn;phường Trần Phú=phường Quy Nhơn;phường Nhơn Bình=phường Quy Nhơn Đông;xã Nhơn Hội=phường Quy Nhơn Đông;xã Nhơn Lý=phường Quy Nhơn Đông;xã Nhơn Hải=phường Quy Nhơn Đông;phường Bùi Thị Xuân=phường Quy Nhơn Tây;xã Phước Mỹ=phường Quy Nhơn Tây;phường Ngô Mây (Quy Nhơn)=phường Quy Nhơn Nam;phường Nguyễn Văn Cừ=phường Quy Nhơn Nam;phường Quang Trung=phường Quy Nhơn Nam;phường Ghềnh Ráng=phường Quy Nhơn Nam;phường Trần Quang Diệu=phường Quy Nhơn Bắc;phường Nhơn Phú=phường Quy Nhơn Bắc;phường Bình Định=phường Bình Định;xã Nhơn Khánh=phường Bình Định;xã Nhơn Phúc=phường Bình Định;phường Đập Đá=phường An Nhơn;xã Nhơn Mỹ=phường An Nhơn;xã Nhơn Hậu=phường An Nhơn;phường Nhơn Hưng=phường An Nhơn Đông;xã Nhơn An=phường An Nhơn Đông;phường Nhơn Hòa=phường An Nhơn Nam;xã Nhơn Thọ=phường An Nhơn Nam;phường Nhơn Thành=phường An Nhơn Bắc;xã Nhơn Phong=phường An Nhơn Bắc;xã Nhơn Hạnh=phường An Nhơn Bắc;phường Hoài Đức=phường Bồng Sơn;phường Bồng Sơn=phường Bồng Sơn;phường Hoài Thanh=phường Hoài Nhơn;phường Tam Quan Nam=phường Hoài Nhơn;phường Hoài Thanh Tây=phường Hoài Nhơn;phường Tam Quan=phường Tam Quan;xã Hoài Châu=phường Tam Quan;phường Hoài Hương=phường Hoài Nhơn Đông;xã Hoài Hải=phường Hoài Nhơn Đông;xã Hoài Mỹ=phường Hoài Nhơn Đông;phường Hoài Hảo=phường Hoài Nhơn Tây;xã Hoài Phú=phường Hoài Nhơn Tây;phường Hoài Tân=phường Hoài Nhơn Nam;phường Hoài Xuân=phường Hoài Nhơn Nam;phường Tam Quan Bắc=phường Hoài Nhơn Bắc;xã Hoài Sơn=phường Hoài Nhơn Bắc;xã Hoài Châu Bắc=phường Hoài Nhơn Bắc;phường Tây Sơn (Pleiku)=phường Pleiku;phường Hội Thương=phường Pleiku;phường Hoa Lư=phường Pleiku;phường Phù Đổng=phường Pleiku;xã Trà Đa=phường Pleiku;phường Trà Bá=phường Hội Phú;phường Chi Lăng=phường Hội Phú;phường Hội Phú=phường Hội Phú;phường Đống Đa (Pleiku)=phường Thống Nhất;phường Yên Thế=phường Thống Nhất;phường Thống Nhất=phường Thống Nhất;phường Yên Đỗ=phường Diên Hồng;phường Ia Kring=phường Diên Hồng;phường Diên Hồng=phường Diên Hồng;xã Diên Phú=phường Diên Hồng;phường Thắng Lợi=phường An Phú;xã Chư Á=phường An Phú;xã An Phú=phường An Phú;phường Ngô Mây (An Khê)=phường An Khê;phường Tây Sơn (An Khê)=phường An Khê;phường An Phú=phường An Khê;phường An Phước=phường An Khê;phường An Tân=phường An Khê;xã Thành An=phường An Khê;phường An Bình=phường An Bình;xã Tân An=phường An Bình;xã Cư An=phường An Bình;phường Đoàn Kết=phường Ayun Pa;phường Sông Bờ=phường Ayun Pa;phường Cheo Reo=phường Ayun Pa;phường Hòa Bình=phường Ayun Pa;xã Ia O (Ia Grai)=xã Ia O;xã Nhơn Châu=xã Nhơn Châu;xã Ia Púch=xã Ia Púch;xã Ia Mơ=xã Ia Mo;xã Ia Pnôn=xã Ia Phôn;xã Ia Nan=xã Ia Nh;xã Ia Dom=xã Ia Dom;xã Ia Chia=xã Ia Chia;xã Krong=xã Krong";
+      // + xã đã thôi tồn tại từ 01/11/2024 (sắp xếp ĐVHC cấp xã Gia Lai giai đoạn 2023–2025): Đăk HLơ (Kbang) -> Nghĩa An / Kông Bơ La, Tân Sơn (Pleiku) -> Biển Hồ
+      //   và (Bình Định cũ, từ 01/12/2024) 4 phường Lê Hồng Phong, Lý Thường Kiệt, Trần Hưng Đạo, Lê Lợi (Quy Nhơn); xã Cát Khánh -> thị trấn Cát Khánh
+      const GL_MAP_SRC = "xã Nhơn Lộc=xã An Nhơn Tây;xã Nhơn Tân=xã An Nhơn Tây;thị trấn Ngô Mây=xã Phù Cát;xã Cát Trinh=xã Phù Cát;xã Cát Tân=xã Phù Cát;xã Cát Nhơn=xã Xuân An;xã Cát Tường=xã Xuân An;xã Cát Hưng=xã Ngô Mây;xã Cát Thắng=xã Ngô Mây;xã Cát Chánh=xã Ngô Mây;thị trấn Cát Tiến=xã Cát Tiến;xã Cát Thành=xã Cát Tiến;xã Cát Hải=xã Cát Tiến;thị trấn Cát Khánh=xã Đề Gi;xã Cát Khánh=xã Đề Gi;xã Cát Minh=xã Đề Gi;xã Cát Tài=xã Đề Gi;xã Cát Hanh=xã Hòa Hội;xã Cát Hiệp=xã Hòa Hội;xã Cát Lâm=xã Hội Sơn;xã Cát Sơn=xã Hội Sơn;thị trấn Phù Mỹ=xã Phù Mỹ;xã Mỹ Quang=xã Phù Mỹ;xã Mỹ Chánh Tây=xã Phù Mỹ;xã Mỹ Chánh=xã An Lương;xã Mỹ Thành=xã An Lương;xã Mỹ Cát=xã An Lương;thị trấn Bình Dương=xã Bình Dương;xã Mỹ Lợi=xã Bình Dương;xã Mỹ Phong=xã Bình Dương;xã Mỹ An=xã Phù Mỹ Đông;xã Mỹ Thọ=xã Phù Mỹ Đông;xã Mỹ Thắng=xã Phù Mỹ Đông;xã Mỹ Trinh=xã Phù Mỹ Tây;xã Mỹ Hòa=xã Phù Mỹ Tây;xã Mỹ Tài=xã Phù Mỹ Nam;xã Mỹ Hiệp=xã Phù Mỹ Nam;xã Mỹ Đức=xã Phù Mỹ Bắc;xã Mỹ Châu=xã Phù Mỹ Bắc;xã Mỹ Lộc=xã Phù Mỹ Bắc;thị trấn Tuy Phước=xã Tuy Phước;thị trấn Diêu Trì=xã Tuy Phước;xã Phước Thuận=xã Tuy Phước;xã Phước Nghĩa=xã Tuy Phước;xã Phước Lộc=xã Tuy Phước;xã Phước Sơn=xã Tuy Phước Đông;xã Phước Hòa=xã Tuy Phước Đông;xã Phước Thắng=xã Tuy Phước Đông;xã Phước An=xã Tuy Phước Tây;xã Phước Thành=xã Tuy Phước Tây;xã Phước Hiệp=xã Tuy Phước Bắc;xã Phước Hưng=xã Tuy Phước Bắc;xã Phước Quang=xã Tuy Phước Bắc;thị trấn Phú Phong=xã Tây Sơn;xã Tây Xuân=xã Tây Sơn;xã Bình Nghi=xã Tây Sơn;xã Tây Giang=xã Bình Khê;xã Tây Thuận=xã Bình Khê;xã Vĩnh An=xã Bình Phú;xã Bình Tường=xã Bình Phú;xã Tây Phú=xã Bình Phú;xã Bình Thuận=xã Bình Hiệp;xã Bình Tân=xã Bình Hiệp;xã Tây An=xã Bình Hiệp;xã Tây Vinh=xã Bình An;xã Tây Bình=xã Bình An;xã Bình Hòa=xã Bình An;xã Bình Thành=xã Bình An;thị trấn Tăng Bạt Hổ=xã Hoài Ân;xã Ân Phong=xã Hoài Ân;xã Ân Đức=xã Hoài Ân;xã Ân Tường Đông=xã Hoài Ân;xã Ân Tường Tây=xã Ân Tường;xã Ân Hữu=xã Ân Tường;xã Đak Mang=xã Ân Tường;xã Ân Nghĩa=xã Kim Sơn;xã Bok Tới=xã Kim Sơn;xã Ân Sơn=xã Vạn Đức;xã Ân Tín=xã Vạn Đức;xã Ân Thạnh=xã Vạn Đức;xã Ân Hảo Tây=xã Ân Hảo;xã Ân Hảo Đông=xã Ân Hảo;xã Ân Mỹ=xã Ân Hảo;thị trấn Vân Canh=xã Vân Canh;xã Canh Thuận=xã Vân Canh;xã Canh Hòa=xã Vân Canh;xã Canh Hiệp=xã Vân Canh*;xã Canh Vinh=xã Canh Vinh;xã Canh Hiển=xã Canh Vinh;xã Canh Liên=xã Canh Liên*;thị trấn Vĩnh Thạnh=xã Vĩnh Thạnh;xã Vĩnh Hảo=xã Vĩnh Thạnh;xã Vĩnh Hiệp=xã Vĩnh Thịnh;xã Vĩnh Thịnh=xã Vĩnh Thịnh;xã Vĩnh Thuận=xã Vĩnh Quang;xã Vĩnh Hòa=xã Vĩnh Quang;xã Vĩnh Quang=xã Vĩnh Quang;xã Vĩnh Kim=xã Vĩnh Sơn;xã Vĩnh Sơn=xã Vĩnh Sơn;xã An Hòa=xã An Hòa;xã An Quang=xã An Hòa;xã An Nghĩa=xã An Hòa*;thị trấn An Lão=xã An Lão;xã An Tân=xã An Lão;xã An Hưng=xã An Lão;xã An Trung (An Lão)=xã An Vinh;xã An Dũng=xã An Vinh;xã An Vinh=xã An Vinh;xã An Toàn=xã An Toàn;xã Nghĩa Hưng=xã Biển Hồ;xã Chư Đang Ya=xã Biển Hồ;xã Hà Bầu=xã Biển Hồ;xã Biển Hồ=xã Biển Hồ;xã Tân Sơn (Pleiku)=xã Biển Hồ;xã Ia Kênh=xã Gào;xã Ia Pếch=xã Gào;xã Gào=xã Gào;thị trấn Ia Ly=xã Ia Ly;xã Ia Mơ Nông=xã Ia Ly;xã Ia Kreng=xã Ia Ly;thị trấn Phú Hòa=xã Chư Păh;xã Nghĩa Hòa=xã Chư Păh;xã Hòa Phú=xã Chư Păh;xã Đăk Tơ Ver=xã Ia Khươl;xã Hà Tây=xã Ia Khươl;xã Ia Khươl=xã Ia Khươl;xã Ia Ka=xã Ia Phí;xã Ia Nhin=xã Ia Phí;xã Ia Phí=xã Ia Phí;thị trấn Chư Prông=xã Chư Prông;xã Ia Phìn=xã Chư Prông;xã Ia Kly=xã Chư Prông;xã Ia Drang=xã Chư Prông;xã Thăng Hưng=xã Bàu Cạn;xã Bình Giáo=xã Bàu Cạn;xã Bàu Cạn=xã Bàu Cạn;xã Ia O (Chư Prông)=xã Ia Boòng;xã Ia Me=xã Ia Boòng;xã Ia Boòng=xã Ia Boòng;xã Ia Piơr=xã Ia Lâu;xã Ia Lâu=xã Ia Lâu;xã Ia Ga=xã Ia Pia;xã Ia Vê=xã Ia Pia;xã Ia Pia=xã Ia Pia;xã Ia Băng (Chư Prông)=xã Ia Tôr;xã Ia Bang=xã Ia Tôr;xã Ia Tôr=xã Ia Tôr;thị trấn Chư Sê=xã Chư Sê;xã Dun=xã Chư Sê;xã Ia Blang=xã Chư Sê;xã Ia Pal=xã Chư Sê;xã Ia Glai=xã Chư Sê;xã Bar Măih=xã Bờ Ngoong;xã Ia Tiêm=xã Bờ Ngoong;xã Chư Pơng=xã Bờ Ngoong;xã Bờ Ngoong=xã Bờ Ngoong;xã Ia Hlốp=xã Ia Ko;xã Ia Hla=xã Ia Ko;xã Ia Ko=xã Ia Ko;xã Ayun (Chư Sê)=xã Al Bá;xã Kông Htok=xã Al Bá;xã Al Bá=xã Al Bá;thị trấn Nhơn Hòa (Chư Pưh)=xã Chư Pưh;xã Chư Don=xã Chư Pưh;xã Ia Phang=xã Chư Pưh;xã Ia Blứ=xã Ia Le;xã Ia Le=xã Ia Le;xã Ia Dreng=xã Ia Hrú;xã Ia Rong=xã Ia Hrú;xã HBông=xã Ia Hrú;xã Ia Hrú=xã Ia Hrú;xã Tú An=xã Cửu An;xã Xuân An=xã Cửu An;xã Song An=xã Cửu An;xã Cửu An=xã Cửu An;thị trấn Đak Pơ=xã Đak Pơ;xã Hà Tam=xã Đak Pơ;xã An Thành=xã Đak Pơ;xã Yang Bắc=xã Đak Pơ;xã Phú An=xã Ya Hội;xã Ya Hội=xã Ya Hội;thị trấn Kbang=xã Kbang;xã Lơ Ku=xã Kbang;xã Đak Smar=xã Kbang;xã Đông=xã Kông Bơ La;xã Nghĩa An=xã Kông Bơ La;xã Kông Bơ La=xã Kông Bơ La;xã Đăk HLơ=xã Kông Bơ La;xã Kông Lơng Khơng=xã Tơ Tung;xã Tơ Tung=xã Tơ Tung;xã Sơ Pai=xã Sơn Lang;xã Sơn Lang=xã Sơn Lang;xã Kon Pne=xã Đak Rong;xã Đak Rong=xã Đak Rong;thị trấn Kông Chro=xã Kông Chro;xã Yang Trung=xã Kông Chro;xã Yang Nam=xã Kông Chro;xã Đăk Tơ Pang=xã Ya Ma;xã Kông Yang=xã Ya Ma;xã Ya Ma=xã Ya Ma;xã An Trung (Kông Chro)=xã Chư Krey;xã Chư Krey=xã Chư Krey;xã Đăk Kơ Ning=xã SRó;xã SRó=xã SRó;xã Đăk Pling=xã Đăk Song;xã Đăk Song=xã Đăk Song;xã Đăk Pơ Pho=xã Chơ Long;xã Chơ GLong=xã Chơ Long;xã Chư Băh=xã Ia Rbol;xã Ia Rbol=xã Ia Rbol;xã Ia Sao (Ayun Pa)=xã Ia Sao;xã Ia Rtô=xã Ia Sao;thị trấn Phú Thiện=xã Phú Thiện;xã Ia Sol=xã Phú Thiện;xã Ia Piar=xã Phú Thiện;xã Ia Yeng=xã Phú Thiện;xã Ayun Hạ=xã Chư A Thai;xã Ia Ake=xã Chư A Thai;xã Chư A Thai=xã Chư A Thai;xã Chrôh Pơnan=xã Ia Hiao;xã Ia Peng=xã Ia Hiao;xã Ia Hiao=xã Ia Hiao;xã Chư Răng=xã Pờ Tó;xã Pờ Tó=xã Pờ Tó;xã Ia Mrơn=xã Ia Pa;xã Kim Tân=xã Ia Pa;xã Ia Trôk=xã Ia Pa;xã Chư Mố=xã Ia Tul;xã Ia Broăi=xã Ia Tul;xã Ia Kdăm=xã Ia Tul;xã Ia Tul=xã Ia Tul;thị trấn Phú Túc=xã Phú Túc;xã Phú Cần=xã Phú Túc;xã Chư Ngọc=xã Phú Túc;xã Ia Mlah=xã Phú Túc;xã Đất Bằng=xã Phú Túc;xã Ia Rmok=xã Ia Dreh;xã Krông Năng=xã Ia Dreh;xã Ia Dreh=xã Ia Dreh;xã Chư RCăm=xã Ia Rsai;xã Chư Gu=xã Ia Rsai;xã Ia Rsai=xã Ia Rsai;xã Ia Rsươm=xã Uar;xã Chư Drăng=xã Uar;xã Uar=xã Uar;thị trấn Đak Đoa=xã Đak Đoa;xã Tân Bình=xã Đak Đoa;xã Glar=xã Đak Đoa;xã Đak Krong=xã Kon Gang;xã Hneng=xã Kon Gang;xã Nam Yang=xã Kon Gang;xã Kon Gang=xã Kon Gang;xã Ia Băng (Đak Đoa)=xã Ia Băng;xã Adơk=xã Ia Băng;xã Ia Pết=xã Ia Băng;xã Hnol=xã KDang;xã Trang=xã KDang;xã KDang=xã KDang;xã Hà Đông=xã Đak Sơmei;xã Đak Sơmei=xã Đak Sơmei;thị trấn Kon Dơng=xã Mang Yang;xã Đăk Yă=xã Mang Yang;xã Đak Djrăng=xã Mang Yang;xã Hải Yang=xã Mang Yang;xã Đê Ar=xã Lơ Pang;xã Kon Thụp=xã Lơ Pang;xã Lơ Pang=xã Lơ Pang;xã Đak Trôi=xã Kon Chiêng;xã Kon Chiêng=xã Kon Chiêng;xã Đak Ta Ley=xã Hra;xã Hra=xã Hra;xã Đak Jơ Ta=xã Ayun;xã Ayun (Mang Yang)=xã Ayun;thị trấn Ia Kha=xã Ia Grai;xã Ia Bă=xã Ia Grai;xã Ia Grăng=xã Ia Grai;xã Ia Tô=xã Ia Krái;xã Ia Khai=xã Ia Krái;xã Ia Krái=xã Ia Krái;xã Ia Sao (Ia Grai)=xã Ia Hrung;xã Ia Yok=xã Ia Hrung;xã Ia Dêr=xã Ia Hrung;xã Ia Hrung=xã Ia Hrung;thị trấn Chư Ty=xã Đức Cơ;xã Ia Kriêng=xã Đức Cơ;xã Ia Kla=xã Ia Dơk;xã Ia Dơk=xã Ia Dơk;xã Ia Lang=xã Ia Krêl;xã Ia Din=xã Ia Krêl;xã Ia Krêl=xã Ia Krêl;phường Đống Đa (Quy Nhơn)=phường Quy Nhơn;phường Hải Cảng=phường Quy Nhơn;phường Thị Nại=phường Quy Nhơn;phường Trần Phú=phường Quy Nhơn;phường Lê Hồng Phong (Quy Nhơn)=phường Quy Nhơn;phường Lý Thường Kiệt (Quy Nhơn)=phường Quy Nhơn;phường Trần Hưng Đạo (Quy Nhơn)=phường Quy Nhơn;phường Lê Lợi (Quy Nhơn)=phường Quy Nhơn;phường Nhơn Bình=phường Quy Nhơn Đông;xã Nhơn Hội=phường Quy Nhơn Đông;xã Nhơn Lý=phường Quy Nhơn Đông;xã Nhơn Hải=phường Quy Nhơn Đông;phường Bùi Thị Xuân=phường Quy Nhơn Tây;xã Phước Mỹ=phường Quy Nhơn Tây;phường Ngô Mây (Quy Nhơn)=phường Quy Nhơn Nam;phường Nguyễn Văn Cừ=phường Quy Nhơn Nam;phường Quang Trung=phường Quy Nhơn Nam;phường Ghềnh Ráng=phường Quy Nhơn Nam;phường Trần Quang Diệu=phường Quy Nhơn Bắc;phường Nhơn Phú=phường Quy Nhơn Bắc;phường Bình Định=phường Bình Định;xã Nhơn Khánh=phường Bình Định;xã Nhơn Phúc=phường Bình Định;phường Đập Đá=phường An Nhơn;xã Nhơn Mỹ=phường An Nhơn;xã Nhơn Hậu=phường An Nhơn;phường Nhơn Hưng=phường An Nhơn Đông;xã Nhơn An=phường An Nhơn Đông;phường Nhơn Hòa=phường An Nhơn Nam;xã Nhơn Thọ=phường An Nhơn Nam;phường Nhơn Thành=phường An Nhơn Bắc;xã Nhơn Phong=phường An Nhơn Bắc;xã Nhơn Hạnh=phường An Nhơn Bắc;phường Hoài Đức=phường Bồng Sơn;phường Bồng Sơn=phường Bồng Sơn;phường Hoài Thanh=phường Hoài Nhơn;phường Tam Quan Nam=phường Hoài Nhơn;phường Hoài Thanh Tây=phường Hoài Nhơn;phường Tam Quan=phường Tam Quan;xã Hoài Châu=phường Tam Quan;phường Hoài Hương=phường Hoài Nhơn Đông;xã Hoài Hải=phường Hoài Nhơn Đông;xã Hoài Mỹ=phường Hoài Nhơn Đông;phường Hoài Hảo=phường Hoài Nhơn Tây;xã Hoài Phú=phường Hoài Nhơn Tây;phường Hoài Tân=phường Hoài Nhơn Nam;phường Hoài Xuân=phường Hoài Nhơn Nam;phường Tam Quan Bắc=phường Hoài Nhơn Bắc;xã Hoài Sơn=phường Hoài Nhơn Bắc;xã Hoài Châu Bắc=phường Hoài Nhơn Bắc;phường Tây Sơn (Pleiku)=phường Pleiku;phường Hội Thương=phường Pleiku;phường Hoa Lư=phường Pleiku;phường Phù Đổng=phường Pleiku;xã Trà Đa=phường Pleiku;phường Trà Bá=phường Hội Phú;phường Chi Lăng=phường Hội Phú;phường Hội Phú=phường Hội Phú;phường Đống Đa (Pleiku)=phường Thống Nhất;phường Yên Thế=phường Thống Nhất;phường Thống Nhất=phường Thống Nhất;phường Yên Đỗ=phường Diên Hồng;phường Ia Kring=phường Diên Hồng;phường Diên Hồng=phường Diên Hồng;xã Diên Phú=phường Diên Hồng;phường Thắng Lợi=phường An Phú;xã Chư Á=phường An Phú;xã An Phú=phường An Phú;phường Ngô Mây (An Khê)=phường An Khê;phường Tây Sơn (An Khê)=phường An Khê;phường An Phú=phường An Khê;phường An Phước=phường An Khê;phường An Tân=phường An Khê;xã Thành An=phường An Khê;phường An Bình=phường An Bình;xã Tân An=phường An Bình;xã Cư An=phường An Bình;phường Đoàn Kết=phường Ayun Pa;phường Sông Bờ=phường Ayun Pa;phường Cheo Reo=phường Ayun Pa;phường Hòa Bình=phường Ayun Pa;xã Ia O (Ia Grai)=xã Ia O;xã Nhơn Châu=xã Nhơn Châu;xã Ia Púch=xã Ia Púch;xã Ia Mơ=xã Ia Mo;xã Ia Pnôn=xã Ia Phôn;xã Ia Nan=xã Ia Nh;xã Ia Dom=xã Ia Dom;xã Ia Chia=xã Ia Chia;xã Krong=xã Krong";
       let GL_MAP = null;
       function glMap() {
         if (GL_MAP) return GL_MAP;
@@ -8909,12 +9030,12 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
         if (!name) E("inpNameVN", "Chưa có họ tên.");
         else {
           if (name.split(/\s+/).length < 2) W("inpNameVN", "Họ tên chỉ có 1 chữ — kiểm tra lại.");
-          if (/[^\p{L}\s']/u.test(name)) E("inpNameVN", "Họ tên có ký tự lạ (số / dấu câu) — có thể đọc sai.");
+          if (/[^\p{L}\s'\u2019\u2018\u02BC]/u.test(name)) E("inpNameVN", "Họ tên có ký tự lạ (số / dấu câu) — có thể đọc sai.");
           if (typeof VnFix !== "undefined" && VnFix.nameScore) {
             const bad = name.split(/\s+/).filter(w => VnFix.nameScore(w) < 1);
             if (bad.length) W("inpNameVN", `Chữ lạ trong họ tên: "${bad.join(", ")}" — đối chiếu với thẻ (tên dân tộc thiểu số có thể vẫn đúng).`);
           }
-          const na = noAccU(name).replace(/\s+/g, " ").trim();
+          const na = (typeof toNameNoAccent === "function" ? toNameNoAccent(name) : noAccU(name)).replace(/\s+/g, " ").trim();
           if (d.nameNoAccent !== undefined && String(d.nameNoAccent || "").trim() !== na) W("inpNameNoAccent", "Họ tên không dấu chưa khớp họ tên tiếng Việt.", { id: "inpNameNoAccent", value: na, label: na });
         }
 
@@ -9195,7 +9316,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
       if (!out) { ocrMerged = null; return; }
       const info = cardInfo(out.cardType || "CĂN CƯỚC CÔNG DÂN");
       Object.assign(out, { cardType: info.cardType, maCCCD: info.maCCCD, placeOfIssue: info.placeOfIssue });
-      out.nameNoAccent = toUpperNoAccent(out.nameVN || "");
+      out.nameNoAccent = toNameNoAccent(out.nameVN || "");
       out.thumb = sides.front ? sides.front.thumb : (sides.back ? sides.back.thumb : "");
       out.thumbBack = sides.back ? sides.back.thumb : "";
       out.fileName = ["front", "back"].map(k => sides[k] && sides[k].fileName).filter(Boolean).join(" + ");
@@ -9608,14 +9729,14 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
       nameVN.addEventListener("blur", function () { this.value = toVietnameseTitleCase(this.value); syncNamesFromVN(); });
       noAcc.addEventListener("input", function (e) {
         if (e.isComposing) return;
-        const pos = this.selectionStart, before = this.value, after = toUpperNoAccent(before, true);
+        const pos = this.selectionStart, before = this.value, after = toNameNoAccent(before, true);
         if (after !== before) {
           this.value = after;
           const np = Math.max(0, Math.min(after.length, pos - (before.length - after.length)));
           try { this.setSelectionRange(np, np); } catch (err) {}
         }
       });
-      noAcc.addEventListener("blur", function () { this.value = toUpperNoAccent(this.value); });
+      noAcc.addEventListener("blur", function () { this.value = toNameNoAccent(this.value); });
       document.getElementById("inpAddress").addEventListener("blur", function () {
         this.value = fixVietnameseText(this.value).trim().replace(/\s+/g, " ");
       });
