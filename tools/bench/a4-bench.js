@@ -19,7 +19,7 @@
     } else {
       x.fillStyle = "#333"; x.fillRect(60, 60, 150, 110);
       x.font = "20px Arial"; ["Nơi cư trú: Thôn 3, Xã Sơn Lang, Kbang, Gia Lai", "Ngày cấp: 20/07/2024"].forEach((t, i) => x.fillText(t, 240, 100 + i * 40));
-      x.font = "bold 26px monospace"; ["IDVNM0950123456064195012345<<1", "9508151F3508151VNM<<<<<<<<<<<6", "NGUYEN<<THI<HONG<NHUNG<<<<<<<<"].forEach((t, i) => x.fillText(t, 30, 420 + i * 38));
+      x.font = "bold 40px monospace"; ["IDVNM0950123456064195012345<<1", "9508151F3508151VNM<<<<<<<<<<<6", "NGUYEN<<THI<HONG<NHUNG<<<<<<<<"].forEach((t, i) => x.fillText(t, 30, 420 + i * 44, 796));   // MRZ thật chạy gần hết bề ngang thẻ
     }
     return c;
   }
@@ -37,7 +37,7 @@
   const ap = (h, x, y) => { const z = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / z, (h[3] * x + h[4] * y + h[5]) / z]; };
   const BGS = ["#6b5a4e", "#2b2b2b", "#f2f1ec", "#9aa3ab", "#3d5a80", "#d8cfc0", "wood"];
   function photo(sc, face) {
-    const r = rng(sc.seed), W = 2000, H = 1500;
+    const r = rng(sc.seed), W = sc.W || 2000, H = sc.H || 1500;
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d", { willReadFrequently: true });
     if (sc.bg === "wood") { for (let y = 0; y < H; y += 6) { x.fillStyle = `hsl(28,35%,${30 + 8 * Math.sin(y / 37) + r() * 6}%)`; x.fillRect(0, y, W, 6); } }
     else { x.fillStyle = sc.bg; x.fillRect(0, 0, W, H); }
@@ -75,6 +75,25 @@
       rot: (r() - 0.5) * 30, persp: r() * 0.06, bright: 0.75 + r() * 0.4, noise: r() * 18, blur: r() < 0.5 ? r() * 1.5 : 0, back: i % 2 === 1 });
     return out;
   }
+  // ảnh chụp đứng, thẻ nằm dọc (xoay ~90°/270°) hoặc ngược 180° — như chụp thẻ đặt dọc trên bàn
+  function scenariosRot(N) {
+    const r = rng(4242), out = [];
+    for (let i = 0; i < N; i++) {
+      const kind = i % 3, portrait = kind < 2;
+      out.push({ seed: 7000 + i, bg: BGS[i % BGS.length], W: portrait ? 1500 : 2000, H: portrait ? 2000 : 1500,
+        size: portrait ? 0.95 + r() * 0.3 : 0.5 + r() * 0.35, dx: (r() - 0.5) * 0.08, dy: (r() - 0.5) * 0.08,
+        rot: (kind === 0 ? 90 : kind === 1 ? 270 : 180) + (r() - 0.5) * 16, persp: r() * 0.05, bright: 0.8 + r() * 0.35, noise: r() * 14, blur: r() < 0.4 ? r() * 1.2 : 0, back: i % 2 === 1 });
+    }
+    return out;
+  }
+  // ảnh thẻ đã cắt có nằm xuôi chiều không: so với mặt thẻ gốc ở 0° và 180°
+  function uprightOK(card, face) {
+    const w = 107, h = 68, g = (im, rot) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d");
+      if (rot) { x.translate(w, h); x.rotate(Math.PI); } x.drawImage(im, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, o = [];
+      for (let i = 0; i < d.length; i += 4) o.push(d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11); return o; };
+    const F = g(face, false), A = g(card, false), B = g(card, true), diff = (P) => P.reduce((s, v, i) => s + Math.abs(v - F[i]), 0);
+    return diff(A) < diff(B);
+  }
   // Khung cắt cuối cùng (sau thu vào kx/ky và cắt nền a4TrimBg), quy về mm trên thẻ thật.
   // Trả về [trên, phải, dưới, trái]: dương = lẹm nền, âm = mất mép thẻ.
   function sideErr(card, Hi, kx, ky) {
@@ -88,8 +107,13 @@
   }
   window.a4Bench = async function (N, opts) {
     opts = opts || {}; const rows = [];
-    for (const sc of scenarios(N || 42)) {
-      const P = photo(sc, cardFace(rng(sc.seed), sc.back));
+    for (const sc of (opts.rot === "flat" ? scenarios(N || 42) : opts.rot ? scenariosRot(N || 30) : scenarios(N || 42))) {
+      const face = cardFace(rng(sc.seed), sc.back), P = photo(sc, face);
+      if (opts.rot) {   // đo cả dây chuyền tạo ảnh A4: tìm thẻ + nắn + xoay xuôi
+        let row = { seed: sc.seed, bg: sc.bg, rot: Math.round(sc.rot), back: sc.back, found: false };
+        try { const card = a4Upright(a4CardImage(P.img), sc.back ? "back" : "front"); row.found = !!(card && card._rect); if (row.found) row.upright = uprightOK(card, face); } catch (err) { row.error = String(err).slice(0, 120); }
+        rows.push(row); continue;
+      }
       let row = { seed: sc.seed, bg: sc.bg, found: false };
       try {
         const d = CardFind.detectCard(P.img);
@@ -101,6 +125,7 @@
       } catch (err) { row.error = String(err).slice(0, 120); }
       rows.push(row);
     }
+    if (opts.rot) { const ok = rows.filter(r => r.found); return { n: rows.length, found: ok.length, upright: ok.filter(r => r.upright).length, rows }; }
     const ok = rows.filter(r => r.found), w = ok.map(r => r.worst).sort((a, b) => a - b);
     return { n: rows.length, found: ok.length, within05mm: ok.filter(r => r.worst <= 0.5).length, within1mm: ok.filter(r => r.worst <= 1).length,
       bgVisible: ok.filter(r => Math.max(...r.err) > 0.3).length, edgeCut: ok.filter(r => Math.min(...r.err) < -0.8).length,
