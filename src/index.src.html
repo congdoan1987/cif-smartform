@@ -493,6 +493,9 @@
     /* ---- camera quét QR liên tục ---- */
     .qcam { display: grid; gap: 8px; }
     .qcam[hidden] { display: none !important; }
+    .qcam.idle .qcam-bar, .qcam.idle .qcam-view, .qcam.idle .qcam-opts { display: none; }
+    .qcam:not(.idle) .qc-big { display: none; }
+    .qcam.idle .qcam-tools { justify-content: center; }
     body.web-mode .qcam:not(.blocked) ~ .qq-main { min-height: 0; padding: 12px 16px; }
     .qc-note { display: none; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 12px; border-radius: 12px; background: #FFF7ED; border: 1px solid #FED7AA; color: #7C2D12; font-size: 12.5px; line-height: 1.4; }
     .qc-note button { flex: 0 0 auto; border: 0; background: none; color: #A6192E; font-weight: 700; font-size: 12.5px; text-decoration: underline; padding: 0; }
@@ -675,6 +678,20 @@
       .topbar p, .field-hint, .stat span, .tag, .side-box small, .smartcam-open small, .scam-meters,
       .ocr-table .src, .app-footer .cr-sub, .ct-tag, .a4-meta small, .ai-warn { font-size: 13px; }
     }
+
+    /* ---- cân chỉnh bố cục cho hài hoà ---- */
+    .topbar p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .photo-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .photo-tools { width: 100%; margin-left: 0; margin-right: 0; justify-content: stretch; }
+    .photo-tools .btn { width: 100%; margin: 0; white-space: nowrap; padding-left: 4px; padding-right: 4px; min-height: 44px; justify-content: center; }
+    details.filters { width: 100%; box-sizing: border-box; }
+    .lib-sec .big-actions.one .big-btn:not(#btnLiveScan) { width: 100%; max-width: none; border-radius: 14px; justify-content: flex-start; padding: 12px 16px; min-height: 54px; }
+    .export-grid .btn { min-height: 48px; white-space: nowrap; }
+    .a4-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .a4-actions .btn { min-height: 44px; white-space: nowrap; justify-content: center; padding-left: 6px; padding-right: 6px; }
+    .a4-actions .a4-org, .a4-actions .a4-split { grid-column: 1 / -1; }
+    .qcam-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .qcam-tools .qc-tool { justify-content: center; min-height: 44px; }
   </style>
 </head>
 <body>
@@ -683,7 +700,7 @@
     <div class="brand-logo" role="button" tabindex="0"></div>
     <div class="tb-text">
       <h1>KBACDOAN- SMARTFORM</h1>
-      <p>Chụp 2 mặt &bull; Tự đọc chữ &amp; QR &bull; Xuất Excel</p>
+      <p>Đọc CCCD &bull; QR &bull; Xuất Excel</p>
     </div>
     <div class="tb-btns"><button type="button" class="net-toggle off" onclick="toggleOnline()"><span class="nt-dot"></span>OFFLINE</button><button type="button" class="set-btn" onclick="openSettings()" aria-label="Cài đặt" title="Cài đặt quét &amp; AI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </header>
@@ -714,7 +731,14 @@
           </label>
 #@end
 #@web
-          <div class="qcam" id="qcam">
+          <div class="qcam idle" id="qcam">
+            <button type="button" class="qq-btn qq-main qq-qr qc-big" onclick="QCam.start()" aria-label="Bật camera quét mã QR">
+            <span class="qq-ico"><svg viewBox="0 0 48 48" aria-hidden="true">
+              <g fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15V9a4 4 0 0 1 4-4h6"/><path d="M33 5h6a4 4 0 0 1 4 4v6"/><path d="M43 33v6a4 4 0 0 1-4 4h-6"/><path d="M15 43H9a4 4 0 0 1-4-4v-6"/></g>
+              <g fill="#fff"><rect x="13" y="13" width="9.5" height="9.5" rx="1.2"/><rect x="25.5" y="13" width="9.5" height="9.5" rx="1.2"/><rect x="13" y="25.5" width="9.5" height="9.5" rx="1.2"/><rect x="25.5" y="25.5" width="4.5" height="4.5" rx=".6"/><rect x="30.5" y="30.5" width="4.5" height="4.5" rx=".6"/><rect x="25.5" y="31.5" width="3.5" height="3.5" rx=".5"/><rect x="31.5" y="25.5" width="3.5" height="3.5" rx=".5"/></g>
+              <g fill="#A6192E"><rect x="16" y="16" width="3.5" height="3.5"/><rect x="28.5" y="16" width="3.5" height="3.5"/><rect x="16" y="28.5" width="3.5" height="3.5"/></g>
+            </svg></span>
+            </button>
             <div class="qcam-bar">
               <button type="button" class="qc-on" id="qcBtnOn" onclick="QCam.toggle()">▶ Bật Camera</button>
               <button type="button" class="qc-b" onclick="QCam.flip()">🔄 Đổi cam</button>
@@ -798,9 +822,9 @@
           <div class="preview-wrap" id="previewWrap">
             <canvas id="photoCanvas"></canvas>
           </div>
-          <div class="row" id="photoTools" style="display:none; margin-top:10px;">
-            <button type="button" class="btn btn-sm grow" onclick="rotateImage(-90)">&#8634; Xoay trái</button>
-            <button type="button" class="btn btn-sm grow" onclick="rotateImage(90)">Xoay phải &#8635;</button>
+          <div class="row photo-tools" id="photoTools" style="display:none; margin-top:10px;">
+            <button type="button" class="btn btn-sm grow" onclick="rotateImage(-90)" aria-label="Xoay trái">&#8634; Trái</button>
+            <button type="button" class="btn btn-sm grow" onclick="rotateImage(90)" aria-label="Xoay phải">Phải &#8635;</button>
             <button type="button" class="btn btn-sm grow" id="btnBW" onclick="toggleBWMode()">Đen trắng</button>
             <button type="button" class="btn btn-primary btn-sm grow" onclick="scanQRFromCanvas(false)">Đọc lại QR</button>
           </div>
@@ -997,9 +1021,9 @@
           <div class="export-grid">
             <button type="button" class="btn btn-accent wide" onclick="shareOrDownloadExcel(true)">Chia sẻ Excel mẫu mở CIF (Zalo, Email…)</button>
             <button type="button" class="btn btn-primary" onclick="shareOrDownloadExcel(false)">Tải Excel mẫu mở CIF</button>
-            <button type="button" class="btn" onclick="shareOrDownloadSummaryExcel(false)">Bảng tổng hợp (mẫu cũ)</button>
+            <button type="button" class="btn" onclick="shareOrDownloadSummaryExcel(false)">Bảng tổng hợp</button>
             <button type="button" class="btn" onclick="exportCSV()">Tải CSV</button>
-            <button type="button" class="btn btn-a4" onclick="downloadAllA4()">📄 Tải PDF bản A4 cả lô</button>
+            <button type="button" class="btn btn-a4" onclick="downloadAllA4()">📄 PDF A4 cả lô</button>
             <button type="button" class="btn" onclick="backupRecords()">Sao lưu (.json)</button>
             <button type="button" class="btn" onclick="pickRestoreFile()">Khôi phục từ tệp</button>
             <button type="button" class="btn btn-danger wide" onclick="clearAllRecords()">Xóa toàn bộ danh sách</button>
@@ -1030,7 +1054,7 @@
             <button type="button" class="btn btn-accent btn-sm" onclick="a4ExportPDF()">⬇ Tải PDF <span id="a4SelN"></span></button>
             <button type="button" class="btn btn-sm" onclick="a4ExportJPG()">🖼 Tải JPG</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="a4DeleteSel()">Xoá đã chọn</button>
-            <button type="button" class="btn btn-sm" onclick="a4EditOrg()">✎ Đơn vị, người ký &amp; tên tệp</button>
+            <button type="button" class="btn btn-sm a4-org" onclick="a4EditOrg()">✎ Đơn vị, người ký &amp; tên tệp</button>
             <label class="a4-split"><input type="checkbox" id="a4Split" onchange="a4SetSplit(this.checked)"> Mỗi khách 1 tệp (đặt theo tên)</label>
           </div>
           <div class="a4-grid" id="a4Grid"></div>
@@ -6100,6 +6124,7 @@
         $("qcCount").textContent = on ? `Đã thêm: ${count} • Tổng DS: ${recordsList.length}` : "";
       }
       async function start() {
+        if ($("qcam")) $("qcam").classList.remove("idle");
 #@claude
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status("Máy không cho mở camera trực tiếp — dùng nút CHỤP ẢNH MÃ QR bên dưới.", "warn"); return; }
 #@end
@@ -6148,7 +6173,7 @@
         stream = null; const v = $("qcVideo"); if (v) v.srcObject = null;
         if (lock) { try { lock.release(); } catch (e) {} lock = null; }
         $("qcFrame").classList.remove("ok"); ui();
-        status("Bấm ▶ Bật Camera để quét liên tục");
+        status("Bấm ▶ Bật Camera để quét liên tục"); $("qcam").classList.add("idle");
       }
       function toggle() { stream ? stop() : start(); }
       function blocked(on) { const q = $("qcam"); if (q) q.classList.toggle("blocked", !!on); }
@@ -6422,7 +6447,7 @@
       rotationDeg = 0;
       renderProcessedCanvas();
       document.getElementById("previewWrap").classList.add("show");
-      document.getElementById("photoTools").style.display = "flex";
+      document.getElementById("photoTools").style.display = "grid";
       document.getElementById("filterBox").style.display = "block";
       formThumb = makeThumbFromSource(sourceImage, sourceImage.width, sourceImage.height);
       await scanQRFromCanvas(true);
