@@ -1111,7 +1111,7 @@
             <label class="switch"><input type="checkbox" id="optA4Review" onchange="saveOptions()"><span></span></label>
           </div>
           <div class="switch-row">
-            <div class="lbl">Phiên bản app<small id="appVer">13/12/2026 (bản 7)</small></div>
+            <div class="lbl">Phiên bản app<small id="appVer">14/12/2026 (bản 8)</small></div>
           </div>
         <div class="opt-sec">Đọc bằng AI</div>
         <div class="ai-bar">
@@ -3014,6 +3014,24 @@
           else cur.push(i);
         }
         if (cur.length) words.push(cur);
+        // ô đệm '<' hay bị đọc thành C/K ("THANHCHUNG", "CXUAN", "CCCC"): tách / bỏ khi hai bên là từ tên hợp lệ
+        const strOf = (idx) => idx.map(i => chars[i][0]).join("");
+        const words2 = [];
+        for (const idx of words) {
+          const raw = strOf(idx);
+          if (/^[CK]+$/.test(raw)) continue;
+          if (WORD_SET.has(raw)) { words2.push(idx); continue; }
+          let done = false;
+          for (let k = 0; k < idx.length && !done; k++) {
+            if (!/[CK]/.test(raw[k])) continue;
+            const L = idx.slice(0, k), R = idx.slice(k + 1);
+            if ((L.length || R.length) && (!L.length || WORD_SET.has(strOf(L))) && (!R.length || WORD_SET.has(strOf(R)))) {
+              if (L.length) words2.push(L); if (R.length) words2.push(R); done = true;
+            }
+          }
+          if (!done) words2.push(idx);
+        }
+        words.length = 0; words.push(...words2);
         const out = words.map(idx => {
           const raw = idx.map(i => chars[i][0]).join("");
           if (WORD_SET.has(raw)) return raw;
@@ -3542,8 +3560,15 @@
       ].filter(x => !/^Wừ/.test(x));
       const GAZ_ALL = PROV.concat(GAZ);
       const CTX_NAMES = [["Đông", "kbang"], ["Krong", "kbang"]];
-      const LABEL_JUNK = ["place of residence", "place of origin", "place of birth registration", "noi thuong tru", "noi cu tru", "que quan"];
+      const LABEL_JUNK = ["place of residence", "place of origin", "place of birth registration", "noi thuong tru", "noi cu tru", "que quan", "co gia tri den", "date of expiry", "khong thoi han"];
       // tìm địa danh gần nhất (bỏ dấu); khôi phục dấu khi trùng mặt chữ (chỉ với tên >= 2 âm tiết hoặc tỉnh)
+      const PLACE_SET = new Set(GAZ_ALL.map(g => strip(g)));
+      const isPlace = (t) => PLACE_SET.has(strip(t || "").replace(/[^a-z ]/g, "").replace(/\s+/g, " ").trim());
+      function placeBody(p) {
+        const w = (p || "").trim().split(/\s+/);
+        for (const a of ADMIN) { const n = a.split(" ").length; if (w.length > n && strip(w.slice(0, n).join(" ")).replace(/[^a-z ]/g, "") === strip(a)) return w.slice(n).join(" "); }
+        return p;
+      }
       function nearestPlace(text) {
         const rb = strip(text).replace(/\s+/g, " ").trim();
         if (rb.length < 3) return null;
@@ -3552,7 +3577,15 @@
         if (!best) return null;
         const L = strip(best).length, lim = Math.max(1, Math.floor(L / (L >= 8 && best.includes(" ") ? 4 : 5)));
         if (bd === 0) return (best.includes(" ") || PROV.includes(best)) ? best : null;
-        return bd <= lim ? best : null;
+        if (bd > lim) return null;
+        // âm tiết đọc được là chữ Việt hợp lệ mà khác hẳn (>= 2 ký tự) âm tiết địa danh -> địa danh khác, không ép
+        // ("Nghĩa Hành" không phải "Nghĩa An")
+        const A = rb.split(" "), B = strip(best).split(" ");
+        if (A.length === B.length) {
+          buildDict();
+          for (let k = 0; k < A.length; k++) if (lev(A[k], B[k]) >= 2 && A[k].length >= 2 && DICTBASE.has(A[k])) return null;
+        }
+        return best;
       }
       const SPLIT_BEFORE = ["thi xa", "thanh pho", "thi tran", "khu pho", "phuong", "huyen", "tinh", "quan", "xa", "thon"];
       function fixAddress(t) {
@@ -3563,11 +3596,13 @@
         for (let i = 0; i < toks.length; i++) {
           const one = strip(toks[i]).replace(/[^a-z]/g, ""), two = i + 1 < toks.length ? one + " " + strip(toks[i + 1]).replace(/[^a-z]/g, "") : "";
           const two2 = i + 1 < toks.length ? strip(toks[i] + " " + toks[i + 1]).replace(/[^a-z ]/g, "") : "";
-          const isProv = two2.length >= 6 && /^[\p{Lu}]/u.test(toks[i]) && PROV2.some(p => lev(two2, p) <= 1);
+          const isProv = two2.length >= 6 && /^[\p{Lu}]/u.test(toks[i]) && !/,$/.test(toks[i]) && !SPLIT_BEFORE.includes(strip(toks[i + 1] || "").replace(/[^a-z]/g, "")) && PROV2.some(p => lev(two2, p) <= 1);
           const isAdm = isProv || SPLIT_BEFORE.includes(two) ? 2 : (SPLIT_BEFORE.includes(one) && i + 1 < toks.length && /^[\p{Lu}\d]/u.test(toks[i + 1]) ? 1 : 0);
           if (isAdm && out.length && !/,$/.test(out[out.length - 1])) {
             const prev = strip(out[out.length - 1]).replace(/[^a-z]/g, "");
-            if (!["thi", "thanh", "khu", "tieu", "xa", "pho", "tran", "huyen", "phuong", "tinh", "quan", "thon", "lang", "so", "to"].includes(prev)) out[out.length - 1] += ",";
+            // "Lang" trong "Sơn Lang" là tên, chỉ "Làng" mới là từ hành chính
+            const isLang = prev === "lang" && out[out.length - 1].toLowerCase().normalize("NFC").replace(/[^\p{L}]/gu, "") === "làng";
+            if (!["thi", "thanh", "khu", "tieu", "xa", "pho", "tran", "huyen", "phuong", "tinh", "quan", "thon", "so", "to"].includes(prev) && (prev !== "lang" || !isLang)) out[out.length - 1] += ",";
           }
           out.push(toks[i]);
         }
@@ -3575,11 +3610,25 @@
         parts = parts.filter(p => (p.match(/[\p{L}\d]/gu) || []).length >= 2 || /^\d+$/.test(p));
         // 2) bỏ phần nhãn còn sót ("Place of residence")
         parts = parts.filter(p => { const sp = strip(p).replace(/[^a-z ]/g, "").trim(); return !LABEL_JUNK.some(l => lev(sp.slice(0, l.length + 2), l) <= Math.floor(l.length / 3)); });
+        // 2b) rác đầu địa chỉ (mảnh QR / cột trái đọc lẫn): "1, Tổ 3" -> "Tổ 3"; "Ý Tố 3" -> "Tổ 3"
+        {
+          const admHead = (t) => { const w = strip(t || "").replace(/[^a-z ]/g, " ").trim().split(/\s+/); return ADMIN.some(a => { const n = a.split(" ").length; return w.length > n - 1 && w.slice(0, n).join(" ") === strip(a); }); };
+          if (parts.length >= 3 && /^\d$/.test(parts[0]) && admHead(parts[1])) parts.shift();
+          if (parts.length) {
+            const w = parts[0].split(/\s+/);
+            if (w.length >= 3 && (/^\d$/.test(w[0]) || (!/\d/.test(w[0]) && (w[0].match(/\p{L}/gu) || []).length <= 1)) && admHead(w.slice(1).join(" "))) parts[0] = w.slice(1).join(" ");
+          }
+          // cụm đầu là chữ rác in hoa ngắn ("TPTEẼ") ngay trước cụm hành chính -> bỏ
+          if (parts.length >= 3 && !admHead(parts[0]) && admHead(parts[1]) && !/\d/.test(parts[0]) && !/\p{Ll}/u.test(parts[0]) && (parts[0].match(/\p{L}/gu) || []).length <= 6) parts.shift();
+        }
         // 3) gộp 2 cụm bị tách nhầm nếu ghép lại là một địa danh/tên đường ("Nguyên, Huế" -> "Nguyễn Huệ")
         for (let i = 0; i + 1 < parts.length; i++) {
           const m = parts[i].match(/^(.*?)(\S+)$/), n = parts[i + 1].match(/^(\S+)(.*)$/);
           if (!m || !n || !m[1].trim() && !/^\d/.test(parts[i])) continue;
           if (n[2].trim() && ADMIN.some(a => strip(n[1]).replace(/[^a-z]/g, "") === strip(a.split(" ")[0]))) continue;
+          // không gộp khi một trong hai cụm đã là địa danh đúng ("Thị xã Hoài Nhơn, Bình Định")
+          const multi = (t) => /\S\s+\S/.test((t || "").trim()) && isPlace(t);
+          if (multi(parts[i + 1]) || multi(placeBody(parts[i]))) continue;
           const pl = nearestPlace(m[2] + " " + n[1]);
           if (pl && pl.includes(" ") && !/^(thi|thanh|khu)$/.test(strip(m[2]))) { parts[i] = m[1] + pl + n[2]; parts.splice(i + 1, 1); i--; }
         }
@@ -4323,7 +4372,25 @@
       }
 
       // Nhị phân hóa cho chữ in: ngưỡng cục bộ VÀ phải tối hơn ngưỡng toàn cục (loại vệt hoa văn nền nhạt)
-      function binarizeText(g, w, h) {
+      // ngưỡng mực nới rộng: chữ nhỏ bị mờ (ngày cấp ở mặt sau) sáng hơn ngưỡng thường -> chỉ dùng để tìm lại ngày
+      // nhị phân theo tỉ lệ với độ sáng trung bình xung quanh (cửa sổ nhỏ): giữ được chữ nhỏ, mờ, nằm trong vùng loá
+      function binarizeLoose(g, w, h) {
+        const R = Math.max(6, Math.round(Math.min(w, h) / 90)), W1 = w + 1;
+        const I = new Float64Array(W1 * (h + 1));
+        for (let y = 0; y < h; y++) { let rs = 0; for (let x = 0; x < w; x++) { rs += g[y * w + x]; I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + rs; } }
+        const out = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) {
+          const y0 = Math.max(0, y - R), y1 = Math.min(h, y + R + 1);
+          for (let x = 0; x < w; x++) {
+            const x0 = Math.max(0, x - R), x1 = Math.min(w, x + R + 1);
+            const m = (I[y1 * W1 + x1] - I[y0 * W1 + x1] - I[y1 * W1 + x0] + I[y0 * W1 + x0]) / ((y1 - y0) * (x1 - x0));
+            out[y * w + x] = g[y * w + x] < m * 0.86 && g[y * w + x] < 200 ? 1 : 0;
+          }
+        }
+        return out;
+      }
+      function binarizeText(g, w, h, add, cap) {
+        add = add || 25; cap = cap || 175;
         const bin = QRDecoder.binarizeLocal(g, w, h);
         const hist = new Uint32Array(256);
         for (let i = 0; i < g.length; i++) hist[g[i]]++;
@@ -4331,7 +4398,7 @@
         let sB = 0, wB = 0, best = 0, thr = 128;
         for (let t = 0; t < 256; t++) { wB += hist[t]; if (!wB) continue; const wF = g.length - wB; if (!wF) break; sB += t * hist[t]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) * (mB - mF); if (v > best) { best = v; thr = t; } }
         // ngưỡng mực: giữa Otsu và mức giấy sáng; chặn trong [110, 175]
-        const T = Math.max(110, Math.min(175, thr + 25));
+        const T = Math.max(110, Math.min(cap, thr + add));
         for (let i = 0; i < bin.length; i++) if (bin[i] && g[i] > T) bin[i] = 0;
         return bin;
       }
@@ -4415,8 +4482,12 @@
 
       function parseDate(t) {
         if (!t) return "";
-        const s = String(t).replace(/[Oo]/g, "0").replace(/[lI|]/g, "1").replace(/\s+/g, "");
-        const m = s.match(/(\d{1,2})[\/\-.,](\d{1,2})[\/\-.,]((?:19|20|21)\d{2})/);
+        // dấu '/' bị đọc thành I, l, | hoặc 1 ("05I10/2024", "22I1211992")
+        let s = String(t).replace(/[Oo]/g, "0").replace(/\s+/g, "");
+        s = s.replace(/(\d{2})[lI|](\d{2})[\/lI|]((?:19|20|21)\d{2})/, "$1/$2/$3").replace(/(\d{2})[\/lI|](\d{2})[lI|]((?:19|20|21)\d{2})/, "$1/$2/$3").replace(/(\d{2})[lI|](\d{2})1((?:19|20)\d{2})(?!\d)/, "$1/$2/$3");
+        s = s.replace(/[lI|]/g, "1");
+        let m = s.match(/(\d{1,2})[\/\-.,](\d{1,2})[\/\-.,]((?:19|20|21)\d{2})/);
+        if (!m) { const m2 = s.match(/(?:^|\D)(\d{2})[\/\-.,](\d{2})1((?:19|20)\d{2})(?!\d)/) || s.match(/(?:^|\D)(\d{2})1(\d{2})[\/\-.,]((?:19|20)\d{2})(?!\d)/); if (m2) m = [m2[0], m2[1], m2[2], m2[3]]; }
         if (!m) return "";
         const v = `${m[3]}${m[2].padStart(2, "0")}${m[1].padStart(2, "0")}`;
         return isValidYMD(v) ? v : "";
@@ -4483,6 +4554,19 @@
         return ws.join(" ").replace(/^[\s,;.\-–—]+|[\s,;\-–—]+$/g, "").trim();
       }
 
+      // dòng có nằm cùng cột với dòng nhãn L không (thiếu toạ độ -> coi là cùng cột)
+      function inCol(L, row) {
+        if (!(L.x1 > L.x0) || !(row.x1 > row.x0)) return true;
+        const h = L.capH || 10;
+        return row.x1 > L.x0 - 2 * h && row.x0 < L.x0 + Math.max(L.x1 - L.x0, 8 * h);
+      }
+      // bỏ các mảnh chữ nằm hẳn bên trái cột của nhãn (rác từ QR / cột bên kia dính chung dòng)
+      function colRow(L, row) {
+        if (!(L.x1 > L.x0) || !row.parts || row.parts.length < 2) return row;
+        const h = L.capH || 10, ps = row.parts.filter(p => p.x1 > L.x0 - 2 * h);
+        if (!ps.length || ps.length === row.parts.length) return row;
+        return Object.assign({}, row, { text: ps.map(p => p.text).join(" "), x0: Math.min(...ps.map(p => p.x0)) });
+      }
       function parseFields(rows) {
         const f = {};
         const labelOf = rows.map(r => findLabel(r.text));
@@ -4494,7 +4578,19 @@
           else if (!f.title && /^CAN CUOC\b|IDENTITY CARD/.test(nr.trim())) f.title = "CĂN CƯỚC";
           if (/KHONG THOI HAN/.test(nr) || looksKTH(nr)) f.noExpiry = true;
           if (!lab) continue;
-          const next = (k) => (rows[i + k] && !labelOf[i + k] && rows[i + k].cy - rows[i + k - 1].cy < 3 * r.capH) ? rows[i + k] : null;
+          // dòng tiếp theo CÙNG CỘT với nhãn (bỏ qua cột bên kia, vd. "Có giá trị đến" bên trái mặt trước)
+          const next = (k) => {
+            let cnt = 0, prev = r;
+            for (let j = i + 1; j < rows.length; j++) {
+              const n = rows[j];
+              if (n.cy - prev.cy >= 3.3 * Math.max(r.capH, n.capH || 0)) return null;
+              if (!inCol(r, n)) continue;
+              if (labelOf[j]) return null;
+              prev = n;
+              if (++cnt === k) return colRow(r, n);
+            }
+            return null;
+          };
           let v = lab.value;
           switch (lab.key) {
             case "name": {
@@ -4516,13 +4612,14 @@
               if (up.split(" ").length >= 2) f.name = up;
               break;
             }
-            case "dob": { const d = parseDate(v) || parseDate(next(1) && next(1).text); if (d) f.dob = d; break; }
+            // ngày nằm cùng dòng nhãn nhưng thiếu dấu ':' (phần nhãn tiếng Anh đọc lỗi) -> tìm ngày trong cả dòng
+            case "dob": { const d = parseDate(v) || parseDate(r.text) || parseDate(next(1) && next(1).text); if (d) f.dob = d; break; }
             case "expiry": {
-              const d = parseDate(v) || parseDate(next(1) && next(1).text);
+              const d = parseDate(v) || parseDate(r.text) || parseDate(next(1) && next(1).text);
               if (d) f.expiry = d; else if (looksKTH(noAcc(v)) || looksKTH(noAcc(next(1) ? next(1).text : ""))) f.noExpiry = true;
               break;
             }
-            case "issue": { const d = parseDate(v) || parseDate(next(1) && next(1).text); if (d && !f.issue) f.issue = d; break; }
+            case "issue": { const d = parseDate(v) || parseDate(r.text) || parseDate(next(1) && next(1).text); if (d && !f.issue) f.issue = d; break; }
             case "sex": {
               const g = parseGender(v) || (!v.replace(/[^\p{L}]/gu, "") && next(1) ? parseGender(next(1).text) : "");
               if (g && !f.sex) f.sex = g;
@@ -4757,6 +4854,17 @@
               if (!best.mrz && best.numbers.length && best.dates.length) break outer;
             }
           }
+          // không thấy ngày nào (chữ ngày cấp nhỏ, mờ): đọc lại ảnh với ngưỡng mực nới rộng, chỉ lấy ngày
+          let looseLines = null;
+          // (mặt trước có >= 2 ngày; mặt sau thẻ chip chỉ có 1 ngày cấp nên thấy < 2 ngày thì đọc lại)
+          if (best.dates.length < 2 && best.gray) {
+            try {
+              const r2 = CardOCR.readGray(best.gray, best.W, best.H, binarizeLoose);
+              const seen = new Set(best.dates.map(d => d.ymd));
+              if (r2.dates.length) best.dates = best.dates.concat(r2.dates.filter(d => !seen.has(d.ymd)));
+              looseLines = r2.lines;
+            } catch (e) { }
+          }
           res.mrz = best.mrz; res.dates = best.dates; res.numbers = best.numbers;
           const mrzLines = best.mrz ? best.mrz.lines : [];
           let cands = best.lines.filter(l => !mrzLines.includes(l) && l.m.length >= 3 && (l.x1 - l.x0) > 2.5 * l.capH && l.capH >= 8);
@@ -4765,6 +4873,20 @@
             // (nhiều ký tự, chiều cao đều) thay vì 40 dòng trên cùng — tránh bỏ sót dòng "Ngày, tháng, năm" (ngày cấp)
             const textiness = (l) => { const hs = l.m.map(c => c.h).sort((x, y) => x - y), med = hs[hs.length >> 1] || 1; return l.m.length * l.m.filter(c => Math.abs(c.h - med) <= 0.35 * med).length / l.m.length; };
             cands = cands.map(l => [l, textiness(l)]).sort((x, y) => y[1] - x[1]).slice(0, 40).map(x => x[0]).sort((x, y) => x.cy - y.cy);
+          }
+          // dòng chữ nhỏ bị đứt đoạn (vd. "…year: 26/06/2022" mất nửa sau): lấy dòng dài hơn từ lần nhị phân nới rộng
+          if (looseLines) {
+            for (const L2 of looseLines) {
+              if (L2.m.length < 5 || L2.capH < 8 || L2.capH > 40 || (L2.x1 - L2.x0) < 8 * L2.capH) continue;
+              const ov = cands.filter(l => Math.abs(l.cy - L2.cy) < 0.8 * Math.max(l.capH, L2.capH) && l.x1 > L2.x0 && l.x0 < L2.x1 && l.capH < 2 * L2.capH);
+              if (!ov.length) continue;
+              // chỉ thay khi dòng mới bao trọn các khúc cũ (không cắt cụt dòng cũ dài hơn)
+              if (ov.some(l => l.x0 < L2.x0 - L2.capH || l.x1 > L2.x1 + L2.capH)) continue;
+              // phần chữ các dòng cũ thực sự phủ được (dòng đứt nhiều khúc thì phủ ít)
+              const covered = ov.reduce((a, l) => a + (Math.min(l.x1, L2.x1) - Math.max(l.x0, L2.x0)), 0);
+              if ((L2.x1 - L2.x0) < covered + 4 * L2.capH) continue;
+              cands = cands.filter(l => !ov.includes(l)).concat([L2]).sort((x, y) => x.cy - y.cy);
+            }
           }
           const segs = [];
           // đọc các dòng song song trên nhiều luồng CPU (nếu trình duyệt cho phép)
@@ -5085,7 +5207,7 @@
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "13/12/2026 (bản 7)";
+    const APP_VER = "14/12/2026 (bản 8)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
