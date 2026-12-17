@@ -1111,7 +1111,7 @@
             <label class="switch"><input type="checkbox" id="optA4Review" onchange="saveOptions()"><span></span></label>
           </div>
           <div class="switch-row">
-            <div class="lbl">Phiên bản app<small id="appVer">14/12/2026 (bản 8)</small></div>
+            <div class="lbl">Phiên bản app<small id="appVer">17/12/2026 (bản 9)</small></div>
           </div>
         <div class="opt-sec">Đọc bằng AI</div>
         <div class="ai-bar">
@@ -4764,8 +4764,9 @@
         let qr = null;
         if (opts && opts.qrText) qr = parseQR(opts.qrText);   // mã QR đã đọc được ngay từ camera
         const isBack = !!(opts && opts.side === "back");
+        const qrTried = !!(opts && opts.qrTried), quick = !!(opts && opts.quick);   // đã dò QR rồi -> không dò lại
         // CCCD gắn chip: QR ở mặt trước • Căn cước (mẫu 2024): QR ở mặt sau -> mặt nào cũng thử 1 lần nhanh
-        if (!qr) try {
+        if (!qr && !qrTried) try {
           let v = "";
           if (typeof qrDetector !== "undefined" && qrDetector) { try { const c = await qrDetector.detect(canvas); v = (c && c[0] && c[0].rawValue) || ""; } catch (e) {} }
           if (!v) v = qrRobust(canvas, canvas.width, canvas.height, 0);   // 1 lần thử nhanh; tìm kỹ hơn sau khi đã nắn thẻ
@@ -4783,10 +4784,10 @@
         if (!(opts && opts.noRectify) && typeof CardFind !== "undefined") {
           prog("Đang tìm và nắn thẳng thẻ…");
           await sleep(0);
-          rect = CardFind.rectify(canvas);
+          rect = (opts && opts.rect) || CardFind.rectify(canvas);
           if (rect) {
             canvas = rect.canvas;
-            if (!qr) try {   // thẻ đã nắn: đọc đúng vùng góc có mã QR, phóng to (mặt sau: thử cả 4 góc)
+            if (!qr && !qrTried) try {   // thẻ đã nắn: đọc đúng vùng góc có mã QR, phóng to (mặt sau: thử cả 4 góc)
               const v = qrCorner(canvas, isBack) || (isBack ? "" : qrRobust(canvas, canvas.width, canvas.height, 250));
               if (v) qr = parseQR(v);
             } catch (e) {}
@@ -4796,7 +4797,7 @@
             }
           }
         }
-        if (!rect && !qr) try {   // không nắn được thẻ -> tìm mã QR kỹ trên ảnh gốc
+        if (!rect && !qr && !qrTried) try {   // không nắn được thẻ -> tìm mã QR kỹ trên ảnh gốc
           const v = qrRobust(canvas, canvas.width, canvas.height, isBack ? 300 : 600); if (v) qr = parseQR(v);
           if (qr && !(opts && opts.fullOcr)) return { qr, mrz: null, dates: [], numbers: [], rows: [], fields: {}, kind: "normal", fast: true };
         } catch (e) {}
@@ -4805,7 +4806,7 @@
         const presets = FORCED_ENH !== undefined ? [FORCED_ENH] : ENH_PRESETS[kind];
         const label = { normal: "", copy: "bản phô tô • ", dark: "ảnh thiếu sáng • " }[kind];
         let res = null, done = false;
-        for (let p = 0; p < presets.length; p++) {
+        for (let p = 0; p < (quick ? 1 : presets.length); p++) {   // có AI đọc song song: 1 lượt là đủ để đối chiếu
           const r = await readOnce(canvas, presets[p], (t) => prog(label + (p ? "đọc lại lần 2 • " : "") + t));
           if (!res) res = r; else res.alt = (res.alt || []).concat([r]);
           if (qr || isComplete(r)) { done = true; break; }
@@ -4827,7 +4828,7 @@
           }
         }
         // ảnh đã nắn mà vẫn chưa đủ -> đọc thêm ảnh gốc (phòng khi tìm nhầm khung thẻ)
-        if (!done && rect) {
+        if (!done && rect && !quick) {
           const r = await readOnce(orig, presets[0], (t) => prog(label + "đọc ảnh gốc • " + t));
           res.alt = (res.alt || []).concat([r]);
         }
@@ -5207,7 +5208,7 @@
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "14/12/2026 (bản 8)";
+    const APP_VER = "17/12/2026 (bản 9)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
@@ -7348,16 +7349,21 @@
     const scoreRead = (r) => scoreMRZ(r) * 2 + (r.numbers.length ? 1 + r.numbers[0].score / 10 : 0) + Math.min(3, r.dates.length) * 0.1;
 
     // Dò mã QR trên ảnh 1 mặt thẻ: cả ảnh -> nắn thẳng thẻ rồi đọc đúng góc có mã (mặt sau Căn cước: thử cả 4 góc)
-    function findQRInSide(canvas, side) {
+    // dò mã QR trên ảnh chụp 1 mặt thẻ. Nhanh trước: góc QR của thẻ đã nắn + 1 lần đọc cả ảnh;
+    // chỉ dò kỹ (tốn ~1 giây) khi không tìm thấy khung thẻ.
+    function findQRInSide(canvas, side, keep) {
       const ok = (v) => v && parseQRToRecord(v) ? v : "";
       try {
-        let v = ok(qrRobust(canvas, canvas.width, canvas.height, side === "back" ? 300 : 600, true));
+        let v = ok(qrRobust(canvas, canvas.width, canvas.height, 0, true));   // 1 lần nhanh trên cả ảnh
         if (v) return v;
         const rect = typeof CardFind !== "undefined" ? CardFind.rectify(canvas) : null;
+        if (keep) keep.rect = rect;   // giữ khung thẻ đã nắn để bộ đọc chữ dùng lại (khỏi tìm lần 2)
         if (rect && rect.canvas) {
-          v = ok(qrCorner(rect.canvas, side === "back")) || ok(qrRobust(rect.canvas, rect.canvas.width, rect.canvas.height, 600));
+          v = ok(qrCorner(rect.canvas, side === "back")) || ok(qrRobust(rect.canvas, rect.canvas.width, rect.canvas.height, 250, true));
           if (v) return v;
         }
+        // không thấy khung thẻ hoặc vẫn chưa đọc được: dò kỹ trên ảnh gốc
+        if (!rect) { v = ok(qrRobust(canvas, canvas.width, canvas.height, side === "back" ? 300 : 600)); if (v) return v; }
       } catch (e) {}
       return "";
     }
@@ -7367,19 +7373,21 @@
       let useAI = aiActive();
       // ƯU TIÊN MÃ QR: có AI thì dò mã QR trên ảnh trước; đọc được QR (ở mặt này hoặc mặt kia) thì dùng QR, KHÔNG gửi AI.
       // Không đọc được QR mới chuyển sang đọc bằng AI.
+      const other = sides[side === "front" ? "back" : "front"], otherQR = !!(other && (other.qr || other.qrText));
+      const keep = {}; let qrTried = false;
       if (useAI) {
-        const other = sides[side === "front" ? "back" : "front"];
-        if (!s.qrText) {
+        // mặt kia đã có mã QR -> mặt này không cần dò QR nữa (đỡ ~1–1,5 giây)
+        if (!s.qrText && !otherQR) {
           setStatus(`${side === "front" ? "Mặt trước" : "Mặt sau"}: đang dò mã QR…`, "info");
           await sleep(0);
-          const v = findQRInSide(s.canvas, side);
-          if (v) s.qrText = v;
+          const v = findQRInSide(s.canvas, side, keep);
+          if (v) s.qrText = v; else qrTried = true;
         }
-        if (s.qrText || (other && (other.qr || other.qrText))) useAI = false;
+        if (s.qrText || otherQR) useAI = false;
       }
       // không có QR: AI đọc song song với bộ đọc offline
       const aiP = useAI ? startAIForSide(side) : null;
-      s.res = await CardReader.analyze(s.canvas, (msg) => setStatus(`${useAI ? "AI + offline • " : ""}${side === "front" ? "Mặt trước" : "Mặt sau"}: ${msg}`, "info"), s.qrText ? { qrText: s.qrText, side } : { side });
+      s.res = await CardReader.analyze(s.canvas, (msg) => setStatus(`${useAI ? "AI + offline • " : ""}${side === "front" ? "Mặt trước" : "Mặt sau"}: ${msg}`, "info"), s.qrText ? { qrText: s.qrText, side } : { side, qrTried: qrTried || otherQR, rect: keep.rect || undefined, quick: useAI });
       s.qr = s.res && s.res.qr ? "qr" : "";
       if (aiP) {
         // bộ đọc offline đã đủ dữ liệu (có QR, hoặc đủ số/ngày/họ tên) -> hiện kết quả ngay, AI về sau sẽ tự bổ sung/đối chiếu
