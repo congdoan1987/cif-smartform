@@ -131,5 +131,13 @@
       bgVisible: ok.filter(r => Math.max(...r.err) > 0.3).length, edgeCut: ok.filter(r => Math.min(...r.err) < -0.8).length,
       medianWorst: w[w.length >> 1], p90Worst: w[Math.floor(w.length * 0.9)], rows };
   };
+  // ảnh chụp mặt trước có mã QR thật ở góc trên-phải (như CCCD gắn chip) — để đo tốc độ / độ nhạy dò QR khi chụp thẻ
+  window.a4BenchQRPhoto = (i, text) => {
+    const all = scenarios(60).concat(scenariosRot(30)), sc = Object.assign({}, all[i % all.length], { back: false });
+    const face = cardFace(rng(sc.seed), false), x = face.getContext("2d"), q = Math.round(CH * 0.30);
+    x.fillStyle = "#fff"; x.fillRect(CW - q - 34, 22, q + 12, q + 12);
+    QREnc.draw(x, text, CW - q - 28, 28, q);
+    return photo(sc, face).img;
+  };
   window.a4BenchPhoto = (i) => { const sc = scenarios(i + 1)[i]; return photo(sc, cardFace(rng(sc.seed), sc.back)).img; };
 })();
