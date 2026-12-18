@@ -139,5 +139,6 @@
     QREnc.draw(x, text, CW - q - 28, 28, q);
     return photo(sc, face).img;
   };
+  window.__a4b = { photo, rng, BGS, CW, CH };   // dùng lại cho bộ đo độ chính xác
   window.a4BenchPhoto = (i) => { const sc = scenarios(i + 1)[i]; return photo(sc, cardFace(rng(sc.seed), sc.back)).img; };
 })();
