@@ -686,6 +686,10 @@
     }
 
     /* ---- cân chỉnh bố cục cho hài hoà ---- */
+    .undo-bar { position: fixed; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 10002; display: none; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: 14px; background: #2a1f22; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 15px; max-width: 560px; margin: 0 auto; }
+    .undo-bar.show { display: flex; }
+    .undo-bar .u-msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .undo-bar .u-btn { min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #f6d9de; color: #7A1124; font-weight: 700; font-size: 15px; }
     .lib-btn { min-height: 44px; }
     .nav-badge { font-size: 12px !important; }
     .topbar p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1113,7 +1117,7 @@
             <label class="switch"><input type="checkbox" id="optA4Review" onchange="saveOptions()"><span></span></label>
           </div>
           <div class="switch-row">
-            <div class="lbl">Phiên bản app<small id="appVer">18/12/2026 (bản 10)</small></div>
+            <div class="lbl">Phiên bản app<small id="appVer">18/12/2026 (bản 11)</small></div>
           </div>
         <div class="opt-sec">Đọc bằng AI</div>
         <div class="ai-bar">
@@ -3435,7 +3439,7 @@
 
       const MINORITY = /[\u0306\u030C]/; // dấu kiểu Ba Na, Gia Rai (ĕ ŏ ŭ ě...) — giữ nguyên
       let DICT = null, DICTBASE = null, NAMEPREF = null, DICTCANON = null;
-      const NAME_SYL = ("Nguyễn Trần Lê Phạm Hoàng Huỳnh Phan Vũ Võ Đặng Bùi Đỗ Hồ Ngô Dương Lý Đinh Đoàn Trịnh Lâm Mai Cao Lương Trương Hà Tạ Lưu Kiều Văn Thị Đức Minh Ngọc Thanh Thành Hữu Kim Anh Hồng Thu Thủy Thùy Hoa Hòa Hương Lan Linh Nga Nhung Phương Quỳnh Trang Yến An Bình Cường Dũng Đạt Duy Giang Hải Hậu Hiếu Hùng Huy Khánh Khoa Long Luân Nam Nghĩa Phong Phúc Quang Quân Sơn Tài Tâm Thắng Thảo Thịnh Tiến Toàn Trung Tuấn Tùng Việt Vinh Xuân Bảo Châu Chi Diệp Diệu Duyên Hân Hằng Hạnh Hảo Hiền Hiệp Hoài Huệ Khang Khôi Kiên Liên Loan Lộc Lợi My Ngân Nhân Nhật Nhi Như Oanh Phát Phú Quốc Quý Sang Tân Thắm Thiện Thơ Thông Thuận Thức Thương Tín Tình Trâm Trí Trọng Trúc Tuyết Uyên Vy Lực Mạnh Thái Tú Đăng Đông Đào Điệp Đạo Định Đoàn Ánh Ân Ấn Ý Ơn Ưng").split(" ");
+      const NAME_SYL = ("Nguyễn Trần Lê Phạm Hoàng Huỳnh Phan Vũ Võ Đặng Bùi Đỗ Hồ Ngô Dương Lý Đinh Đoàn Trịnh Lâm Mai Cao Lương Trương Hà Tạ Lưu Kiều Văn Thị Đức Minh Ngọc Thanh Thành Hữu Kim Anh Hồng Thu Thủy Thùy Hoa Hòa Hương Lan Linh Nga Nhung Phương Quỳnh Trang Yến An Bình Cường Dũng Đạt Duy Giang Hải Hậu Hiếu Hùng Huy Khánh Khoa Long Luân Nam Nghĩa Phong Phúc Quang Quân Sơn Tài Tâm Thắng Thảo Thịnh Tiến Toàn Trung Tuấn Tùng Việt Vinh Xuân Bảo Châu Chi Diệp Diệu Duyên Hân Hằng Hạnh Hảo Hiền Hiệp Hoài Huệ Khang Khôi Kiên Liên Loan Lộc Lợi My Ngân Nhân Nhật Nhi Như Oanh Phát Phú Quốc Quý Sang Tân Thắm Thiện Thơ Thông Thuận Thức Thương Tín Tình Trâm Trí Trọng Trúc Tuyết Uyên Vy Lực Mạnh Thái Tú Đăng Đông Đào Điệp Đạo Định Đoàn Ánh Ân Ấn Ý Ơn Ưng" + " Mỹ Thúy Huyền Phượng Quế Quyên Thư Trinh Trường Vân Vĩnh Bích Lệ Liễu Lụa Mận Nguyệt Nhàn Nhạn Phấn Sương Thoa Thơm Tố Trà").split(" ");
       function buildDict() {
         if (DICT) return;
         DICT = new Set(); DICTBASE = new Map(); NAMEPREF = new Map(); DICTCANON = new Set();
@@ -3583,10 +3587,20 @@
         if (A.length === B.length) {
           buildDict();
           for (let k = 0; k < A.length; k++) if (lev(A[k], B[k]) >= 2 && A[k].length >= 2 && DICTBASE.has(A[k])) return null;
-        }
+          // CHỈ SỬA KHI CÓ CĂN CỨ: âm tiết đọc được đã là chữ Việt đúng chính tả (có dấu) mà khác địa danh
+          // -> giữ nguyên ("Hợp Thành" không thành "Hợp Thịnh", "Tuy An" không thành "Tú An");
+          // âm tiết lạ (chữ dân tộc "Hring", chữ đọc lỗi) chỉ sửa khi lệch đúng 1 ký tự ("Đăk Hring" không thành "Đăk Rong")
+          build();
+          const orig = String(text).normalize("NFC").trim().split(/\s+/).map(w => w.toLowerCase().replace(/[^\p{L}]/gu, ""));
+          for (let k = 0; k < A.length; k++) {
+            if (A[k] === B[k]) continue;
+            if (orig.length === A.length && orig[k] && VALID.has(orig[k])) return null;
+            if (lev(A[k], B[k]) > 1) return null;
+          }
+        } else if (bd > 1) return null;
         return best;
       }
-      const SPLIT_BEFORE = ["thi xa", "thanh pho", "thi tran", "khu pho", "phuong", "huyen", "tinh", "quan", "xa", "thon"];
+      const SPLIT_BEFORE = ["thi xa", "thanh pho", "thi tran", "khu pho", "phuong", "huyen", "tinh", "quan", "xa", "thon", "tp", "tx"];
       function fixAddress(t) {
         // 1) chèn dấu phẩy trước đơn vị hành chính bị mất phẩy ("... Huế Phương Tây Sơn" -> "... Huế, Phường Tây Sơn")
         const toks = fixText(t, true).replace(/\.\s+(?=[\p{Lu}\d])/gu, ", ").replace(/\s+/g, " ").trim().split(" ");
@@ -3601,7 +3615,7 @@
             const prev = strip(out[out.length - 1]).replace(/[^a-z]/g, "");
             // "Lang" trong "Sơn Lang" là tên, chỉ "Làng" mới là từ hành chính
             const isLang = prev === "lang" && out[out.length - 1].toLowerCase().normalize("NFC").replace(/[^\p{L}]/gu, "") === "làng";
-            if (!["thi", "thanh", "khu", "tieu", "xa", "pho", "tran", "huyen", "phuong", "tinh", "quan", "thon", "so", "to"].includes(prev) && (prev !== "lang" || !isLang)) out[out.length - 1] += ",";
+            if (!["thi", "thanh", "khu", "tieu", "xa", "pho", "tran", "huyen", "phuong", "tinh", "quan", "thon", "so", "to", "tp", "tx", "tt"].includes(prev) && (prev !== "lang" || !isLang)) out[out.length - 1] += ",";
           }
           out.push(toks[i]);
         }
@@ -5081,8 +5095,11 @@
         else if (tIss && tIss !== out.dob && tIss !== out.expiryDate) set("issueDate", tIss, allDates.includes(tIss) ? "chữ in (2 lần đọc khớp)" : "chữ in", allDates.includes(tIss));
         else {
           const today = (() => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; })();
-          const c = allDates.filter(d => isValidYMD(d) && d !== out.dob && d !== out.expiryDate && d <= today && d >= "20120101" && (!out.dob || d > out.dob)).sort();
-          if (c.length) set("issueDate", c[0], "chữ in mặt sau", false);
+          // dự phòng: nhãn "Ngày, tháng, năm" đọc méo nhưng con số ngày vẫn đọc được trong dòng chữ -> lấy, báo VÀNG để xác nhận
+          const rowDates = [].concat(...results.map(r => (r.rows || []).map(x => parseDate(typeof x === "string" ? x : x && x.text)).filter(Boolean)));
+          const c = [...new Set(allDates.concat(rowDates))].filter(d => isValidYMD(d) && d !== out.dob && d !== out.expiryDate && d <= today && d >= "20120101" && (!out.dob || d > out.dob)).sort();
+          if (c.length === 1) set("issueDate", c[0], "chữ in mặt sau — kiểm tra lại", false);
+          else if (c.length > 1) set("issueDate", c[0], `chữ in mặt sau (có ${c.length} ngày khác nhau) — kiểm tra lại`, false);
         }
 
         // Ngày hết hạn theo luật (mốc 14 - 25 - 40 - 60 tuổi): điền khi không đọc được, đối chiếu khi đọc được
@@ -5207,7 +5224,7 @@
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "18/12/2026 (bản 10)";
+    const APP_VER = "18/12/2026 (bản 11)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
@@ -6276,7 +6293,17 @@
       const _del = deleteRecordFromDB;
       deleteRecordFromDB = async function (id) { await _del(id); await A4Store.del(id); await A4Src.del(id); a4Keys.delete(String(id)); };
       const _clr = clearAllRecords;
-      clearAllRecords = async function () { const n = recordsList.length; await _clr(); if (n && !recordsList.length) { await A4Store.clear(); await A4Src.clear(); a4Keys.clear(); } };
+      clearAllRecords = async function () {
+        const n = recordsList.length; await _clr();
+        if (n && !recordsList.length) {
+          await A4Store.clear(); await A4Src.clear(); a4Keys.clear();
+          // xoá luôn dữ liệu phiên làm việc: bản nháp đang nhập, ảnh thẻ đang chờ đọc, kết quả đọc thẻ
+          try { localStorage.removeItem(DRAFT_KEY); localStorage.removeItem("sidePending_front"); localStorage.removeItem("sidePending_back"); } catch (e) {}
+          try { if (typeof sidePending !== "undefined") { sidePending.clear("front"); sidePending.clear("back"); } } catch (e) {}
+          try { if (typeof resetSides === "function") resetSides(); clearForm(true); } catch (e) {}
+          if (typeof renderA4Tab === "function") renderA4Tab();
+        }
+      };
       renderList();
     }
 
@@ -6354,7 +6381,7 @@
         });
       } catch (err) {
         liveStream = null;
-        setStatus("Không mở được camera trực tiếp ở đây (" + (err && err.name ? err.name : err) + "). Hãy dùng nút \"Chụp ảnh thẻ\": mở camera của máy, chụp xong tự đọc QR.", "warn");
+        setStatus((err && err.name === "NotAllowedError" ? "Camera chưa được cho phép trên trang này" : (err && err.name ? camErrVN(err.name).split(" — ")[0] : "Không mở được camera trực tiếp ở đây")) + ". Hãy dùng nút \"Chụp ảnh thẻ\": mở camera của máy, chụp xong tự đọc QR.", "warn");
         toast("Dùng nút Chụp ảnh thẻ", "warn");
         return;
       }
@@ -7030,10 +7057,33 @@
     async function removeRecord(id) {
       const r = recordsList.find(x => x.id === id);
       if (r && !(await askConfirm(`Xóa hồ sơ ${r.nameVN} (${r.cccd})?`, "Xóa"))) return;
+      // giữ bản sao (hồ sơ + bản A4) để hoàn tác trong vài giây
+      let snap = null;
+      if (r) { try { snap = { rec: JSON.parse(JSON.stringify(r)), idx: recordsList.indexOf(r), a4: await A4Store.get(id), src: await A4Src.get(id) }; } catch (e) { snap = { rec: JSON.parse(JSON.stringify(r)), idx: recordsList.indexOf(r) }; } }
       await deleteRecordFromDB(id);
       if (editingId === id) setEditingState(null);
       renderList();
-      toast("Đã xóa");
+      if (snap) showUndo(`Đã xóa ${snap.rec.nameVN || "hồ sơ"}`, async () => {
+        if (recordsList.some(x => x.id === snap.rec.id)) return;
+        await putRecordToDB(snap.rec);
+        const i = recordsList.findIndex(x => x.id === snap.rec.id);
+        if (i >= 0 && snap.idx >= 0 && snap.idx < recordsList.length) { const [x] = recordsList.splice(i, 1); recordsList.splice(snap.idx, 0, x); }
+        if (snap.a4) { await A4Store.put(snap.rec.id, snap.a4); a4Keys.add(String(snap.rec.id)); }
+        if (snap.src) await A4Src.put(snap.rec.id, snap.src);
+        renderList(); if (typeof renderA4Tab === "function") renderA4Tab();
+        toast(`Đã khôi phục ${snap.rec.nameVN || "hồ sơ"}`, "ok");
+      });
+      else toast("Đã xóa");
+    }
+    // thanh "Hoàn tác" (8 giây) sau thao tác xoá
+    let undoTimer = null;
+    function showUndo(msg, fn) {
+      let bar = document.getElementById("undoBar");
+      if (!bar) { bar = document.createElement("div"); bar.id = "undoBar"; bar.className = "undo-bar"; bar.setAttribute("role", "status"); bar.innerHTML = '<span class="u-msg"></span><button type="button" class="u-btn">Hoàn tác</button>'; document.body.appendChild(bar); }
+      bar.querySelector(".u-msg").textContent = msg;
+      const btn = bar.querySelector(".u-btn"), hide = () => { bar.classList.remove("show"); clearTimeout(undoTimer); };
+      btn.onclick = async () => { hide(); btn.disabled = true; try { await fn(); } catch (e) { toast("Không hoàn tác được: " + (e && e.message || e), "warn"); } btn.disabled = false; };
+      bar.classList.add("show"); clearTimeout(undoTimer); undoTimer = setTimeout(hide, 8000);
     }
 
     async function clearAllRecords() {
