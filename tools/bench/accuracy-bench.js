@@ -129,5 +129,6 @@
     const byCond = {}; for (const r of rows) { const b = byCond[r.cond] = byCond[r.cond] || { n: 0, perfect: 0, silent: 0 }; b.n++; if (ks.every(k => r.f[k] === undefined || r.f[k] === "dung")) b.perfect++; if (ks.some(k => r.f[k] === "SAI_XANH")) b.silent++; }
     return { n: tot, qr: withQR, perfect, silentWrongRecords: silent, needManual: manual, avgMs: Math.round(ts.reduce((a, b) => a + b, 0) / tot), p95Ms: Math.round(ts[Math.floor(tot * 0.95) - 1] || ts[tot - 1]), byField: stat, byCond, rows };
   };
+  window.__accb = { person, front, back, shoot, mrz, same, FIELDS, CONDS };
   window.accuracyBenchSample = (seed, cond, side) => { const p = person(seed); return { p, img: shoot(side === "back" ? back(p) : front(p, false), seed + (side === "back" ? 500 : 0), cond || "tot"), face: side === "back" ? back(p) : front(p, false) }; };
 })();

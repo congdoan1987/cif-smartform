@@ -410,14 +410,16 @@ async def r03(t):
 async def r04(t):
     pg = await t.page(init="localStorage.setItem('cccdAiOn','1');localStorage.setItem('cccdAiConsent','1');sessionStorage.setItem('cccdAiKeyS','sk-test')")
     await pg.add_script_tag(content=open(os.path.join(ROOT, "tools/bench/a4-bench.js"), encoding="utf-8").read())
-    await pg.evaluate("() => { AIReader.read = async () => { await new Promise(r=>setTimeout(r,300)); throw new TypeError('Failed to fetch'); } }")
+    await pg.evaluate("() => { window.__aiCalls = 0; AIReader.read = async () => { window.__aiCalls++; await new Promise(r=>setTimeout(r,300)); throw new TypeError('Failed to fetch'); } }")
     t0 = time.time(); await pg.evaluate("ingestSideCanvas('front', a4BenchPhoto(0), 'f.jpg')")
     for _ in range(60):
-        if not await pg.evaluate("!!(sides.front && sides.front.reading) || !!(typeof sideAIBusy!=='undefined' && sideAIBusy.front)"): break
+        if not await pg.evaluate("!!(sides.front && sides.front.reading) || !!(typeof sideAIBusy!=='undefined' && sideAIBusy.front) || (typeof readingNow==='function' && readingNow()>0)"): break
         await asyncio.sleep(0.25)
     dt = time.time() - t0; st = await pg.evaluate("document.getElementById('statusText').textContent")
     busy = await pg.evaluate("!!(sides.front && sides.front.reading)")
-    return ok(not busy and dt < 20 and "AI" in st and not [e for e in t.errs if "PAGEERR" in e], f"{dt:.1f}s status={st[:140]!r}")
+    calls = await pg.evaluate("window.__aiCalls")
+    # AI chỉ được gọi khi máy còn thiếu ô; đã gọi mà lỗi mạng thì phải báo rõ "AI"
+    return ok(not busy and dt < 20 and (calls == 0 or "AI" in st) and not [e for e in t.errs if "PAGEERR" in e], f"{dt:.1f}s gọi AI {calls} lần, status={st[:140]!r}")
 
 # ---- Hiệu năng / dữ liệu lớn
 @case("P01", "Performance", "1000 hồ sơ: hiển thị danh sách, tìm kiếm, sao lưu, khôi phục trong thời gian chấp nhận được")
