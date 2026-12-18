@@ -686,6 +686,8 @@
     }
 
     /* ---- cân chỉnh bố cục cho hài hoà ---- */
+    .lib-btn { min-height: 44px; }
+    .nav-badge { font-size: 12px !important; }
     .topbar p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .photo-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .photo-tools { width: 100%; margin-left: 0; margin-right: 0; justify-content: stretch; }
@@ -916,8 +918,8 @@
             <div class="field">
               <label class="field-label"><span>Giới tính &amp; Mã CCCD</span></label>
               <div class="field-row">
-                <select id="inpGender"><option value="Nam">Nam</option><option value="Nữ">Nữ</option></select>
-                <input type="text" id="inpMaCCCD" class="mono" value="318" readonly style="max-width:80px; text-align:center;" />
+                <select id="inpGender" aria-label="Giới tính"><option value="Nam">Nam</option><option value="Nữ">Nữ</option></select>
+                <input type="text" id="inpMaCCCD" class="mono" value="318" readonly aria-label="Mã loại giấy tờ" style="max-width:80px; text-align:center;" />
               </div>
             </div>
 
@@ -1111,7 +1113,7 @@
             <label class="switch"><input type="checkbox" id="optA4Review" onchange="saveOptions()"><span></span></label>
           </div>
           <div class="switch-row">
-            <div class="lbl">Phiên bản app<small id="appVer">17/12/2026 (bản 9)</small></div>
+            <div class="lbl">Phiên bản app<small id="appVer">18/12/2026 (bản 10)</small></div>
           </div>
         <div class="opt-sec">Đọc bằng AI</div>
         <div class="ai-bar">
@@ -1670,9 +1672,10 @@
     // cảnh báo ngay trong biểu mẫu khi số CCCD / họ tên + ngày sinh trùng hồ sơ đã lưu
     document.addEventListener("input", (e) => { if (e.target && ["inpNameVN", "inpDOB", "inpOldID"].includes(e.target.id)) setTimeout(updateDupBanner, 0); }, true);
     document.addEventListener("change", (e) => { if (e.target && ["inpNameVN", "inpDOB", "inpOldID"].includes(e.target.id)) setTimeout(updateDupBanner, 0); }, true);
+    document.addEventListener("focusout", (e) => { if (e.target && ["inpNameVN", "inpDOB", "inpOldID", "inpCCCD"].includes(e.target.id)) setTimeout(updateDupBanner, 0); }, true);
     function updateDupBanner() {
       const el = document.getElementById("dupBanner"); if (!el) return;
-      const d = findDup({ cccd: getVal("inpCCCD"), oldID: getVal("inpOldID"), nameVN: getVal("inpNameVN"), dob: getVal("inpDOB") }, editingId);
+      const d = findDup({ cccd: getVal("inpCCCD"), oldID: getVal("inpOldID"), nameVN: getVal("inpNameVN"), dob: normalizeToYYYYMMDD(getVal("inpDOB")) }, editingId);
       if (!d) { el.hidden = true; return; }
       el.hidden = false; el.className = "dup-banner " + (d.kind === "cccd" ? "hard" : "soft");
       el.textContent = `⚠ ${d.kind === "cccd" ? "TRÙNG KHÁCH HÀNG" : "Có thể trùng"}: ${d.rec.nameVN} • ${d.rec.cccd} (${dupWhy[d.kind]}, dòng ${recordsList.indexOf(d.rec) + 1}, lưu lúc ${d.rec.scannedAt || "?"}). Bấm để xem.`;
@@ -1683,10 +1686,6 @@
       const data = readForm();
       if (!data.nameVN && !data.nameNoAccent) { toast("Vui lòng nhập Họ và tên", "warn"); return; }
       if (!/^\d{12}$/.test(data.cccd)) { toast("Số CCCD phải đủ 12 chữ số", "warn"); return; }
-      const bad = [];
-      if (data.dob && !isValidYMD(data.dob)) bad.push("Ngày sinh");
-      if (data.issueDate && !isValidYMD(data.issueDate)) bad.push("Ngày cấp");
-      if (data.expiryDate && !isKTH(data.expiryDate) && !isValidYMD(data.expiryDate)) bad.push("Ngày hết hạn");
       if (!(await confirmCheckBeforeSave())) return;
 
       let old = editingId !== null ? recordsList.find(r => r.id === editingId) : null;
@@ -5208,7 +5207,7 @@
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "17/12/2026 (bản 9)";
+    const APP_VER = "18/12/2026 (bản 10)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
@@ -6320,6 +6319,12 @@
       return "filled";
     }
 
+    // lỗi camera -> câu tiếng Việt dễ hiểu (thay mã lỗi kỹ thuật)
+    function camErrVN(n) {
+      const m = { NotFoundError: "Không tìm thấy camera trên máy này", NotReadableError: "Camera đang bị ứng dụng khác dùng — đóng ứng dụng đó rồi thử lại",
+        OverconstrainedError: "Camera không hỗ trợ chế độ này — thử lại", SecurityError: "Trình duyệt chặn camera trên trang này", AbortError: "Camera bị ngắt — thử lại" };
+      return (m[n] || "Không mở được camera") + " — có thể dùng mục 2 (chụp 2 mặt thẻ) hoặc chọn ảnh từ thư viện.";
+    }
     /* =========================================================================
        6. CAMERA TRỰC TIẾP — QUÉT LIÊN TỤC
        ========================================================================= */
@@ -6470,10 +6475,10 @@
             stream = null; ui();
             const n = (e2 && e2.name) || "";
 #@claude
-            status(n === "NotAllowedError" ? "Camera bị chặn — dùng CHỤP ẢNH MÃ QR" : "Không mở được camera (" + n + ")", "warn");
+            status(n === "NotAllowedError" ? "Camera bị chặn — dùng CHỤP ẢNH MÃ QR" : camErrVN(n), "warn");
 #@end
 #@web
-            status(n === "NotAllowedError" ? "Camera bị chặn — xem hướng dẫn phía dưới" : "Không mở được camera (" + n + ")", "warn");
+            status(n === "NotAllowedError" ? "Camera bị chặn — xem hướng dẫn phía dưới" : camErrVN(n), "warn");
 #@end
             if (n === "NotAllowedError" || n === "SecurityError") { blocked(true); try { localStorage.setItem("qcBlocked", "1"); } catch (e3) {} }
             return;
@@ -7311,8 +7316,10 @@
     function exportCSV() {
       const LOTRECS = lotScope();
       if (!LOTRECS.length) { toast("Danh sách trống", "warn"); return; }
-      const q = (v) => `"${String(v === null || v === undefined ? "" : v).replace(/"/g, '""')}"`;
-      const asText = (v) => '"=""' + String(v || "").replace(/"/g, "") + '"""';
+      // chống chèn công thức (CSV injection): ô chữ mở đầu bằng = + - @ tab… thêm dấu ' để Excel coi là chữ
+      const safe = (v) => { const t = String(v === null || v === undefined ? "" : v); return /^[=+\-@\t\r]/.test(t) ? "'" + t : t; };
+      const q = (v) => `"${safe(v).replace(/"/g, '""')}"`;
+      const asText = (v) => '"=""' + String(v || "").replace(/\D/g, "") + '"""';   // chỉ giữ chữ số trong ô số
       const lines = [XlsxTemplate.HEAD.map(q).join(",")];
       LOTRECS.forEach((r, i) => {
         const g = /^\d{4}/.test(r.cccd || "") ? (parseInt(r.cccd[3], 10) % 2 ? "Nữ" : "Nam") : "";
@@ -7509,7 +7516,7 @@
       renderSideBox(side);
       setStatus(`Đang đọc chữ trên ${what || (side === "front" ? "mặt trước" : "mặt sau")}…`, "info");
       await sleep(40);
-      const t0 = performance.now();
+      const t0 = performance.now(); aiLastErr = "";
       try { await readSide(side); } catch (e) { sides[side].error = String(e && e.message || e); }
       sides[side].reading = false;
       renderSideBox(side);
@@ -7521,7 +7528,7 @@
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
       if (ocrMerged && ocrMerged.cccd) {
         feedback();
-        setStatus(`Đã đọc xong (${secs} giây). Kiểm tra kết quả bên dưới.`, "ok");
+        setStatus(`Đã đọc xong (${secs} giây)${aiLastErr ? " bằng bộ đọc offline — " + aiLastErr : ""}. Kiểm tra kết quả bên dưới.`, aiLastErr ? "warn" : "ok");
       } else {
         setStatus(`Chưa đọc được dữ liệu từ ảnh (${secs} giây). Hãy chụp lại gần hơn, thẳng, đủ sáng.`, "warn");
       }
@@ -8018,11 +8025,12 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
       try { if (c.height > c.width * 1.15) return a4Upright(c, side); } catch (e) {}
       return c;
     }
+    let aiLastErr = "";   // lỗi AI gần nhất (để báo kèm khi đọc xong, không bị dòng trạng thái khác che mất)
     async function aiReadCanvas(canvasOrList, side) {
       if (!aiActive()) return null;
       const list = (Array.isArray(canvasOrList) ? canvasOrList : [canvasOrList]).map(c => aiCardCrop(c, side));
       try { return AIReader.normalize(await AIReader.read(list)); }
-      catch (e) { setStatus("AI: " + AIReader.errText(e) + " — dùng kết quả đọc offline.", "warn"); return null; }
+      catch (e) { aiLastErr = "AI: " + AIReader.errText(e); setStatus(aiLastErr + " — dùng kết quả đọc offline.", "warn"); return null; }
     }
 
     function mergeSessionResults(list) {
@@ -9307,7 +9315,8 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
     async function restoreRecordsFromFile(file) {
       let d;
       try { d = JSON.parse(await file.text()); } catch (e) { const m = "Tệp không đúng định dạng sao lưu (.json)."; if (typeof toast === "function") toast(m, "warn"); else setStatus(m, "warn"); return; }
-      const recs = Array.isArray(d) ? d : (d && d.records) || [];
+      const recs = Array.isArray(d) ? d : (d && Array.isArray(d.records) ? d.records : []);
+      if (!recs.length) { const m = "Tệp sao lưu không có hồ sơ nào hợp lệ."; if (typeof toast === "function") toast(m, "warn"); else setStatus(m, "warn"); return; }
       let add = 0, skip = 0;
       for (const r of recs) {
         if (!r || !/^\d{12}$/.test(String(r.cccd || ""))) { skip++; continue; }
