@@ -37,7 +37,7 @@ print("| | Trước | Sau |\n|---|---|---|")
 for kind, n in [("qr_ro", "QR rõ"), ("khong_qr", "Không QR")]:
     print(f"| Lần đầu — {n}: hiện kết quả, giây (trung vị) | {first(B, kind, 'tShow')} | {first(A, kind, 'tShow')} |")
     print(f"| Lần đầu — {n}: đối chiếu xong, giây (trung vị) | {first(B, kind, 'tDone')} | {first(A, kind, 'tDone')} |")
-    print(f"| Các lần sau — {n}: hiện / xong (trung vị) | {s(B['chinh']['by'][kind]['tShow'])} / {s(B['chinh']['by'][kind]['tDone'])} | {s(A['chinh']['by'][kind]['tShow'])} / {s(A['chinh']['by'][kind]['tDone'])} |")
+    print(f"| Các lần sau — {n}: hiện (trung vị / p95) — xong (trung vị / p95) | {s(B["chinh"]["by"][kind]["tShow"])} — {s(B['chinh']['by'][kind]['tDone'])} | {s(A["chinh"]["by"][kind]["tShow"])} — {s(A['chinh']['by'][kind]['tDone'])} |")
 if "lo" in A and "lo" in B:
     lb, la = B["lo"]["by"]["khong_qr"], A["lo"]["by"]["khong_qr"]
     print(f"\n## Lô 50 hồ sơ liên tiếp (không QR, ảnh tốt)\n\n| | Trước | Sau |\n|---|---|---|")

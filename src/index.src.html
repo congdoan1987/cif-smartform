@@ -7824,9 +7824,11 @@
       saveDraft();
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
       if (sideState.state === "mismatch") {
-        setStatus("Hai ảnh không phải cùng một thẻ — đã dừng ghép. Xem bên dưới và chụp lại mặt bị nhầm.", "err");
+        setStatus("Hai ảnh không phải cùng một thẻ — đã dừng ghép. Xem bên dưới và chụp lại mặt bị nhầm.", "warn");
       } else if (sideState.state === "same_image") {
         setStatus("Ảnh mặt sau trùng ảnh mặt trước — chụp lại mặt sau.", "warn");
+      } else if (ocrMerged && !ocrMerged.cccd && (ocrMerged.alts || {}).cccd) {
+        setStatus(`Đã đọc xong (${secs} giây) — số CCCD 2 mặt đọc ra khác nhau, chọn số đúng ở bảng bên dưới.`, "warn");
       } else if (ocrMerged && ocrMerged.cccd) {
         feedback();
         setStatus(`Đã đọc xong (${secs} giây)${aiLastErr ? " bằng bộ đọc offline — " + aiLastErr : ""}. Kiểm tra kết quả bên dưới.`, aiLastErr ? "warn" : "ok");
