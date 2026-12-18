@@ -601,6 +601,100 @@ async def s02(t):
     bk = open(await (await d.value).path(), "rb").read().decode("utf-8")
     return ok("SECRET" not in ls and "SECRET" not in bk, f"trong localStorage={'SECRET' in ls} trong sao lưu={'SECRET' in bk}")
 
+@case("F12", "Functional", "Xoá rồi bấm Hoàn tác -> hồ sơ trở lại đúng vị trí, kèm bản A4; sau tải lại vẫn còn")
+async def f12(t):
+    pg = await t.page(); await pg.evaluate("document.getElementById('optAutoSave') && (document.getElementById('optAutoSave').checked = true)")
+    await t.seed([REC(1), REC(2)])
+    await pg.evaluate(MK_CARD, {"text": QR1}); await pg.evaluate("handlePhotoInput({ target: { files: [window.__file], value: '', hasAttribute: () => false } })")
+    for _ in range(40):
+        if await t.n() == 3 and await pg.evaluate("a4Keys.size > 0"): break
+        await t.confirm_modal(ok=True, wait=0.1); await asyncio.sleep(0.25)
+    await t.seed([REC(3)]); before = await pg.evaluate("recordsList.map(r=>r.cccd)")
+    id_ = await pg.evaluate("recordsList.find(r=>r.cccd==='064195012345').id")
+    await pg.evaluate(f"void removeRecord({id_})"); await t.confirm_modal(ok=True); await asyncio.sleep(0.6)
+    gone = await pg.evaluate("recordsList.some(r=>r.cccd==='064195012345')"); bar = await pg.evaluate("!!document.querySelector('#undoBar.show')")
+    await pg.click("#undoBar .u-btn"); await asyncio.sleep(0.8)
+    after = await pg.evaluate("recordsList.map(r=>r.cccd)"); a4 = await pg.evaluate(f"a4Keys.has(String({id_}))")
+    await pg.reload(); await asyncio.sleep(1.5); after2 = await pg.evaluate("recordsList.map(r=>r.cccd).sort()")
+    return ok(not gone and bar and after == before and a4 and after2 == sorted(before), f"xoá xong còn={gone} thanh hoàn tác={bar} thứ tự giữ={after == before} A4={a4} sau tải lại={len(after2)}")
+
+@case("SC01", "Stress", "Quy mô 10 / 50 / 100 / 500 / 1000 hồ sơ: lưu, hiển thị, tìm, sao lưu, khôi phục, CSV")
+async def sc01(t):
+    out = {}
+    for n in [10, 50, 100, 500, 1000]:
+        pg = await t.page()
+        m = await pg.evaluate("""async (n) => { const t0=performance.now(); for (let i=0;i<n;i++) await putRecordToDB({nameVN:'Nguyễn Văn Thử '+String.fromCharCode(65+i%26), cccd:'064'+String(100000000+i).padStart(9,'0'), dob:'19900101', gender:'Nam', issueDate:'20210720', expiryDate:'20300101', address:'Thôn 1, Kbang', origin:'Gia Lai', cardType:'CĂN CƯỚC CÔNG DÂN', scannedAt:'18/12/2026 08:00'});
+          const tI=performance.now()-t0; let t=performance.now(); showTab('list'); renderList(); const tR=performance.now()-t; t=performance.now(); document.getElementById('searchInput').value='064100000007'; renderList(); const tS=performance.now()-t; document.getElementById('searchInput').value=''; renderList();
+          return {luu_ms:Math.round(tI), hien_ms:Math.round(tR), tim_ms:Math.round(tS), n:recordsList.length} }""", n)
+        async with pg.expect_download(timeout=60000) as d: await pg.evaluate("backupRecords()")
+        data = open(await (await d.value).path(), "rb").read().decode("utf-8")
+        async with pg.expect_download(timeout=60000) as d2: await pg.evaluate("exportCSV()")
+        csvn = len([l for l in open(await (await d2.value).path(), "rb").read().decode("utf-8-sig").splitlines() if l.strip()]) - 1
+        await t.close(); pg = await t.page(); t0 = time.time()
+        await pg.evaluate("async (s) => { await restoreRecordsFromFile(new File([s], 'b.json')) }", data)
+        m.update(khoi_phuc_s=round(time.time() - t0, 2), khoi_phuc=await t.n(), csv=csvn); await t.close(); out[n] = m
+    good = all(v["n"] == k and v["khoi_phuc"] == k and v["csv"] == k and v["hien_ms"] < 1500 for k, v in out.items())
+    return ok(good, json.dumps(out, ensure_ascii=False))
+
+@case("CAM01", "Negative", "Camera bị từ chối quyền -> báo rõ cách cấp quyền + gợi ý cách khác, không treo")
+async def cam01(t):
+    pg = await t.page()
+    await pg.evaluate("() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError')); }")
+    big = await pg.evaluate("!!document.querySelector('.qc-big')")
+    if big: await pg.evaluate("document.querySelector('.qc-big').click()")
+    else: await pg.evaluate("document.querySelector('#btnLiveScan, [onclick*=\"QCam.toggle\"]') && document.querySelector('#btnLiveScan, [onclick*=\"QCam.toggle\"]').click()")
+    await asyncio.sleep(2)
+    txt = await pg.evaluate("(document.getElementById('qcam') ? document.getElementById('qcam').innerText : '') + ' | ' + document.getElementById('statusText').textContent")
+    shown = (("Camera bị chặn" in txt) or ("chưa được cho phép" in txt)) and "NotAllowedError" not in txt
+    return ok(shown and not [e for e in t.errs if "PAGEERR" in e], f"thông báo={'có' if shown else 'không'}: {txt[txt.find('Camera'):][:120]!r}")
+
+@case("X01", "Excel", "Excel mẫu CIF: số CCCD / điện thoại giữ số 0 đầu, là ô chữ (không dạng khoa học), đủ dòng, tiếng Việt đúng")
+async def x01(t):
+    pg = await t.page()
+    if "index.html" in t.file:
+        tp = "/home/claude/work/tpl.b64"
+        if not os.path.exists(tp): return ("SKIP", "không có tệp mẫu CIF")
+        await pg.evaluate("async (b) => { const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); await TplStore.put(u.buffer, 'mau.xlsx'); }", open(tp).read().strip())
+    recs = [REC(i, phone=f"09{i:08d}", nameVN=n) for i, n in [(1, "Đỗ Thị Ánh Nguyệt"), (2, "Nguyễn Văn Ơn"), (3, "Lê Thị Ưng"), (4, "Phạm Quỳnh Hương"), (5, "Trịnh Đức Hữu")]]
+    await t.seed(recs)
+    async with pg.expect_download(timeout=30000) as d:
+        await pg.evaluate("() => { shareOrDownloadExcel(false); }"); await t.confirm_modal(ok=True, wait=3)
+    import openpyxl, shutil; shutil.copy(await (await d.value).path(), "/tmp/qa_x01.xlsx"); wb = openpyxl.load_workbook("/tmp/qa_x01.xlsx")
+    cells = [(c.value, c.data_type) for ws in wb.worksheets for row in ws.iter_rows() for c in row if c.value is not None]
+    vals = [str(v) for v, _ in cells]
+    cc = [(v, dt) for v, dt in cells if str(v) in [r["cccd"] for r in recs]]
+    ph = [(v, dt) for v, dt in cells if str(v) in [r["phone"] for r in recs]]
+    names = sum(1 for r in recs if any(r["nameVN"].upper() == str(v).upper() or r["nameVN"] == str(v) for v in vals))
+    sci = [v for v in vals if "E+" in v]
+    good = len(cc) >= 5 and all(dt == "s" for _, dt in cc) and len(ph) >= 5 and all(dt == "s" for _, dt in ph) and names == 5 and not sci
+    return ok(good, f"CCCD={len(cc)}/5 kiểu={set(dt for _, dt in cc)} SĐT={len(ph)}/5 kiểu={set(dt for _, dt in ph)} tên có dấu={names}/5 dạng khoa học={sci[:2]}")
+
+@case("S03", "Security", "Console không ghi số CCCD / họ tên khách hàng khi quét, lưu, xuất")
+async def s03(t):
+    pg = await t.page(); logs = []
+    pg.on("console", lambda m: logs.append(m.text))
+    await pg.evaluate("document.getElementById('optAutoSave') && (document.getElementById('optAutoSave').checked = true)")
+    await pg.evaluate(MK_CARD, {"text": QR1}); await pg.evaluate("handlePhotoInput({ target: { files: [window.__file], value: '', hasAttribute: () => false } })")
+    await asyncio.sleep(3); await t.confirm_modal(ok=True, wait=1)
+    async with pg.expect_download(timeout=15000) as d: await pg.evaluate("exportCSV()")
+    leak = [l for l in logs if "064195012345" in l or "Hồng Nhung" in l or "HONG NHUNG" in l.upper()]
+    return ok(not leak, f"{len(logs)} dòng console, lộ dữ liệu: {leak[:2]}")
+
+@case("S04", "Security", "Xoá tất cả -> sạch hồ sơ, bản A4, bản nháp, ảnh thẻ đang chờ")
+async def s04(t):
+    pg = await t.page(); await pg.evaluate("document.getElementById('optAutoSave') && (document.getElementById('optAutoSave').checked = true)")
+    await pg.evaluate(MK_CARD, {"text": QR1}); await pg.evaluate("handlePhotoInput({ target: { files: [window.__file], value: '', hasAttribute: () => false } })")
+    for _ in range(30):
+        if await pg.evaluate("a4Keys.size > 0"): break
+        await t.confirm_modal(ok=True, wait=0.1); await asyncio.sleep(0.25)
+    await t.fill(name="Nháp Đang Nhập", cccd="064099111222"); await pg.evaluate("saveDraft()")
+    await pg.evaluate("void clearAllRecords()"); await t.confirm_modal(ok=True); await asyncio.sleep(1)
+    r = await pg.evaluate("({n: recordsList.length, a4: a4Keys.size, draft: localStorage.getItem('cccdDraft_v1') || '', form: document.getElementById('inpNameVN').value})")
+    await pg.reload(); await asyncio.sleep(1.5)
+    r2 = await pg.evaluate("({n: recordsList.length, a4: (async()=>0)() && a4Keys.size, form: document.getElementById('inpNameVN').value})")
+    good = r["n"] == 0 and r["a4"] == 0 and "Nháp" not in r["draft"] and not r["form"] and r2["n"] == 0 and not r2["form"]
+    return ok(good, f"ngay sau xoá={r} sau tải lại={r2}")
+
 # ------------------------------------------------------------------ CHẠY
 async def main():
     files = [a for a in sys.argv[1:] if not a.startswith("--")]
