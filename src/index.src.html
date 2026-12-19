@@ -624,7 +624,10 @@
     .ce-stage { flex: 1; min-height: 0; position: relative; }
     .ce-stage canvas { position: absolute; inset: 0; touch-action: none; }
     .ce-hint { text-align: center; font-size: 12.5px; color: #aab0bd; padding: 6px 16px; }
-    .ce-bar { display: grid; grid-template-columns: repeat(4, 1fr) 1.5fr; gap: 4px; align-items: center; padding: 8px 10px 12px; border-top: 1px solid #22252f; }
+    .ce-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 6px; align-items: center; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid #22252f; }
+    .ce-bar button { min-height: 48px; font-size: 12px !important; line-height: 1.15; text-align: center; }
+    .ce-bar button.on { color: #3FD7F0; }
+    .ce-bar .ce-done { padding: 10px 0 !important; font-size: 17px !important; }
     .ce-bar button { background: none; border: 0; color: #e6e8ee; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; padding: 6px 0; }
     .ce-bar button b { font-size: 22px; line-height: 1; }
     .ce-bar .ce-done { background: #C0283F; border-radius: 26px; font-size: 18px; font-weight: 800; padding: 14px 0; box-shadow: 0 6px 18px rgba(192,40,63,.4); }
@@ -1308,12 +1311,14 @@
     </div>
     <div class="ce-tabs" id="ceTabs"><button type="button" id="ceTabF" onclick="CropEd.side('front')">Mặt trước</button><button type="button" id="ceTabB" onclick="CropEd.side('back')">Mặt sau</button></div>
     <div class="ce-stage" id="ceStage"><canvas id="ceCanvas"></canvas></div>
-    <div class="ce-hint">Máy đã tự chọn 4 góc thẻ. Lệch thì kéo vòng tròn (góc) hoặc chấm vàng (cạnh).</div>
+    <div class="ce-hint">Máy đã tự chọn 4 góc thẻ. Lệch thì kéo vòng tròn (góc) hoặc chấm vàng (cạnh). Cạnh tô đỏ là cạnh máy chưa chắc.</div>
     <div class="ce-bar">
       <button type="button" onclick="CropEd.rotate(-90)"><b>↺</b>Trái</button>
       <button type="button" onclick="CropEd.rotate(90)"><b>↻</b>Phải</button>
       <button type="button" onclick="CropEd.full()"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></b>Toàn ảnh</button>
-      <button type="button" onclick="CropEd.auto()"><b>◎</b>Tự động</button>
+      <button type="button" onclick="CropEd.auto()"><b>◎</b>Căn lại tự động</button>
+      <button type="button" onclick="CropEd.undo()"><b>↶</b>Hoàn tác</button>
+      <button type="button" id="ceOrig" onclick="CropEd.original()"><b>▣</b>Xem ảnh gốc</button>
       <button type="button" class="ce-done" onclick="CropEd.done()">Xong ›</button>
     </div>
   </div>
@@ -5635,8 +5640,18 @@
     const A4Store = mkA4Store("cccdA4_v1", "sheets");
     const A4Src = mkA4Store("cccdA4src_v1", "src");     // ảnh thẻ (đã thu nhỏ) + 4 góc -> để chỉnh góc lại bất cứ lúc nào
     let a4Keys = new Set(), a4PendingSrc = null, a4QrSrc = null;
-    const A4W = 1654, A4H = 2339, A4DPI = 200, MM = A4DPI / 25.4;
-    const CARD_W = Math.round(85.6 * MM), CARD_H = Math.round(54 * MM);
+    // Trang A4 dựng ở 300 dpi (mỗi mặt thẻ ~1011 × 638 điểm ảnh). Mọi vị trí tính bằng mm theo MỘT hàm a4Layout(),
+    // dùng chung cho xem trước, in và PDF (PDF đặt nguyên trang ảnh lên khổ A4 595,28 × 841,89 pt).
+    const A4DPI = 300, MM = A4DPI / 25.4, A4W = Math.round(210 * MM), A4H = Math.round(297 * MM);
+    const CARD_MM = { w: 85.6, h: 54, r: 3.18 };
+    const CARD_W = Math.round(CARD_MM.w * MM), CARD_H = Math.round(CARD_MM.h * MM);
+    // bố cục mẫu chi nhánh (mm, gốc ở góc trên-trái trang A4 dọc): 2 mặt cạnh nhau, khoảng cách 6 mm, căn giữa trang
+    function a4Layout() {
+      const gap = 6, y = 55, x1 = (210 - 2 * CARD_MM.w - gap) / 2;
+      const box = (x) => ({ x, y, w: CARD_MM.w, h: CARD_MM.h });
+      return { dpi: A4DPI, page: { w: 210, h: 297 }, gap, design: { front: box(x1), back: box(x1 + CARD_MM.w + gap) } };
+    }
+    const a4Px = (v) => Math.round(v * MM);
 
     function a4Enabled() { const o = document.getElementById("optA4"); return !o || o.checked; }
     // cắt thẳng thẻ (dò 4 cạnh); không dò được thì dùng nguyên ảnh
@@ -5716,6 +5731,246 @@
       try { const d = CardFind.detectCard(src); if (d) return a4CardFromQuad(src, d.pts); } catch (e) {}
       return src;
     }
+    /* ---------- CĂN THẺ CHÍNH XÁC CHO BẢN A4 (chạy trên máy, không gửi ảnh đi) ----------
+       1) Tìm thẻ trên ảnh thu nhỏ (CardFind) -> khung thô.
+       2) Trên ẢNH NGUỒN: dò mép thật ở phần GIỮA mỗi cạnh (bỏ 12% hai đầu = góc bo), lấy vị trí lẻ điểm ảnh,
+          khớp đường thẳng (loại điểm lệch) -> giao 2 cạnh kề = 4 góc ảo. Ảnh chụp xiên cho hình thang là bình thường.
+       3) Nắn phối cảnh + xoay xuôi chiều trong MỘT lần lấy mẫu, ra đúng cỡ in 85,6 × 54 mm ở 300 dpi.
+       Mỗi cạnh có độ tin cậy riêng: cạnh nào chưa chắc thì đánh dấu để người dùng kéo lại đúng cạnh đó. */
+    const a4GrayCache = new WeakMap();
+    function a4Rgb(src) {
+      let v = a4GrayCache.get(src); if (v) return v;
+      const W = src.width, H = src.height, c = document.createElement("canvas"); c.width = W; c.height = H;
+      const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(src, 0, 0);
+      v = { W, H, d: x.getImageData(0, 0, W, H).data }; a4GrayCache.set(src, v); return v;
+    }
+    // lấy màu tại TOẠ ĐỘ HÌNH HỌC (X,Y) — tâm điểm ảnh i nằm ở i + 0,5
+    function a4Bil(P, X, Y, out) {
+      const x = X - 0.5, y = Y - 0.5; if (x < 0 || y < 0 || x >= P.W - 1 || y >= P.H - 1) return false;
+      const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = (y0 * P.W + x0) * 4, j = i + P.W * 4, d = P.d;
+      for (let k = 0; k < 3; k++) out[k] = (d[i + k] * (1 - fx) + d[i + 4 + k] * fx) * (1 - fy) + (d[j + k] * (1 - fx) + d[j + 4 + k] * fx) * fy;
+      return true;
+    }
+    function a4FitQuad(src, quad) {
+      const P = a4Rgb(src), q = CardFind.order(quad).map(p => ({ x: p.x, y: p.y }));
+      const cx = q.reduce((a, p) => a + p.x / 4, 0), cy = q.reduce((a, p) => a + p.y / 4, 0);
+      const c3 = [0, 0, 0], c4 = [0, 0, 0];
+      const lines = [], conf = [];
+      for (let i = 0; i < 4; i++) {
+        let a = q[i], b = q[(i + 1) % 4], line = null, ok = false, info = {};
+        for (let pass = 0; pass < 2; pass++) {
+          ok = false;
+          const L = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
+          let nx = -uy, ny = ux; if (((a.x + b.x) / 2 - cx) * nx + ((a.y + b.y) / 2 - cy) * ny < 0) { nx = -nx; ny = -ny; }   // pháp tuyến ra ngoài
+          // vòng 1 dò rộng (khung thô có thể bám vào bóng đổ), vòng 2 dò hẹp quanh đường vừa khớp
+          const band = pass ? 3 : Math.max(6, L * 0.006), step = 0.25;
+          // màu trong / ngoài thẻ dọc cạnh này -> hướng chiếu màu (thẻ và nền khác nhau theo hướng nào thì đo theo hướng đó)
+          const inC = [0, 0, 0], outC = [0, 0, 0]; let nI = 0, nO = 0;
+          for (let k = 0; k < 24; k++) { const t = 0.15 + 0.7 * k / 23, bx = a.x + (b.x - a.x) * t, by = a.y + (b.y - a.y) * t;
+            if (a4Bil(P, bx - nx * (band + 4), by - ny * (band + 4), c3)) { for (let j = 0; j < 3; j++) inC[j] += c3[j]; nI++; }
+            if (a4Bil(P, bx + nx * (band + 4), by + ny * (band + 4), c3)) { for (let j = 0; j < 3; j++) outC[j] += c3[j]; nO++; } }
+          if (!nI || !nO) break;
+          const dir = inC.map((v, j) => v / nI - outC[j] / nO), con = Math.hypot(dir[0], dir[1], dir[2]);
+          if (con < 8) { info.contrast = con; break; }
+          const dn = dir.map(v => v / con);
+          const pts = [];
+          for (let k = 0; k < 60; k++) {
+            const t = 0.12 + 0.76 * k / 59, bx = a.x + (b.x - a.x) * t, by = a.y + (b.y - a.y) * t;
+            const prof = [];
+            for (let s2 = -band - 1; s2 <= band + 1; s2 += step) {
+              let v = 0, n = 0;
+              for (const o of [-1, 0, 1]) if (a4Bil(P, bx + nx * s2 + ux * o, by + ny * s2 + uy * o, c4)) { v += c4[0] * dn[0] + c4[1] * dn[1] + c4[2] * dn[2]; n++; }
+              prof.push(n ? v / n : NaN);
+            }
+            // đạo hàm theo pháp tuyến (trong -> ngoài giảm dần): đỉnh = mép
+            let best = 0, bi = -1;
+            for (let m = 2; m < prof.length - 2; m++) { const g = prof[m - 2] - prof[m + 2]; if (g > best) { best = g; bi = m; } }
+            if (bi < 6 || bi > prof.length - 7 || best < con * 0.25) continue;   // đỉnh sát biên dải dò = mép thật nằm ngoài dải -> bỏ
+            const g0 = prof[bi - 3] - prof[bi + 1], g1 = best, g2 = prof[bi - 1] - prof[bi + 3], den = g0 - 2 * g1 + g2;
+            const sub = den < 0 ? 0.5 * (g0 - g2) / den : 0, sOff = -band - 1 + (bi + sub) * step;
+            pts.push({ x: bx + nx * sOff, y: by + ny * sOff });
+          }
+          if (pts.length < 20) { info.pts = pts.length; break; }
+          // khớp đường thẳng, 3 vòng loại điểm lệch (bóng, lóa, ngón tay che)
+          let use = pts, fit = null;
+          for (let it = 0; it < 4; it++) {
+            const n = use.length, mx = use.reduce((s3, p) => s3 + p.x, 0) / n, my = use.reduce((s3, p) => s3 + p.y, 0) / n;
+            let sxx = 0, syy = 0, sxy = 0; for (const p of use) { const u = p.x - mx, v = p.y - my; sxx += u * u; syy += v * v; sxy += u * v; }
+            const th = 0.5 * Math.atan2(2 * sxy, sxx - syy); fit = { x: mx, y: my, ux: Math.cos(th), uy: Math.sin(th) };
+            const res = pts.map(p => Math.abs((p.x - mx) * -fit.uy + (p.y - my) * fit.ux)), srt = res.slice().sort((x2, y2) => x2 - y2);
+            const lim = Math.max(0.6, 3 * srt[srt.length >> 1]); const nu = pts.filter((p, k) => res[k] <= lim);
+            if (nu.length === use.length || nu.length < 15) break; use = nu;
+          }
+          const rms = Math.sqrt(use.reduce((s3, p) => { const d = (p.x - fit.x) * -fit.uy + (p.y - fit.y) * fit.ux; return s3 + d * d; }, 0) / use.length);
+          line = fit; info = { contrast: Math.round(con), inl: +(use.length / 60).toFixed(2), rms: +rms.toFixed(2), inC: inC.map(v => v / nI) };
+          // đường khớp lệch hướng so với khung thô > 0,6° -> có thể bám nhầm vân nền / sọc bàn: chưa chắc
+          const dAng = Math.abs(Math.asin(Math.max(-1, Math.min(1, fit.ux * uy - fit.uy * ux)))) * 180 / Math.PI;
+          info.dAng = +dAng.toFixed(2);
+          ok = use.length >= 36 && rms < 0.9 && dAng < 0.6;
+          // vòng 2: đặt lại đoạn cạnh theo đường vừa khớp (dải hẹp quanh cạnh)
+          const proj = (p) => { const t = (p.x - fit.x) * fit.ux + (p.y - fit.y) * fit.uy; return { x: fit.x + fit.ux * t, y: fit.y + fit.uy * t }; };
+          a = proj(a); b = proj(b);
+        }
+        lines.push(line); conf.push(Object.assign({ ok }, info));
+      }
+      // màu PHÍA TRONG của 1 cạnh khác hẳn 3 cạnh kia -> cạnh đó bám nhầm (sọc bàn, mép giấy): chưa chắc
+      const ins = conf.map(c => c.inC).filter(Boolean);
+      if (ins.length === 4) for (let i = 0; i < 4; i++) {
+        const others = ins.filter((_, j) => j !== i), dist = Math.min(...others.map(o => Math.hypot(o[0] - ins[i][0], o[1] - ins[i][1], o[2] - ins[i][2])));
+        conf[i].inDiff = Math.round(dist); if (dist > 70) conf[i].ok = false;
+      }
+      for (const c of conf) delete c.inC;
+      if (lines.some(l => !l)) return { quad: q, conf, ok: false };
+      const inter = (A, B) => { const det = A.ux * B.uy - A.uy * B.ux; if (Math.abs(det) < 1e-6) return null; const t = ((B.x - A.x) * B.uy - (B.y - A.y) * B.ux) / det; return { x: A.x + A.ux * t, y: A.y + A.uy * t }; };
+      const out = [];
+      for (let i = 0; i < 4; i++) { const p = inter(lines[(i + 3) % 4], lines[i]); if (!p) return { quad: q, conf, ok: false }; out.push(p); }
+      // kiểm tra: góc không nhảy xa khung thô, tỷ lệ cạnh hợp lý cho thẻ (kể cả chụp xiên)
+      const far = out.some((p, i) => Math.hypot(p.x - q[i].x, p.y - q[i].y) > Math.max(12, 0.05 * Math.hypot(q[1].x - q[0].x, q[1].y - q[0].y)));
+      const l1 = (Math.hypot(out[1].x - out[0].x, out[1].y - out[0].y) + Math.hypot(out[2].x - out[3].x, out[2].y - out[3].y)) / 2;
+      const l2 = (Math.hypot(out[3].x - out[0].x, out[3].y - out[0].y) + Math.hypot(out[2].x - out[1].x, out[2].y - out[1].y)) / 2;
+      const ratio = l1 / l2;
+      if (far || !(ratio > 1.3 && ratio < 1.9)) return { quad: q, conf, ok: false };
+      return { quad: out, conf, ok: conf.every(c => c.ok) };
+    }
+    // nắn phối cảnh từ 4 góc (toạ độ hình học) ra ảnh OW × OH trong 1 lần lấy mẫu; thu nhỏ nhiều thì lấy mẫu 2×2 điểm
+    function a4WarpExact(src, quad, OW, OH) {
+      const P = a4Rgb(src), Hm = (function () {
+        const dst = [{ x: 0, y: 0 }, { x: OW, y: 0 }, { x: OW, y: OH }, { x: 0, y: OH }], A = [], b = [];
+        for (let i = 0; i < 4; i++) { const { x: u, y: v } = dst[i], { x, y } = quad[i]; A.push([u, v, 1, 0, 0, 0, -u * x, -v * x]); b.push(x); A.push([0, 0, 0, u, v, 1, -u * y, -v * y]); b.push(y); }
+        for (let c = 0; c < 8; c++) { let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+          for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; } }
+        return b.map((v, i) => v / A[i][i]).concat([1]);
+      })();
+      const srcW = Math.hypot(quad[1].x - quad[0].x, quad[1].y - quad[0].y), ss = srcW / OW > 1.3 ? 2 : 1, offs = ss === 2 ? [0.25, 0.75] : [0.5];
+      const out = document.createElement("canvas"); out.width = OW; out.height = OH;
+      const ox = out.getContext("2d"), O = ox.createImageData(OW, OH), D = O.data, c = [0, 0, 0];
+      for (let v = 0; v < OH; v++) for (let u = 0; u < OW; u++) {
+        let r = 0, g = 0, bb = 0, n = 0;
+        for (const dv of offs) for (const du of offs) {
+          const U = u + du, V = v + dv, z = Hm[6] * U + Hm[7] * V + 1, X = (Hm[0] * U + Hm[1] * V + Hm[2]) / z, Y = (Hm[3] * U + Hm[4] * V + Hm[5]) / z;
+          if (a4Bil(P, X, Y, c)) { r += c[0]; g += c[1]; bb += c[2]; n++; }
+        }
+        const o = (v * OW + u) * 4; if (n) { D[o] = r / n; D[o + 1] = g / n; D[o + 2] = bb / n; } else D[o] = D[o + 1] = D[o + 2] = 255; D[o + 3] = 255;
+      }
+      ox.putImageData(O, 0, 0); return out;
+    }
+    // tìm thẻ: thường -> nếu không thấy (thẻ sáng trên nền sáng) thử trên BẢN TẠM tăng tương phản / bão hoà (chỉ để dò cạnh)
+    function a4Detect(src) {
+      try { const d = CardFind.detectCard(src); if (d) return d; } catch (e) {}
+      for (const f of ["saturate(8)", "contrast(2.6) saturate(3)"]) try {
+        const S = Math.min(1, 1400 / Math.max(src.width, src.height)), c = document.createElement("canvas"); c.width = Math.round(src.width * S); c.height = Math.round(src.height * S);
+        const x = c.getContext("2d"); x.filter = f; x.drawImage(src, 0, 0, c.width, c.height);
+        const d = CardFind.detectCard(c); if (d) return Object.assign({}, d, { pts: d.pts.map(p => ({ x: p.x / S, y: p.y / S })), tmp: f });
+      } catch (e) {}
+      return null;
+    }
+    // 1 mặt thẻ -> ảnh đúng cỡ in (CARD_W × CARD_H), xuôi chiều; kèm 4 góc, độ tin cậy từng cạnh
+    function a4MakeCard(src, side, quad0, manual) {
+      if (!src) return null;
+      let quad = quad0, conf = null, fitted = false;
+      if (!quad) { const d = a4Detect(src); if (d) { let qq = CardFind.refineQuad(src, d.pts, 0.04); qq = CardFind.refineQuad(src, qq, 0.015); quad = CardFind.order(CardFind.refineQuad(src, qq, 0.006)); } }
+      if (!quad) { const c = a4Upright(src, side); c._rect = false; return c; }   // không thấy thẻ: dùng nguyên ảnh (sẽ mở khung chỉnh tay)
+      if (!manual) { const f = a4FitQuad(src, quad); conf = f.conf; fitted = f.ok; quad = f.quad; }
+      quad = CardFind.order(quad);
+      // chọn chiều xuôi trên ảnh nhỏ, rồi dựng ảnh cuối 1 lần
+      const pv = a4WarpExact(src, quad, 240, 151);
+      if (a4UpScore(pv, side) < -0.12) quad = [quad[2], quad[3], quad[0], quad[1]];
+      const card = a4WarpExact(src, quad, CARD_W, CARD_H);
+      card._rect = true; card._quad = quad; card._conf = conf; card._fitted = fitted || !!manual; if (manual) card._manual = true;
+      card._flags = conf ? conf.map(c => !c.ok) : [false, false, false, false];
+      return card;
+    }
+    // ảnh chụp cả tờ giấy có 2 mặt thẻ: tìm thẻ thứ 2 sau khi che thẻ thứ nhất
+    // các mảng có màu khác hẳn nền giấy trắng (thẻ đặt trên tờ giấy) -> khung chữ nhật nhỏ nhất bao mỗi mảng
+    function a4BlobsOnPaper(src) {
+      const S = Math.min(1, 520 / Math.max(src.width, src.height)), w = Math.round(src.width * S), h = Math.round(src.height * S);
+      const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(src, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data;
+      // màu giấy = màu sáng xuất hiện NHIỀU NHẤT (không lấy trung vị: nền bàn tối và thẻ chiếm nhiều chỗ)
+      const hist = new Map(); for (let i = 0; i < w * h; i += 3) { const r = d[i * 4], g = d[i * 4 + 1], bb = d[i * 4 + 2]; if (r + g + bb < 450) continue; const k = (r >> 3) << 10 | (g >> 3) << 5 | (bb >> 3); hist.set(k, (hist.get(k) || 0) + 1); }
+      let pk = -1, pc = 0; for (const [k, v] of hist) if (v > pc) { pc = v; pk = k; }
+      if (pk < 0) return [];
+      const pr = ((pk >> 10) << 3) + 4, pg = (((pk >> 5) & 31) << 3) + 4, pb = ((pk & 31) << 3) + 4;
+      let m = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) m[i] = Math.hypot(d[i * 4] - pr, d[i * 4 + 1] - pg, d[i * 4 + 2] - pb) > 14 ? 1 : 0;
+      // nở mảng 3 lần (lấp chỗ thẻ có màu gần màu giấy), sau đó thu khung lại đúng bằng đó
+      const DIL = 3;
+      for (let it = 0; it < DIL; it++) { const n = new Uint8Array(w * h); for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) { const i = Y * w + X; n[i] = m[i] || (X > 0 && m[i - 1]) || (X < w - 1 && m[i + 1]) || (Y > 0 && m[i - w]) || (Y < h - 1 && m[i + w]) ? 1 : 0; } m = n; }
+      const lab = new Int32Array(w * h), comps = []; let id = 0;
+      for (let i = 0; i < w * h; i++) if (m[i] && !lab[i]) {
+        id++; const st = [i], pts = []; lab[i] = id;
+        while (st.length) { const k = st.pop(), X = k % w, Y = (k / w) | 0; pts.push([X, Y]);
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = X + dx, ny = Y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const j = ny * w + nx; if (m[j] && !lab[j]) { lab[j] = id; st.push(j); } } }
+        if (pts.length > w * h * 0.03) comps.push(pts);
+      }
+      comps.sort((a, b) => b.length - a.length);
+      return comps.slice(0, 6).map(pts => {
+        let best = null;
+        for (let a = -45; a < 45; a += 0.5) {
+          const t = a * Math.PI / 180, ca = Math.cos(t), sa = Math.sin(t); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+          for (let k = 0; k < pts.length; k += 3) { const [X, Y] = pts[k], u = X * ca + Y * sa, v = -X * sa + Y * ca; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+          const ar = (u1 - u0) * (v1 - v0); if (!best || ar < best.ar) best = { ar, t, u0, u1, v0, v1, fill: pts.length / ar };
+        }
+        let { t, u0, u1, v0, v1 } = best; u0 += DIL; v0 += DIL; u1 -= DIL; v1 -= DIL;
+        const ca = Math.cos(t), sa = Math.sin(t), P = (u, v) => ({ x: (u * ca - v * sa) / S, y: (u * sa + v * ca) / S });
+        return { pts: [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], fill: best.fill, aspect: Math.max(u1 - u0, v1 - v0) / Math.min(u1 - u0, v1 - v0) };
+      });
+    }
+    function a4SplitTwo(src) {
+      try {
+        const asp = (q) => { const o = CardFind.order(q), l1 = (Math.hypot(o[1].x - o[0].x, o[1].y - o[0].y) + Math.hypot(o[2].x - o[3].x, o[2].y - o[3].y)) / 2, l2 = (Math.hypot(o[3].x - o[0].x, o[3].y - o[0].y) + Math.hypot(o[2].x - o[1].x, o[2].y - o[1].y)) / 2; return l1 / l2; };
+        let base = src, ox = 0, oy = 0, d1 = a4Detect(src); if (!d1) return null;
+        // khung tìm được chiếm nhiều ảnh (có thể là TỜ GIẤY chứa 2 thẻ) -> thử tách thẻ theo màu trên toàn ảnh
+        if (d1.areaFrac > 0.4) {
+          const bl0 = a4BlobsOnPaper(src).filter(b => b.fill > 0.8 && Math.abs(b.aspect - 1.585) < 0.15);
+          if (bl0.length === 2) { const ar = (p) => Math.abs((p[1].x - p[0].x) * (p[3].y - p[0].y) - (p[1].y - p[0].y) * (p[3].x - p[0].x)), r = ar(bl0[0].pts) / ar(bl0[1].pts);
+            if (r > 0.7 && r < 1.4) return [bl0[0].pts, bl0[1].pts]; }
+        }
+        if (d1.areaFrac > 0.4 && Math.abs(asp(d1.pts) - 1.585) > 0.1) {
+          const xs = d1.pts.map(p => p.x), ys = d1.pts.map(p => p.y), x0 = Math.max(0, Math.min(...xs)), y0 = Math.max(0, Math.min(...ys)), x1 = Math.min(src.width, Math.max(...xs)), y1 = Math.min(src.height, Math.max(...ys));
+          const ix = (x1 - x0) * 0.02, iy = (y1 - y0) * 0.02; ox = Math.round(x0 + ix); oy = Math.round(y0 + iy);
+          base = document.createElement("canvas"); base.width = Math.round(x1 - x0 - 2 * ix); base.height = Math.round(y1 - y0 - 2 * iy); base.getContext("2d").drawImage(src, -ox, -oy);
+          // thẻ trên giấy trắng: tách theo màu (khung chữ nhật nhỏ nhất của mỗi mảng màu)
+          const bl = a4BlobsOnPaper(base).filter(b => b.fill > 0.8 && Math.abs(b.aspect - 1.585) < 0.15);
+          if (bl.length === 2) { const a1 = bl[0].pts, a2 = bl[1].pts, ar = (p) => Math.abs((p[1].x - p[0].x) * (p[3].y - p[0].y) - (p[1].y - p[0].y) * (p[3].x - p[0].x)), r = ar(a1) / ar(a2);
+            if (r > 0.7 && r < 1.4) { const mv = (pts) => pts.map(p => ({ x: p.x + ox, y: p.y + oy })); return [mv(a1), mv(a2)]; } }
+          d1 = a4Detect(base); if (!d1) return null;
+        }
+        if (d1.areaFrac > 0.45 || Math.abs(asp(d1.pts) - 1.585) > 0.2) return null;
+        const c = document.createElement("canvas"); c.width = base.width; c.height = base.height; const x = c.getContext("2d"); x.drawImage(base, 0, 0);
+        const q = CardFind.order(d1.pts), P = a4Pix(base), mx = q.reduce((a, p) => a + p.x / 4, 0), my = q.reduce((a, p) => a + p.y / 4, 0);
+        const bgc = a4At(P, q[0].x + (q[0].x - mx) * 0.08, q[0].y + (q[0].y - my) * 0.08) || [255, 255, 255];
+        x.fillStyle = `rgb(${bgc.join(",")})`; x.beginPath(); q.forEach((p, i) => { const X = mx + (p.x - mx) * 1.06, Y = my + (p.y - my) * 1.06; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); x.fill();
+        const d2 = a4Detect(c); if (!d2 || Math.abs(asp(d2.pts) - 1.585) > 0.2) return null;
+        const r = d2.areaFrac / d1.areaFrac; if (r < 0.7 || r > 1.4) return null;
+        const back = (pts) => pts.map(p => ({ x: p.x + ox, y: p.y + oy }));
+        return [back(d1.pts), back(d2.pts)];
+      } catch (e) { return null; }
+    }
+    // ảnh đã căn sẵn theo từng mặt (tạo ngay khi có ảnh, dùng lại khi lưu / khi chỉ sửa mặt kia)
+    const a4CardCache = new WeakMap();
+    function a4CardFor(src, side) {
+      if (!src) return null;
+      const k = a4CardCache.get(src); if (k && k.side === side) return k.card;
+      const card = a4MakeCard(a4Prep(src), side); a4CardCache.set(src, { side, card }); return card;
+    }
+    // DÂY CHUYỀN A4 dùng chung cho tạo bản A4, đo kiểm thử và chỉnh tay
+    async function a4Pipeline(frontSrc, backSrc, rec, fromQR) {
+      let front = null, back = null, split = false;
+      if (frontSrc && !backSrc) {
+        const two = a4SplitTwo(a4Prep(frontSrc));
+        if (two) {
+          const s0 = a4Prep(frontSrc), A = a4MakeCard(s0, "", two[0]), B = a4MakeCard(s0, "", two[1]);
+          // mặt nào có 3 dòng mã ở đáy là mặt sau
+          const bA = a4UpScore(A, "back"), bB = a4UpScore(B, "back");
+          [front, back] = bA > bB ? [a4MakeCard(s0, "front", two[1]), a4MakeCard(s0, "back", two[0])] : [a4MakeCard(s0, "front", two[0]), a4MakeCard(s0, "back", two[1])];
+          split = true; front._orderSure = back._orderSure = Math.abs(bA - bB) > 0.3;
+        }
+      }
+      if (!front) { front = a4CardFor(frontSrc, "front"); back = backSrc ? a4CardFor(backSrc, "back") : null; }
+      const sheet = buildA4Sheet(front, back, rec, fromQR);
+      const flags = { front: front ? front._flags || null : null, back: back ? back._flags || null : null };
+      return { sheet, front, back, split, flags };
+    }
     // ảnh thẻ gốc có màu (nền xanh/vàng, quốc huy...); bản phô tô trắng đen gần như không có màu
     function a4IsOriginal(card) {
       try {
@@ -5727,11 +5982,12 @@
     function a4RoundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
     function a4DrawCard(x, card, X, Y) {
       // in đúng kích thước thật 85,6 × 54 mm, góc bo 3,18 mm; không đổ bóng (in ra thành vệt xám)
-      const R = 3.18 * MM;
+      const R = CARD_MM.r * MM;
       x.save(); a4RoundRect(x, X, Y, CARD_W, CARD_H, R); x.clip();
       x.fillStyle = "#fff"; x.fillRect(X, Y, CARD_W, CARD_H);
-      const s = Math.max(CARD_W / card.width, CARD_H / card.height), w = card.width * s, h = card.height * s;
-      x.imageSmoothingQuality = "high"; x.drawImage(card, X + (CARD_W - w) / 2, Y + (CARD_H - h) / 2, w, h);
+      if (card.width === CARD_W && card.height === CARD_H) x.drawImage(card, X, Y);   // ảnh đã dựng đúng cỡ: đặt 1:1, không lấy mẫu lại
+      else { const s = Math.max(CARD_W / card.width, CARD_H / card.height), w = card.width * s, h = card.height * s;
+        x.imageSmoothingQuality = "high"; x.drawImage(card, X + (CARD_W - w) / 2, Y + (CARD_H - h) / 2, w, h); }
       x.restore();
       // viền mảnh nằm đúng trên mép thẻ
       const lw = Math.max(1, Math.round(0.2 * MM));
@@ -5922,7 +6178,8 @@
       return card;
     }
     function buildA4Sheet(front, back, rec, fromQR) {
-      front = a4Upright(front, "front"); back = a4Upright(back, "back");
+      if (front && !front._fitted && !front._manual && front.width !== CARD_W) front = a4Upright(front, "front");
+      if (back && !back._fitted && !back._manual && back.width !== CARD_W) back = a4Upright(back, "back");
       const c = document.createElement("canvas"); c.width = A4W; c.height = A4H;
       const x = c.getContext("2d"), mm = (v) => Math.round(v * MM), F = "Arial, Helvetica, sans-serif", SERIF = "'Times New Roman', Times, serif";
       const RED = "#7A1124", INK = "#1F2328", MUTED = "#5F6670", GREEN = "#2E7D4F", org = a4Org();
@@ -5942,11 +6199,11 @@
       x.fillStyle = "#3A3F45"; font(7.4, "bold", SERIF); text("ĐÃ ĐỐI CHIẾU BẢN GỐC", CX, mm(46), "center");
 
       // ===== 2 MẶT THẺ (1:1), nhãn bên dưới =====
-      const gap = mm(6), X1 = Math.round((A4W - 2 * CARD_W - gap) / 2), X2 = X1 + CARD_W + gap, CY = mm(55);
+      const LY = a4Layout().design, X1 = a4Px(LY.front.x), X2 = a4Px(LY.back.x), CY = a4Px(LY.front.y);
       if (front) a4DrawCard(x, front, X1, CY);
       if (back) a4DrawCard(x, back, X2, CY);
       else {
-        x.save(); a4RoundRect(x, X2, CY, CARD_W, CARD_H, 3.18 * MM); x.setLineDash([mm(2), mm(1.6)]); x.strokeStyle = "#B8BDC4"; x.lineWidth = Math.max(2, mm(0.3)); x.stroke(); x.restore();
+        x.save(); a4RoundRect(x, X2, CY, CARD_W, CARD_H, CARD_MM.r * MM); x.setLineDash([mm(2), mm(1.6)]); x.strokeStyle = "#B8BDC4"; x.lineWidth = Math.max(2, mm(0.3)); x.stroke(); x.restore();
         x.fillStyle = "#9AA0A6"; font(3.2); text("Chưa có ảnh mặt sau", X2 + CARD_W / 2, CY + CARD_H / 2 + mm(1), "center");
       }
       x.fillStyle = MUTED; font(3.1, "bold");
@@ -6007,12 +6264,14 @@
     async function makeA4ForRecord(rec, frontSrc, backSrc, fromQR, review, opts) {
       if (!a4Enabled() || !rec || rec.id === undefined || !frontSrc) return false;
       try {
-        frontSrc = a4Prep(frontSrc); backSrc = a4Prep(backSrc);
-        const front = a4CardImage(frontSrc), back = backSrc ? a4CardImage(backSrc) : null;
+        const R = await a4Pipeline(frontSrc, backSrc, rec, fromQR);   // dùng lại ảnh đã căn sẵn khi chụp
+        const front = R.front, back = R.back;
+        frontSrc = a4Prep(frontSrc); backSrc = R.split ? null : a4Prep(backSrc);
         const looksCopy = !a4IsOriginal(front) || (back && !a4IsOriginal(back));
         if (looksCopy && !(opts && opts.lib)) { setStatus("Ảnh từ bản phô tô — không tạo bản A4 lưu hồ sơ.", "info"); return false; }
         if (looksCopy) toast("Đã tạo bản A4 từ ảnh thư viện — ảnh nhạt màu như bản phô tô, đối chiếu thẻ gốc trước khi ký", "warn");
-        const sheet = buildA4Sheet(front, back, rec, fromQR);
+        if (R.split && !front._orderSure) toast("Ảnh có cả 2 mặt thẻ — đã tách, kiểm tra mặt trước / mặt sau trên bản A4", "warn");
+        const sheet = R.sheet;
         const blob = await canvasToBlob(sheet, 0.86);
         if (!blob) return false;
         await A4Store.put(rec.id, blob); a4Keys.add(String(rec.id));
@@ -6020,11 +6279,12 @@
         renderList(); a4UpdSel();
         if (document.getElementById("tabA4").classList.contains("active")) renderA4Tab();
         a4SaveSrc(rec.id, frontSrc, backSrc, fromQR, front._quad || null, back ? (back._quad || null) : null);
-        // không tìm được mép thẻ -> mở khung chỉnh 4 góc ngay, tránh lưu bản A4 bị lệch viền
+        // không tìm được mép thẻ, hoặc có cạnh chưa chắc -> mở khung chỉnh, tô đỏ đúng cạnh cần kiểm tra
         const lost = !front._rect || (back && !back._rect);
-        if (review && lost && !a4ReviewOn()) toast("Chưa tìm được mép thẻ — kéo 4 góc cho khớp thẻ rồi bấm Lưu", "warn");
-        if (review && (a4ReviewOn() || lost)) CropEd.open(rec.id, { front: frontSrc, back: backSrc, fq: front._quad || null, bq: back ? (back._quad || null) : null, fromQR });
-        else a4AiPolish(rec, frontSrc, backSrc, fromQR, front, back);     // chạy nền, không bắt người dùng chờ
+        const unsure = (front._flags || []).some(Boolean) || (back && (back._flags || []).some(Boolean));
+        const nm = ["trên", "phải", "dưới", "trái"], which = (c, t) => c && c._flags && c._flags.some(Boolean) ? `${t}: cạnh ${c._flags.map((f, i) => f ? nm[i] : "").filter(Boolean).join(", ")}` : "";
+        if (review && (lost || unsure) && !a4ReviewOn()) toast(lost ? "Chưa tìm được mép thẻ — kéo 4 góc cho khớp thẻ rồi bấm Xong" : "Bản A4 có cạnh chưa chắc (" + [which(front, "mặt trước"), which(back, "mặt sau")].filter(Boolean).join("; ") + ") — kiểm tra rồi bấm Xong", "warn");
+        if (review && (a4ReviewOn() || lost || unsure)) CropEd.open(rec.id, { front: frontSrc, back: backSrc, fq: front._quad || null, bq: back ? (back._quad || null) : null, fflags: front._flags, bflags: back ? back._flags : null, fromQR });
         return true;
       } catch (e) { return false; }
     }
@@ -6282,9 +6542,11 @@
       const $ = (id) => document.getElementById(id);
       const fullQ = (c) => [{ x: 0, y: 0 }, { x: c.width, y: 0 }, { x: c.width, y: c.height }, { x: 0, y: c.height }];
       function autoQ(c) {
-        try { const d = CardFind.detectCard(c); if (d) { let q = CardFind.refineQuad(c, d.pts, 0.04); q = CardFind.refineQuad(c, q, 0.015); return CardFind.order(CardFind.refineQuad(c, q, 0.006)); } } catch (e) {}
+        try { const d = a4Detect(c); if (d) { let q = CardFind.refineQuad(c, d.pts, 0.04); q = CardFind.refineQuad(c, q, 0.015); q = CardFind.order(CardFind.refineQuad(c, q, 0.006)); const f = a4FitQuad(c, q); return Object.assign(CardFind.order(f.quad), { flags: f.conf ? f.conf.map(x => !x.ok) : null }); } } catch (e) {}
         return null;
       }
+      let hist = [], orig = false;
+      const snap = () => { hist.push({ cur: st.cur, q: S().q.map(o => ({ ...o })), img: S().img }); if (hist.length > 30) hist.shift(); };
       function insetQ(c) { const w = c.width, h = c.height, mx = w * 0.08, my = h * 0.08; return [{ x: mx, y: my }, { x: w - mx, y: my }, { x: w - mx, y: h - my }, { x: mx, y: h - my }]; }
       const S = () => st.sides[st.cur];
       function fit() {
@@ -6309,12 +6571,16 @@
         const W = cv.width / d, H = cv.height / d, im = S().img;
         ctx.fillStyle = "#0E0F14"; ctx.fillRect(0, 0, W, H);
         ctx.drawImage(im, view.ox, view.oy, im.width * view.s, im.height * view.s);
+        if (orig) return;   // "Ảnh gốc": xem nguyên ảnh nguồn, không khung
         const q = S().q.map(toScr);
         // làm tối phần ngoài thẻ
         ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.moveTo(q[0].x, q[0].y); for (let i = 3; i >= 0; i--) ctx.lineTo(q[i].x, q[i].y); ctx.closePath();
         ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fill("evenodd"); ctx.restore();
         ctx.beginPath(); ctx.moveTo(q[0].x, q[0].y); for (let i = 1; i < 4; i++) ctx.lineTo(q[i].x, q[i].y); ctx.closePath();
         ctx.lineWidth = 2; ctx.strokeStyle = "#3FD7F0"; ctx.stroke();
+        // cạnh máy chưa chắc: tô đỏ + nét đứt
+        const fl = S().flags || [];
+        for (let i = 0; i < 4; i++) if (fl[i]) { const a = q[i], b = q[(i + 1) % 4]; ctx.save(); ctx.setLineDash([8, 6]); ctx.lineWidth = 4; ctx.strokeStyle = "#FF453A"; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore(); }
         for (const h of handles()) {
           ctx.beginPath();
           if (h.t === "c") { ctx.arc(h.x, h.y, 20, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke(); ctx.beginPath(); ctx.arc(h.x, h.y, 3.5, 0, 7); ctx.fillStyle = "#3FD7F0"; ctx.fill(); }
@@ -6337,7 +6603,8 @@
         const p = pt(e); let best = null, bd = 34;
         for (const h of handles()) { const dd = Math.hypot(h.x - p.x, h.y - p.y) - (h.t === "c" ? 4 : 0); if (dd < bd) { bd = dd; best = h; } }
         if (!best) return;
-        e.preventDefault(); cv.setPointerCapture(e.pointerId);
+        e.preventDefault(); cv.setPointerCapture(e.pointerId); snap();
+        if (S().flags) { const f = S().flags.slice(); if (best.t === "e") f[best.i] = false; else { f[best.i] = false; f[(best.i + 3) % 4] = false; } S().flags = f; }
         drag = { ...best, p0: p, q0: S().q.map(o => ({ ...o })) }; draw();
       }
       function move(e) {
@@ -6371,8 +6638,9 @@
         tabs(); requestAnimationFrame(fit);
       }
       async function open(id, o) {
-        const sides = { front: { img: o.front, q: o.fq ? o.fq.map(p => ({ ...p })) : null } };
-        if (o.back) sides.back = { img: o.back, q: o.bq ? o.bq.map(p => ({ ...p })) : null };
+        const sides = { front: { img: o.front, q: o.fq ? o.fq.map(p => ({ ...p })) : null, flags: o.fflags || null } };
+        if (o.back) sides.back = { img: o.back, q: o.bq ? o.bq.map(p => ({ ...p })) : null, flags: o.bflags || null };
+        hist = []; orig = false;
         show({ id, sides, fromQR: !!o.fromQR });
       }
       async function blobToCanvas(b) {
@@ -6389,17 +6657,19 @@
         c.width = im.height; c.height = im.width; const x = c.getContext("2d");
         x.translate(c.width / 2, c.height / 2); x.rotate(deg * Math.PI / 180); x.drawImage(im, -im.width / 2, -im.height / 2);
         const f = deg > 0 ? (p) => ({ x: im.height - p.y, y: p.x }) : (p) => ({ x: p.y, y: im.width - p.x });
-        sd.img = c; sd.q = CardFind.order(sd.q.map(f)); fit();
+        snap(); sd.img = c; sd.q = CardFind.order(sd.q.map(f)); fit();
       }
-      function full() { S().q = fullQ(S().img); draw(); }
-      function auto() { const q = autoQ(S().img); if (q) { S().q = q; draw(); toast("Đã tự chọn lại 4 góc thẻ", "ok"); } else toast("Không tự tìm được mép thẻ — kéo 4 góc bằng tay.", "warn"); }
+      function full() { snap(); S().q = fullQ(S().img); S().flags = null; draw(); }
+      function auto() { const q = autoQ(S().img); if (q) { snap(); S().q = q; S().flags = q.flags; draw(); toast(q.flags && q.flags.some(Boolean) ? "Đã căn lại — cạnh tô đỏ còn chưa chắc, kéo lại cạnh đó" : "Đã căn lại tự động 4 cạnh thẻ", q.flags && q.flags.some(Boolean) ? "warn" : "ok"); } else toast("Không tự tìm được mép thẻ — kéo 4 góc bằng tay.", "warn"); }
+      function undo() { const h = hist.pop(); if (!h) { toast("Chưa có thao tác để hoàn tác", "info"); return; } st.cur = h.cur; S().q = h.q; S().img = h.img; tabs(); fit(); }
+      function original() { orig = !orig; const b = $("ceOrig"); if (b) b.classList.toggle("on", orig); draw(); }
       function close() { $("cropEd").hidden = true; document.body.classList.remove("ce-open"); st = null; }
       async function done() {
         if (!st) return; const s0 = st; close();
         try {
           const rec = recordsList.find(r => String(r.id) === String(s0.id)); if (!rec) return;
-          const mk = (sd) => { if (!sd) return null; const c = CardFind.warp(sd.img, CardFind.order(sd.q), 1600, 1, 1); c._rect = true; c._manual = true; return c; };
-          const front = mk(s0.sides.front), back = mk(s0.sides.back);
+          const mk = (sd, side) => { if (!sd) return null; const c = a4MakeCard(sd.img, side, CardFind.order(sd.q), true); c._manual = true; return c; };
+          const front = mk(s0.sides.front, "front"), back = mk(s0.sides.back, "back");
           const blob = await canvasToBlob(buildA4Sheet(front, back, rec, s0.fromQR), 0.86); if (!blob) return;
           await A4Store.put(rec.id, blob); a4Keys.add(String(rec.id));
           { a4Revoke(a4Urls.get(String(rec.id))); a4Urls.delete(String(rec.id)); }
@@ -6408,7 +6678,7 @@
           toast("Đã lưu bản A4: " + (rec.nameVN || rec.cccd), "ok");
         } catch (e) { toast("Không lưu được bản A4.", "warn"); }
       }
-      return { open, openSaved, side, rotate, full, auto, close, done, _st: () => st };
+      return { open, openSaved, side, rotate, full, auto, undo, original, close, done, _st: () => st };
     })();
     // ảnh xem trước nhỏ (data: URL) cho lưới
     async function a4Thumb(b) {
