@@ -37,12 +37,22 @@
     }
     return f;
   }
+  // ô trên tab Thông tin (giá trị người dùng nhìn thấy để lưu)
+  const FORM = { cccd: "inpCCCD", nameVN: "inpNameVN", dob: "inpDOB", gender: "inpGender", issueDate: "inpIssueDate", expiryDate: "inpExpiryDate", origin: "inpOrigin", address: "inpAddress" };
+  function gradeForm(p) {
+    const f = {};
+    for (const k of FIELDS) { const el = document.getElementById(FORM[k]); const got = el ? el.value : "";
+      const st = !got ? "trong" : same(k, got, p[k]) ? "dung" : "sai"; f[k] = st; if (st === "sai") { f[k + "_got"] = got.slice(0, 60); f[k + "_want"] = p[k]; } }
+    return f;
+  }
   // 1 thẻ: chụp mặt trước rồi mặt sau, như người dùng
   async function runCard(kind, seed) {
-    resetSides(); await sleep(20);
+    resetSides(); if (typeof clearForm === "function") clearForm(true); await sleep(20);   // mỗi thẻ bắt đầu từ biểu mẫu trống
+
     const { p, F, B, other } = photos(kind, seed);
     const box = document.getElementById("ocrResult");
-    let tShow = 0; const t0 = performance.now();
+    let tShow = 0, tField = 0; const t0 = performance.now();
+    const poll = setInterval(() => { if (!tField && document.getElementById("inpCCCD").value || !tField && document.getElementById("inpNameVN").value) tField = performance.now() - t0; }, 10);
     const ob = new MutationObserver(() => { if (!tShow && /(?<!\d)\d{12}(?!\d)/.test(box.textContent || "")) tShow = performance.now() - t0; });
     ob.observe(box, { childList: true, subtree: true, characterData: true });
     let err = "";
@@ -52,8 +62,13 @@
       await ingestSideCanvas("back", B, "b.jpg");
       await idle(60000);
     } catch (e) { err = String(e && e.message || e); }
-    const tDone = performance.now() - t0; ob.disconnect();
-    const row = { kind, seed, tShow: Math.round(tShow), tDone: Math.round(tDone), err, f: grade(p, kind), confirm: !!document.querySelector("#ocrResult [data-confirm]") };
+    const tDone = performance.now() - t0; ob.disconnect(); clearInterval(poll);
+    // bản cũ không tự điền: người dùng phải bấm "Kiểm tra & bổ sung rồi lưu" -> mô phỏng 1 lần bấm đó
+    let tap = 0;
+    if (!tField && typeof useOcrResult === "function" && ocrMerged && !(typeof autoFillFromScan === "function")) { await useOcrResult(false); tap = 1; }
+    const row = { kind, seed, tShow: Math.round(tShow), tField: Math.round(tField), tDone: Math.round(tDone), err, f: grade(p, kind), form: gradeForm(other ? p : p), tap,
+      confirm: !!document.querySelector("#ocrResult [data-confirm]") };
+    if (typeof showTab === "function") showTab("scan");
     if (other) {
       // ghép nhầm 2 người: được tính là CHẶN khi app báo "không cùng một thẻ" hoặc không đưa ra hồ sơ ghép
       row.blocked = mismatchShown() || !ocrMerged;
@@ -111,7 +126,9 @@
       if (r.blocked !== undefined) { b.chan = (b.chan || 0) + (r.blocked ? 1 : 0); b.ghepLan = (b.ghepLan || 0) + (r.mixed ? 1 : 0); b.chanLuu = (b.chanLuu || 0) + (r.saveBlocked ? 1 : 0); }
       if (r.leakedA !== undefined) { b.roRiThe = (b.roRiThe || 0) + (r.leakedA ? 1 : 0); b.dungTheMoi = (b.dungTheMoi || 0) + (r.gotB ? 1 : 0); }
     }
-    for (const b of Object.values(by)) { b.tShow = stats(b.tShow); b.tDone = stats(b.tDone); }
+    for (const r of rows) { const b = by[r.kind]; if (!b || !r.form) continue; b.tField = b.tField || []; if (r.tField) b.tField.push(r.tField); b.tap = (b.tap || 0) + (r.tap || 0);
+      const fm = b.form = b.form || { dung: 0, sai: 0, trong: 0, sua: 0 }; for (const k of FIELDS) { const st = r.form[k]; if (!st) continue; fm[st]++; if (st !== "dung") fm.sua++; } }
+    for (const b of Object.values(by)) { b.tShow = stats(b.tShow); b.tDone = stats(b.tDone); b.tField = stats(b.tField || []); }
     return by;
   }
   window.flowBench = async function (opts) {

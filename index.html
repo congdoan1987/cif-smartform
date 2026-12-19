@@ -838,6 +838,13 @@
     .ocr-actions .btn[disabled] { opacity: .45; pointer-events: none; }
     input.need-check, textarea.need-check { border-color: #E0A100 !important; background: #FFF9EB !important; }
     .ck-row .btn-sm { margin-left: auto; flex-shrink: 0; }
+    .af-badge { margin-left: auto; font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: 999px; white-space: nowrap; max-width: 55%; overflow: hidden; text-overflow: ellipsis; }
+    .af-badge[data-l="verified"] { background: #E3F5EC; color: #087A55; }
+    .af-badge[data-l="one"] { background: #EAF2FB; color: #0066CC; }
+    .af-badge[data-l="check"] { background: #FFF3DC; color: #A15C00; }
+    .af-badge[data-l="user"] { background: #F2F2F7; color: #48484A; }
+    input.af-need, select.af-need { border-color: #E0A100 !important; }
+    #afNote { margin: 8px 0 12px; }
     .card-header .card-title > :not(.ct-n) { min-width: 0; }
     @media (max-width: 380px) { .card-header .card-title { font-size: 15px; } .card-header { padding: 12px 14px; } }
 
@@ -1234,7 +1241,7 @@
             <label class="switch"><input type="checkbox" id="optA4Review" onchange="saveOptions()"><span></span></label>
           </div>
           <div class="switch-row">
-            <div class="lbl">Phiên bản app<small id="appVer">19/12/2026 (bản 13)</small></div>
+            <div class="lbl">Phiên bản app<small id="appVer">19/12/2026 (bản 14)</small></div>
           </div>
         <div class="opt-sec">Đọc bằng AI</div>
         <div class="ai-bar">
@@ -1693,6 +1700,125 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     }
 
     const ALT_INP = { cccd: "inpCCCD", nameVN: "inpNameVN", dob: "inpDOB", issueDate: "inpIssueDate", expiryDate: "inpExpiryDate", address: "inpAddress", origin: "inpOrigin" };
+    /* =========================================================================
+       TỰ ĐIỀN "THÔNG TIN THẺ" NGAY KHI ĐỌC ĐƯỢC (QR / chữ in / MRZ / AI)
+       - Có kết quả đầu tiên: tự chuyển sang tab Thông tin và điền thẳng vào ô.
+       - Ô người dùng đã gõ / đã xoá: giữ nguyên, không ghi đè; ô đang có con trỏ: không đụng.
+       - Thay / chụp lại 1 mặt: ô điền tự động chỉ dựa trên ảnh cũ bị xoá; ô còn được ảnh kia xác nhận vẫn giữ.
+       - Hai nguồn khác nhau: ô để trống, hiện các phương án ngay dưới ô để chọn.
+       - Chỉ điền, KHÔNG tự lưu. Không đụng số điện thoại, nghề nghiệp, lô.
+       ========================================================================= */
+    const AF_MAP = { nameVN: "inpNameVN", cccd: "inpCCCD", dob: "inpDOB", gender: "inpGender", issueDate: "inpIssueDate", expiryDate: "inpExpiryDate", address: "inpAddress", origin: "inpOrigin", oldID: "inpOldID" };
+    const AF = { auto: {}, user: new Set(), shown: false, src: "", writing: false, firstAt: 0 };
+    function afReset() { AF.auto = {}; AF.user = new Set(); AF.shown = false; AF.src = ""; AF.liveQR = ""; afClearUI(); }
+    // thẻ mới: xoá các ô của thẻ trước do máy điền hoặc người dùng sửa trong lúc làm thẻ đó (không đụng SĐT, nghề, lô)
+    function afNewCard() {
+      if (editingId === null) for (const [k, id] of Object.entries(AF_MAP)) {
+        const el = document.getElementById(id); if (!el || k === "gender") continue;
+        if (AF.auto[k] && el.value === AF.auto[k].v) el.value = ""; else if (AF.user.has(k)) el.value = "";
+      }
+      if (AF.auto.nameVN || AF.user.has("nameVN")) { const n = document.getElementById("inpNameNoAccent"); if (n && !AF.user.has("nameNoAccent")) n.value = ""; }
+      afReset();
+    }
+    function afClearUI() { document.querySelectorAll(".af-alt").forEach(e => e.remove()); document.querySelectorAll(".af-badge").forEach(e => e.remove()); document.querySelectorAll(".af-need").forEach(e => e.classList.remove("af-need")); const n = document.getElementById("afNote"); if (n) n.hidden = true; }
+    // người dùng gõ / xoá / chọn -> đánh dấu ô do người dùng quyết
+    document.addEventListener("input", (e) => { const id = e.target && e.target.id; for (const [k, v] of Object.entries(AF_MAP)) if (v === id) { AF.user.add(k); afBadge(k); } if (id === "inpNameNoAccent") AF.user.add("nameNoAccent"); }, true);
+    document.addEventListener("change", (e) => { const id = e.target && e.target.id; if (id === "inpGender") AF.user.add("gender"); }, true);
+    document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("#btnCardCCCD, #btnCardCC"); if (b) AF.user.add("cardType"); }, true);
+    const afFmt = (k, v) => { if (!v) return ""; if (k === "expiryDate" && isKTH(v)) return KTH_TEXT; return String(v); };
+    // 2 nguồn độc lập khớp nhau -> "Đã đối chiếu"; 1 nguồn rõ -> điền, ghi nguồn; còn lại -> "Cần kiểm tra"
+    function afLevel(r, k) {
+      if (!r || !r[k]) return "check";
+      const src = (r.src && r.src[k]) || "";
+      if (r.ok && r.ok[k] && /\+|khớp/.test(src)) return "verified";
+      return r.ok && r.ok[k] ? "one" : "check";
+    }
+    function afBadge(k, r) {
+      const el = document.getElementById(AF_MAP[k]); if (!el) return;
+      const lab = document.querySelector(`label[for="${AF_MAP[k]}"]`) || (el.closest(".field") && el.closest(".field").querySelector(".field-label"));
+      if (!lab) return;
+      let b = lab.querySelector(".af-badge"); if (!b) { b = document.createElement("span"); b.className = "af-badge"; lab.appendChild(b); }
+      if (AF.user.has(k)) { b.textContent = "Bạn đã sửa"; b.dataset.l = "user"; el.classList.remove("af-need"); return; }
+      // ô không bắt buộc (CMND cũ, quê quán) để trống mà không có phương án: không đánh dấu
+      const rr = r || ocrMerged || {};
+      if ((k === "oldID" || k === "origin") && !rr[k] && !((rr.alts || {})[k] || []).length) { b.remove(); el.classList.remove("af-need"); return; }
+      const lv = afLevel(r || ocrMerged, k), src = ((r || ocrMerged || {}).src || {})[k] || "";
+      b.textContent = lv === "verified" ? "✓ Đã đối chiếu" : lv === "one" ? "1 nguồn: " + src.split(/[•(—]/)[0].trim() : "Cần kiểm tra";
+      b.title = src; b.dataset.l = lv; el.classList.toggle("af-need", lv === "check");
+    }
+    function afAlts(k, list) {
+      const el = document.getElementById(AF_MAP[k]); if (!el) return;
+      let box = el.parentElement.querySelector(`.af-alt[data-for="${k}"]`);
+      if (!list || !list.length || AF.user.has(k)) { if (box) box.remove(); return; }
+      if (!box) { box = document.createElement("div"); box.className = "alt-row af-alt"; box.dataset.for = k; el.insertAdjacentElement("afterend", box); }
+      const fd = (v) => /^\d{8}$/.test(v) ? `${v.slice(6)}/${v.slice(4, 6)}/${v.slice(0, 4)}` : isKTH(v) ? "KHÔNG THỜI HẠN" : v;
+      box.innerHTML = list.map((a, i) => `<button type="button" class="alt-chip" data-k="${k}" data-i="${i}">${escapeHTML(fd(a.v))}<small>${escapeHTML(a.src || "")}</small></button>`).join("");
+    }
+    // ghi chú trên đầu tab Thông tin: đang đọc / 2 ảnh lệch / cần xác nhận
+    function afNote(html, kind) {
+      let n = document.getElementById("afNote");
+      if (!n) { const ref = document.getElementById("refImgs"); if (!ref) return; n = document.createElement("div"); n.id = "afNote"; n.className = "check-panel"; ref.insertAdjacentElement("afterend", n); }
+      if (!html) { n.hidden = true; return; }
+      n.hidden = false; n.className = "check-panel " + (kind || "warn"); n.innerHTML = html;
+    }
+    function autoFillFromScan() {
+      if (editingId !== null) return;   // đang sửa hồ sơ đã lưu: không tự điền đè
+      const st = sideState.state;
+      if (st === "mismatch") {
+        afNote(`<div class="ck-head">✖ Ảnh mới không cùng một thẻ với ảnh trước — đã dừng, không điền dữ liệu của ảnh mới.</div><div class="ck-row error"><span>Sang tab Quét, chạm vào mặt bị nhầm để chụp lại.</span><button type="button" class="btn btn-sm" onclick="showTab('scan')">Chụp lại</button></div>`, "err");
+        return;
+      }
+      if (needConfirm()) {
+        afNote(`<div class="ck-head">⚠ Chưa đủ căn cứ để biết 2 ảnh là cùng một thẻ — ảnh mới chưa được điền.</div><div class="ck-row warn"><span>Xem 2 ảnh ở trên: đúng của cùng một người thì xác nhận.</span><button type="button" class="btn btn-sm" onclick="confirmSides(); autoFillFromScan();">Đúng, cùng một thẻ</button></div>`, "warn");
+        return;
+      }
+      const r = ocrMerged; if (!r) return;
+      if (AF.liveQR && r.cccd && r.cccd !== AF.liveQR) {
+        afNote(`<div class="ck-head">✖ Ảnh vừa chụp có số ${escapeHTML(r.cccd)}, khác số mã QR vừa quét (${escapeHTML(AF.liveQR)}) — không điền.</div>`, "err"); return;
+      }
+      const present = [sides.front, sides.back];
+      let n = 0;
+      AF.writing = true;
+      try {
+        for (const [k, id] of Object.entries(AF_MAP)) {
+          const el = document.getElementById(id); if (!el) continue;
+          const v = afFmt(k, r[k]);
+          if (!AF.user.has(k) && document.activeElement !== el) {
+            if (v) { if (k === "gender" ? el.value !== v : el.value !== v) el.value = v; AF.auto[k] = { v, sides: present }; n++; }
+            // giá trị tự điền trước đây chỉ dựa trên ảnh nay đã thay / gỡ -> xoá; không bao giờ ghi đè ô bằng chuỗi rỗng khác
+            else if (AF.auto[k] && el.value === AF.auto[k].v && AF.auto[k].sides.some((sd, i) => sd && sd !== present[i])) { el.value = ""; delete AF.auto[k]; }
+            // nay 2 nguồn đọc khác nhau ở ô này -> bỏ giá trị máy điền trước đó, để trống cho người dùng chọn (không giữ giá trị đầu tiên)
+            else if (AF.auto[k] && el.value === AF.auto[k].v && ((r.alts || {})[k] || []).length) { el.value = ""; delete AF.auto[k]; }
+          }
+          afBadge(k, r); afAlts(k, (r.alts || {})[k]);
+        }
+        if (r.nameVN && !AF.user.has("nameVN") && !AF.user.has("nameNoAccent")) { const na = document.getElementById("inpNameNoAccent"); if (na && document.activeElement !== na) na.value = toNameNoAccent(document.getElementById("inpNameVN").value); }
+        if (r.cardType && !AF.user.has("cardType")) setCardType(r.cardType);
+        if (!AF.user.has("cccd") && r.cccd && document.activeElement !== document.getElementById("inpCCCD")) handleCCCDInput();
+        if (r.gender && !AF.user.has("gender")) setVal("inpGender", r.gender);
+        if (typeof cifAutoPlace === "function") cifAutoPlace(false);   // chỉ gợi ý địa bàn CIF, không sửa địa chỉ gốc
+        formThumb = r.thumb || formThumb || ""; formThumbBack = r.thumbBack || formThumbBack || "";
+      } finally { AF.writing = false; }
+      const busy = readingNow() > 0;
+      const open = Object.keys(r.alts || {}).filter(k => (r.alts[k] || []).length && !AF.user.has(k));
+      afNote(busy ? `<div class="ck-head">Đang đọc / đối chiếu thêm trên ảnh… các ô sẽ tự bổ sung. Bạn vẫn sửa được bình thường.</div>`
+        : open.length ? `<div class="ck-head">⚠ ${open.length} ô có 2 cách đọc khác nhau — chọn phương án dưới ô hoặc gõ lại.</div>` : "", busy ? "info" : "warn");
+      if (typeof scheduleCheck === "function") scheduleCheck();
+      if (n && !AF.shown) { AF.shown = true; AF.firstAt = performance.now(); AF.cameFromScan = true; if (!document.getElementById("tabForm").classList.contains("active")) showTab("form"); }
+    }
+    // chọn phương án ngay dưới ô trong tab Thông tin
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest(".af-alt .alt-chip"); if (!b || !ocrMerged) return;
+      const k = b.dataset.k, a = ((ocrMerged.alts || {})[k] || [])[+b.dataset.i]; if (!a) return;
+      userPick[k] = a.v; const el = document.getElementById(AF_MAP[k]); if (el) el.value = afFmt(k, a.v);
+      AF.user.add(k); mergeSides(); renderOcrResult(); saveDraft();
+    });
+    // còn ô mâu thuẫn chưa giải quyết (ô vẫn trống, chưa chọn / chưa gõ)
+    function afOpenConflicts() {
+      const r = ocrMerged; if (!r || editingId !== null) return [];
+      return Object.keys(r.alts || {}).filter(k => (r.alts[k] || []).length && AF_MAP[k] && !AF.user.has(k) && !document.getElementById(AF_MAP[k]).value);
+    }
+
     function fillForm(rec) {
       // ô còn nhiều cách đọc: để trống, ghi các phương án vào chữ mờ để người dùng chọn / gõ
       for (const id of Object.values(ALT_INP)) { const el = document.getElementById(id); if (el && el.dataset.ph0 !== undefined) { el.placeholder = el.dataset.ph0; delete el.dataset.ph0; el.classList.remove("need-check"); } }
@@ -1819,6 +1945,15 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       const data = readForm();
       if (!data.nameVN && !data.nameNoAccent) { toast("Vui lòng nhập Họ và tên", "warn"); return; }
       if (!/^\d{12}$/.test(data.cccd)) { toast("Số CCCD phải đủ 12 chữ số", "warn"); return; }
+      // hồ sơ đang quét: chặn lưu khi 2 ảnh lệch thẻ / chưa xác nhận / còn ô mâu thuẫn chưa chọn
+      if (editingId === null && (sides.front || sides.back)) {
+        if (sideState.state === "mismatch") { toast("Ảnh mặt sau không cùng thẻ — chụp lại hoặc bấm Thẻ mới trước khi lưu", "warn"); return; }
+        if (needConfirm()) { toast("Xác nhận 2 ảnh là cùng một thẻ trước khi lưu", "warn"); return; }
+        const oc = afOpenConflicts();
+        if (oc.length) { toast(`Còn ${oc.length} ô có 2 cách đọc khác nhau — chọn phương án hoặc gõ lại trước khi lưu`, "warn"); const el = document.getElementById(AF_MAP[oc[0]]); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+        if (ocrMerged && ocrMerged.cccd && data.cccd !== ocrMerged.cccd && !AF.user.has("cccd")) { toast("Số CCCD trong ô khác số đọc trên thẻ — kiểm tra lại", "warn"); return; }
+        if (readingNow() > 0 && !(await askConfirm("Máy vẫn đang đọc / đối chiếu thêm trên ảnh. Vẫn lưu với dữ liệu hiện có?", "Vẫn lưu"))) return;
+      }
       if (!(await confirmCheckBeforeSave())) return;
 
       let old = editingId !== null ? recordsList.find(r => r.id === editingId) : null;
@@ -1852,10 +1987,12 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       renderList();
       toast(`${wasEditing ? "Đã cập nhật" : "Đã lưu"}: ${data.nameVN}`, "ok");
       feedback();
-      if (wasEditing) showTab("list");
+      afReset();
+      if (wasEditing) showTab("list"); else if (AF.cameFromScan) { AF.cameFromScan = false; showTab("scan"); }
     }
 
     function clearForm(silent) {
+      if (typeof afReset === "function") afReset();
       ["inpNameVN", "inpNameNoAccent", "inpCCCD", "inpDOB", "inpIssueDate", "inpExpiryDate", "inpAddress", "inpOrigin", "inpFileName", "inpOldID", "mrzInput"].forEach(id => setVal(id, ""));
       setVal("inpGender", "Nam");
       fillCifFields(null);
@@ -5377,7 +5514,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "19/12/2026 (bản 13)";
+    const APP_VER = "19/12/2026 (bản 14)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
@@ -6751,9 +6888,17 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
         showQRNext(rec);
         return "saved";
       }
-      setEditingState(null);
-      fillForm(rec);
-      formThumb = rec.thumb;
+      // không tự lưu: đưa kết quả mã QR qua cùng luồng tự điền (giữ ô đã sửa, hiện nguồn, chuyển sang Thông tin)
+      if (editingId !== null) setEditingState(null);
+      resetSides();
+      const K = ["cccd", "nameVN", "dob", "gender", "issueDate", "address", "oldID", "cardType"];
+      ocrMerged = Object.assign({}, rec, { src: {}, ok: {}, alts: {} });
+      for (const k of K) if (rec[k]) { ocrMerged.src[k] = "mã QR (camera)"; ocrMerged.ok[k] = true; }
+      // hết hạn: mã QR không có -> chỉ là gợi ý theo mốc tuổi, không tự điền
+      if (rec.expiryDate) { ocrMerged.alts.expiryDate = [{ v: rec.expiryDate, src: "gợi ý theo mốc tuổi" }]; ocrMerged.expiryDate = ""; ocrMerged.src.expiryDate = "mã QR không có ngày hết hạn"; }
+      AF.liveQR = rec.cccd;
+      renderOcrResult();
+      formThumb = rec.thumb || "";
       feedback();
       return "filled";
     }
@@ -7780,7 +7925,9 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     // việc chạy nền đang dở (AI đọc phần thiếu, đọc chữ đối chiếu mã QR) — để biết khi nào đọc xong hẳn
     let bgJobs = 0;
     const readingNow = () => bgJobs + (["front", "back"].some(k => sides[k] && sides[k].reading) ? 1 : 0);
-    async function bgJob(fn) { bgJobs++; try { return await fn(); } finally { bgJobs--; } }
+    // xong việc nền cuối cùng -> làm mới bảng kết quả + ô tự điền (bỏ dòng "đang đọc")
+    const bgDone = () => setTimeout(() => { if (readingNow() === 0 && typeof renderOcrResult === "function" && (ocrMerged || sideState.state === "mismatch")) renderOcrResult(); }, 0);
+    async function bgJob(fn) { bgJobs++; try { return await fn(); } finally { bgJobs--; bgDone(); } }
     // dấu vân ảnh 16x16 (ảnh xám) để nhận ra 2 ô dùng CÙNG MỘT ảnh
     function imgSig(c) {
       try { const t = document.createElement("canvas"); t.width = t.height = 16; const x = t.getContext("2d", { willReadFrequently: true }); x.drawImage(c, 0, 0, 16, 16);
@@ -8010,6 +8157,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     // Nhận 1 ảnh (từ tệp hoặc từ Camera đọc chữ) cho mặt trước / mặt sau rồi đọc chữ
     async function ingestSideCanvas(side, canvas, fileName, what, qrText, lib) {
       const file = { name: fileName || "" };
+      if (!sides.front && !sides.back && !AF.liveQR) afNewCard();   // ảnh đầu tiên của thẻ mới (không xoá dữ liệu mã QR vừa quét của cùng thẻ)
       const s = sides[side] = {
         canvas,
         thumb: makeThumbFromSource(canvas, canvas.width, canvas.height),
@@ -8073,7 +8221,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
           const inp = document.getElementById("inpOrigin"); if (inp && !inp.value) inp.value = o;
           await originToSaved(ocrMerged.cccd, o);
         }
-      } catch (e) {} finally { bgJobs--; originPending = false; if (sides.front === s) renderOcrResult(); }
+      } catch (e) {} finally { bgJobs--; originPending = false; if (sides.front === s) renderOcrResult(); bgDone(); }
     }
     // nếu hồ sơ đã lưu trước khi đọc xong quê quán -> bổ sung vào hồ sơ đã lưu
     async function originToSaved(cccd, origin) {
@@ -8138,6 +8286,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       sideAI = null; sideAIToken++; sideAIRes = { front: null, back: null };
       sides.front = null; sides.back = null; ocrMerged = null;
       sideState = { state: "one" }; sideConfirmed = false; userPick = {};
+      afNewCard();
       renderSideBox("front"); renderSideBox("back");
       document.getElementById("ocrResult").innerHTML = "";
       renderRefImages();
@@ -10289,6 +10438,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
           <div class="ck-row error"><span>Chạm vào ô Mặt trước hoặc Mặt sau ở trên để chụp lại mặt bị nhầm, hoặc bấm Thẻ mới.</span></div>
         </div>
         <div class="ocr-actions"><button type="button" class="btn" onclick="resetSides()">Thẻ mới</button></div>`;
+        autoFillFromScan();
         return;
       }
       if (!r) {
@@ -10327,6 +10477,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
           <button type="button" class="btn" onclick="resetSides()">Thẻ mới</button>
         </div>
         ${saveBlockReason() && !needConfirm() ? `<div class="hint-line">Chưa lưu ngay được: ${escapeHTML(saveBlockReason())}. Chọn phương án ở các ô "Cần kiểm tra" hoặc bấm Kiểm tra &amp; bổ sung để nhập tay.</div>` : ""}`;
+      autoFillFromScan();
     }
     const needConfirm = () => sideState.state === "unknown" && !sideConfirmed;
     function confirmSides() { sideConfirmed = true; renderOcrResult(); }
@@ -10361,10 +10512,10 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
       const r = ocrMerged;
       if (!r || sideState.state === "mismatch") return;
       if (needConfirm()) { toast("Xác nhận 2 ảnh là cùng một thẻ trước", "warn"); return; }
-      setEditingState(null);
-      fillForm(r);
-      formThumb = r.thumb || "";
-      formThumbBack = r.thumbBack || "";
+      if (editingId !== null) { setEditingState(null); afReset(); }
+      autoFillFromScan();   // điền theo luật tự điền (giữ ô người dùng đã sửa), không đè bằng fillForm
+      formThumb = r.thumb || formThumb || "";
+      formThumbBack = r.thumbBack || formThumbBack || "";
       if (saveNow) {
         const why = saveBlockReason();
         if (why) { toast("Chưa lưu: " + why + " — kiểm tra và chọn / nhập tay", "warn"); showTab("form"); return; }
