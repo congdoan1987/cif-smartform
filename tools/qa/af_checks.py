@@ -46,7 +46,8 @@ JS = r"""
   // AF05 đổi thẻ trước khi AI trả kết quả (AI giả, trả chậm 1,5 giây dữ liệu thẻ cũ)
   try { localStorage.setItem("cccdAiOn", "1"); localStorage.setItem("cccdAiConsent", "1"); sessionStorage.setItem("cccdAiKeyS", "khoa-gia"); } catch (e) {}
   const pa = person(5105), pb = person(5106);
-  AIReader.read = async () => { await sleep(1500); return [{ name: pa.nameVN.toUpperCase(), id: pa.cccd, old: "", birth: "", sex: "", address: "ĐỊA CHỈ CỦA THẺ CŨ", origin: "", issue: "", expiry: "", issuer: "", nationality: "" }]; };
+  let aiN = 0;
+  AIReader.read = async () => { if (++aiN > 1) throw { code: "upstream_error", message: "thử: chỉ lượt đầu (thẻ cũ) có kết quả" }; await sleep(1500); return { so_cccd: pa.cccd, ho_ten: pa.nameVN.toUpperCase(), gioi_tinh: null, ngay_sinh: null, ngay_cap: null, ngay_het_han: null, loai_the: null, que_quan_hoac_noi_dkks: null, noi_thuong_tru_hoac_cu_tru: "ĐỊA CHỈ CỦA THẺ CŨ", mrz: null, so_cmnd_cu: null }; };
   resetSides(); showTab("scan");
   await ingestSideCanvas("front", shoot(front(pa, false), 5105, "mo"), "a.jpg");
   resetSides();
