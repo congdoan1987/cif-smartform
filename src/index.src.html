@@ -624,7 +624,10 @@
     .ce-stage { flex: 1; min-height: 0; position: relative; }
     .ce-stage canvas { position: absolute; inset: 0; touch-action: none; }
     .ce-hint { text-align: center; font-size: 12.5px; color: #aab0bd; padding: 6px 16px; }
-    .ce-bar { display: grid; grid-template-columns: repeat(4, 1fr) 1.5fr; gap: 4px; align-items: center; padding: 8px 10px 12px; border-top: 1px solid #22252f; }
+    .ce-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 6px; align-items: center; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid #22252f; }
+    .ce-bar button { min-height: 48px; font-size: 12px !important; line-height: 1.15; text-align: center; }
+    .ce-bar button.on { color: #3FD7F0; }
+    .ce-bar .ce-done { padding: 10px 0 !important; font-size: 17px !important; }
     .ce-bar button { background: none; border: 0; color: #e6e8ee; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; padding: 6px 0; }
     .ce-bar button b { font-size: 22px; line-height: 1; }
     .ce-bar .ce-done { background: #C0283F; border-radius: 26px; font-size: 18px; font-weight: 800; padding: 14px 0; box-shadow: 0 6px 18px rgba(192,40,63,.4); }
@@ -686,6 +689,10 @@
     }
 
     /* ---- cân chỉnh bố cục cho hài hoà ---- */
+    .undo-bar { position: fixed; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 10002; display: none; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: 14px; background: #2a1f22; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 15px; max-width: 560px; margin: 0 auto; }
+    .undo-bar.show { display: flex; }
+    .undo-bar .u-msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .undo-bar .u-btn { min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #f6d9de; color: #7A1124; font-weight: 700; font-size: 15px; }
     .lib-btn { min-height: 44px; }
     .nav-badge { font-size: 12px !important; }
     .topbar p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -700,6 +707,161 @@
     .a4-actions .a4-org, .a4-actions .a4-split { grid-column: 1 / -1; }
     .qcam-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .qcam-tools .qc-tool { justify-content: center; min-height: 44px; }
+
+    /* =====================================================================
+       LỚP TINH CHỈNH GIAO DIỆN (bản 12) — chỉ trình bày, giữ nguyên bố cục gốc.
+       Đặt cuối cùng để thắng các luật cũ; gỡ khối này là về giao diện bản 11.
+       ===================================================================== */
+    :root {
+      --primary: #781126; --primary-hover: #5E0D1E; --accent: #A71930; --accent-active: #8B152B; --accent-light: #FDF1F3;
+      --bg: #F2F2F7; --surface: #FFFFFF; --surface-alt: #FAFAFC; --input-bg: #F8F9FB;
+      --border: #E1E5EB; --border-light: #ECEEF2;
+      --text: #1C1C1E; --text-2: #48484A; --text-muted: #636366;
+      --ok: #087A55; --warn: #A15C00; --err: #C62828; --info: #0066CC;
+      --danger: #C62828; --danger-bg: #FDECEC;
+      --radius: 16px; --r-ctl: 12px;
+      --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Be Vietnam Pro", "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "Roboto Mono", Menlo, Consolas, monospace;
+      --ease: cubic-bezier(.2,.7,.2,1);
+      --shadow-card: 0 1px 2px rgba(17,17,26,.04), 0 4px 16px rgba(17,17,26,.05);
+    }
+    body { font-size: 15px; line-height: 1.47; letter-spacing: -.005em; color: var(--text); background: var(--bg); text-rendering: optimizeLegibility; }
+    main { padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); }
+    /* chữ số đều độ rộng, rõ nét (thay phông máy chữ cho số CCCD / ngày) */
+    .mono { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: .4px; }
+    textarea { font-family: var(--font-mono); }
+
+    /* ---- Header ---- */
+    .topbar { background: linear-gradient(118deg, #5E0D1E 0%, #781126 45%, #A71930 100%); border-bottom: 2px solid #C9A13B; box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 6px 18px rgba(94,13,30,.18);
+      padding: calc(10px + var(--safe-t)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); gap: 12px; }
+    .topbar h1 { font-size: clamp(16px, 4.4vw, 19px); font-weight: 650; letter-spacing: .1px; }
+    .topbar p { font-size: 12px; color: rgba(255,255,255,.78); margin-top: 1px; }
+    .brand-logo { height: 42px; min-width: 42px; border-radius: 11px; box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 0 0 .5px rgba(0,0,0,.08); }
+
+    /* ---- Khối nội dung ---- */
+    .card { border-radius: var(--radius); border: 1px solid rgba(17,17,26,.06); box-shadow: var(--shadow-card); margin-bottom: 14px; background: var(--surface); }
+    .card-header { background: var(--surface); border-bottom: 1px solid var(--border-light); padding: 13px 16px; min-height: 52px; }
+    .card-title, .card-header .card-title { font-size: 16px; font-weight: 650; color: var(--text); letter-spacing: -.01em; }
+    .card-body { padding: 16px; }
+
+    /* ---- Ô nhập ---- */
+    input[type="text"], input[type="password"], input[type="tel"], input[type="search"], input:not([type]), select, textarea {
+      min-height: 46px; border-radius: var(--r-ctl); border: 1px solid var(--border); background-color: var(--input-bg);
+      padding: 11px 14px; font-size: 16px; font-weight: 500; color: var(--text); transition: border-color .16s var(--ease), box-shadow .16s var(--ease), background-color .16s var(--ease); }
+    textarea { min-height: 90px; font-size: 14px; font-weight: 500; }
+    select { padding-right: 34px; -webkit-appearance: none; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23636366' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center; background-size: 12px 8px; }
+    input::placeholder, textarea::placeholder { color: #A1A1A8; font-weight: 400; }
+    input[type="text"]:focus, input[type="password"]:focus, input[type="tel"]:focus, input[type="search"]:focus, select:focus, textarea:focus, input:focus {
+      background-color: #fff; border-color: var(--accent) !important; box-shadow: 0 0 0 4px rgba(167,25,48,.12) !important; outline: none; }
+    input[readonly] { background-color: #F1F2F5; color: var(--text-2); }
+    .field { gap: 7px; }
+    .field-label { font-size: 13.5px; font-weight: 600; color: var(--text-2); letter-spacing: -.005em; }
+    .field-hint { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+    .field-row { gap: 10px; }
+
+    /* ---- Nút ---- */
+    .btn { min-height: 46px; border-radius: var(--r-ctl); font-size: 15px; font-weight: 600; letter-spacing: -.005em; border-color: var(--border); background: #fff; color: var(--text);
+      transition: background-color .16s var(--ease), border-color .16s var(--ease), box-shadow .16s var(--ease), transform .12s var(--ease), opacity .16s; }
+    .btn:active { transform: scale(.97); opacity: .92; }
+    .btn-sm { min-height: 44px; border-radius: 11px; font-size: 14px; padding: 6px 12px; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 1px 2px rgba(94,13,30,.22); }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 1px 2px rgba(120,17,38,.25), 0 4px 10px rgba(167,25,48,.16); }
+    .btn-accent:active, .btn-primary:active { background: var(--accent-active); border-color: var(--accent-active); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: #F3C4C4; }
+    .btn .ic, .qc-tool .ic, .qc-b .ic, .lib-btn .ic, .lot-ed .ic { width: 18px; height: 18px; }
+    .big-btn { border-radius: 16px; border-color: var(--border); transition: transform .12s var(--ease), box-shadow .16s var(--ease); }
+    .big-btn:active { transform: scale(.98); }
+    .smartcam-open { border-radius: 16px; background: linear-gradient(135deg, #8B152B, #A71930 60%, #B22A3E); box-shadow: 0 2px 4px rgba(120,17,38,.2), 0 8px 20px rgba(167,25,48,.22); }
+    .lib-btn { border-radius: 12px; background: #fff; border-color: var(--border); color: var(--primary); font-weight: 600; gap: 8px; }
+    .lib-sec .big-actions.one .big-btn:not(#btnLiveScan) { border-radius: 14px; background: var(--accent-light); border-color: rgba(167,25,48,.35); }
+
+    /* ---- Thanh lô ---- */
+    .lot-cur { border-radius: 14px; border-color: var(--border); background: #fff; box-shadow: var(--shadow-card); }
+    .lot-new { border-radius: 14px; box-shadow: 0 1px 2px rgba(120,17,38,.25), 0 4px 10px rgba(167,25,48,.16); }
+
+    /* ---- Thanh điều hướng dưới (kiểu iOS: mờ nền, viền mảnh) ---- */
+    .bottom-nav { background: rgba(255,255,255,.88); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+      border-top: .5px solid rgba(60,60,67,.22); box-shadow: none; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+    .nav-btn { font-size: 11.5px; font-weight: 600; color: #8E8E93; gap: 3px; transition: color .16s var(--ease); }
+    .nav-btn svg { width: 25px; height: 25px; }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn.active::before { left: 34%; right: 34%; height: 3px; background: var(--accent); }
+    .nav-btn:active svg { transform: scale(.92); transition: transform .12s var(--ease); }
+    .nav-badge { background: var(--accent); box-shadow: 0 0 0 2px #fff; font-weight: 700; }
+
+    /* ---- Thông báo / hộp thoại ---- */
+    .toast { border-radius: 14px; background: rgba(28,28,30,.94); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); padding: 12px 18px; font-size: 15px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18); transition: opacity .2s var(--ease), transform .2s var(--ease); }
+    .toast.ok { background: rgba(8,122,85,.96); } .toast.warn { background: rgba(161,92,0,.96); }
+    .net-box { border-radius: 18px; border-top: 0; box-shadow: 0 24px 60px rgba(0,0,0,.28); padding: 20px; animation: boxIn .2s var(--ease); }
+    .net-box h3 { font-size: 18px; font-weight: 650; color: var(--text); }
+    .net-modal { background: rgba(17,8,10,.42); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+    @keyframes boxIn { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+    .undo-bar { border-radius: 16px; background: rgba(28,28,30,.95); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+
+    /* ---- Trạng thái màu: XANH / VÀNG / ĐỎ (đủ tương phản WCAG AA) ---- */
+    .src.ok, .ocr-table .src.ok { color: var(--ok); }
+    .src.warn, .ocr-table .src.warn { color: var(--warn); }
+    .check-panel.ok { border-color: #BFE3D3; background: #EFF8F4; color: #065F46; }
+    .check-panel.warn { border-color: #F1D7A8; background: #FFF8EC; color: #7A4500; }
+    .check-panel.err { border-color: #F3C4C4; background: #FDF0F0; color: #9B1C1C; }
+    .ck-bad { border-color: var(--err) !important; background-color: #FFF6F6 !important; }
+    .ck-warn { border-color: #D49A2A !important; background-color: #FFFCF4 !important; }
+    .status-bar { border-radius: 12px; }
+    /* nút Lưu cuối biểu mẫu: khung thẻ có overflow:hidden nên "sticky" không bám màn hình mà chỉ đẩy nút lên 56px,
+       đè lên khung kiểm tra lỗi -> giữ nút đúng vị trí cũ (cuối biểu mẫu), không đè nội dung */
+    .save-bar { position: relative; bottom: auto; margin-top: 16px; }
+    .save-bar .btn { min-height: 52px; border-radius: 14px; font-size: 16.5px; box-shadow: 0 1px 2px rgba(120,17,38,.25), 0 6px 16px rgba(167,25,48,.20); }
+    .check-panel { border-radius: 12px; }
+    /* vòng 2 */
+    .field-label { white-space: nowrap; font-size: 13.5px; }
+    .field-label .field-hint { white-space: normal; text-align: right; min-width: 0; font-size: 11.5px; line-height: 1.3; }
+    .lot-ed { min-width: 68px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 12px; }
+    .ocr-table .val { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-weight: 650; letter-spacing: .1px; }
+    .ocr-table td { vertical-align: top; }
+    .btn:focus { outline: none; } .btn:focus-visible, button:focus-visible, .nav-btn:focus-visible { outline: 3px solid rgba(167,25,48,.35); outline-offset: 2px; }
+    #confirmModal .btn, .net-btns .btn { min-height: 48px; border-radius: 13px; }
+    .card-header { flex-wrap: nowrap; gap: 10px; }
+    .card-header .card-title { min-width: 0; flex: 1 1 auto; }
+    .card-header > .btn { flex: 0 0 auto; white-space: nowrap; }
+    .tpl-unlock .tpl-btn { flex: 0 0 auto; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 12px; }
+    .tpl-unlock input { min-height: 46px; }
+    .tpl-banner { grid-template-columns: minmax(0, 1fr); }
+    .tpl-banner > * { min-width: 0; }
+    .card-header .card-title { flex-wrap: nowrap; }
+    /* phương án để chọn ở ô "Cần kiểm tra" */
+    .alt-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .alt-chip { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 44px; padding: 6px 12px; border-radius: 12px; border: 1px solid #E8B4BE; background: #FDF1F3; color: #781126; font: inherit; font-weight: 650; font-size: 14px; text-align: left; cursor: pointer; max-width: 100%; word-break: break-word; }
+    .alt-chip small { font-weight: 500; font-size: 11px; color: #636366; }
+    .alt-chip:active { background: #F6DDE2; }
+    .mm-side { display: grid; gap: 2px; padding: 8px 12px; border-radius: 10px; background: #fff; margin: 6px 0; }
+    .mm-side b { font-size: 12.5px; color: #636366; } .mm-side .mono { font-size: 17px; color: #1C1C1E; } .mm-side small { color: #48484A; }
+    .hint-line { margin-top: 8px; font-size: 12.5px; color: #A15C00; line-height: 1.4; }
+    .ocr-actions .btn[disabled] { opacity: .45; pointer-events: none; }
+    input.need-check, textarea.need-check { border-color: #E0A100 !important; background: #FFF9EB !important; }
+    .ck-row .btn-sm { margin-left: auto; flex-shrink: 0; }
+    .af-badge { margin-left: auto; font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: 999px; white-space: nowrap; max-width: 55%; overflow: hidden; text-overflow: ellipsis; }
+    .af-badge[data-l="verified"] { background: #E3F5EC; color: #087A55; }
+    .af-badge[data-l="one"] { background: #EAF2FB; color: #0066CC; }
+    .af-badge[data-l="check"] { background: #FFF3DC; color: #A15C00; }
+    .af-badge[data-l="user"] { background: #F2F2F7; color: #48484A; }
+    input.af-need, select.af-need { border-color: #E0A100 !important; }
+    #afNote { margin: 8px 0 12px; }
+    .card-header .card-title > :not(.ct-n) { min-width: 0; }
+    @media (max-width: 380px) { .card-header .card-title { font-size: 15px; } .card-header { padding: 12px 14px; } }
+
+    /* ---- Icon SVG đồng bộ (thay emoji) ---- */
+    .ic { pointer-events: none; width: 18px; height: 18px; display: inline-block; flex: 0 0 auto; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .ct-n .ic { width: 16px; height: 16px; vertical-align: -2px; }
+
+    /* ---- Chuyển động nhẹ, tôn trọng thiết lập giảm chuyển động ---- */
+    .tab.active { animation: tabIn .18s var(--ease); }
+    @keyframes tabIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+    /* màn hình ngang (932 × 430): giữ lề an toàn hai bên tai thỏ */
+    @media (orientation: landscape) and (max-height: 500px) { .topbar { padding-top: calc(6px + var(--safe-t)); padding-bottom: 6px; } }
   </style>
 </head>
 <body>
@@ -721,7 +883,7 @@
       <div class="tpl-banner" id="tplBanner" hidden>
         <b>Lần đầu sử dụng: mở khoá mẫu CIF V8</b>
         <span>Mẫu Excel CIF được khoá bằng mã. Nhập mã mở khoá một lần, app ghi nhớ trên máy này.</span>
-        <div class="tpl-unlock"><input type="password" id="tplCode" placeholder="Nhập mã mở khoá" autocomplete="off" autocapitalize="characters"><button type="button" class="tpl-btn" onclick="TplStore.unlock(document.getElementById('tplCode'))">🔓 Mở khoá</button></div>
+        <div class="tpl-unlock"><input type="password" id="tplCode" placeholder="Nhập mã mở khoá" autocomplete="off" autocapitalize="characters"><button type="button" class="tpl-btn" onclick="TplStore.unlock(document.getElementById('tplCode'))"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.2"/><path d="M8 11V7.5a4 4 0 0 1 7.6-1.8"/></svg> Mở khoá</button></div>
         <label class="tpl-alt">hoặc chọn tệp mẫu .xlsx có trong máy<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="TplStore.pick(this)" hidden></label>
       </div>
 #@end
@@ -749,8 +911,8 @@
             </button>
             <div class="qcam-bar">
               <button type="button" class="qc-on" id="qcBtnOn" onclick="QCam.toggle()">▶ Bật Camera</button>
-              <button type="button" class="qc-b" onclick="QCam.flip()">🔄 Đổi cam</button>
-              <button type="button" class="qc-b" id="qcBtnTorch" onclick="QCam.torch()">🔦 Đèn</button>
+              <button type="button" class="qc-b" onclick="QCam.flip()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 9.5A8 8 0 0 0 5.6 6.8L4 8.5M4 4.5v4h4M4.5 14.5a8 8 0 0 0 13.9 2.7l1.6-1.7M20 19.5v-4h-4"/></svg> Đổi cam</button>
+              <button type="button" class="qc-b" id="qcBtnTorch" onclick="QCam.torch()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v3.5l-2 3V21h-4V9.5l-2-3z"/><path d="M12 13.5v2"/></svg> Đèn</button>
             </div>
             <div class="qcam-view" id="qcView">
               <video id="qcVideo" autoplay playsinline muted></video>
@@ -758,15 +920,15 @@
               <div class="qc-count" id="qcCount"></div>
               <div class="qc-status" id="qcStatus">Bấm ▶ Bật Camera để quét liên tục</div>
             </div>
-            <div class="qc-note" id="qcNote"><div class="qc-note-t">📷 Camera chưa được cho phép. Vào Cài đặt iPhone → Safari → Camera → chọn Hỏi hoặc Cho phép, rồi bấm Thử lại. Hoặc dùng mục 2 (chụp 2 mặt thẻ).</div><div class="qc-note-b"><button type="button" onclick="QCam.retry()">Thử lại camera</button></div></div>
+            <div class="qc-note" id="qcNote"><div class="qc-note-t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.8-2.5h6.4L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg> Camera chưa được cho phép. Vào Cài đặt iPhone → Safari → Camera → chọn Hỏi hoặc Cho phép, rồi bấm Thử lại. Hoặc dùng mục 2 (chụp 2 mặt thẻ).</div><div class="qc-note-b"><button type="button" onclick="QCam.retry()">Thử lại camera</button></div></div>
             <div class="qcam-tools">
-              <label class="qc-tool qc-lib">📁 Đọc QR từ ảnh<input type="file" accept="image/*" multiple onchange="handlePhotoInput(event)" hidden></label>
-              <button type="button" class="qc-tool" onclick="QCam.pasteImg()">📋 Dán ảnh</button>
+              <label class="qc-tool qc-lib"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2 2 0 0 1 5 5.5h4l2 2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Đọc QR từ ảnh<input type="file" accept="image/*" multiple onchange="handlePhotoInput(event)" hidden></label>
+              <button type="button" class="qc-tool" onclick="QCam.pasteImg()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="12" height="16" rx="2"/><path d="M9.5 3.5h5v3h-5z"/></svg> Dán ảnh</button>
             </div>
             <div class="qcam-opts">
               <label class="qc-zoom">Phóng <input type="range" id="qcZoom" min="1" max="3" step="0.1" value="1" oninput="QCam.setZoom(this.value)"><span id="qcZoomVal">1.0×</span></label>
-              <label class="qc-chip"><input type="checkbox" id="qcAuto" checked onchange="QCam.setOpt('optAutoSave', this.checked)"><span>⚡ Tự thêm vào DS</span></label>
-              <label class="qc-chip"><input type="checkbox" id="qcBeep" checked onchange="QCam.setOpt('optBeep', this.checked)"><span>🔔 Tiếng bíp</span></label>
+              <label class="qc-chip"><input type="checkbox" id="qcAuto" checked onchange="QCam.setOpt('optAutoSave', this.checked)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13.5h6l-1 7.5 8-11h-6z"/></svg> Tự thêm vào DS</span></label>
+              <label class="qc-chip"><input type="checkbox" id="qcBeep" checked onchange="QCam.setOpt('optBeep', this.checked)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg> Tiếng bíp</span></label>
             </div>
           </div>
 #@end
@@ -798,7 +960,7 @@
 #@web
           <button type="button" class="btn btn-accent smartcam-open" onclick="openSmartCam('front')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-            <span><b>📷 Camera chụp 2 mặt — tự căn khung</b><small>Tự chụp khi thẻ thẳng, vừa khung &amp; nét → bản A4 đẹp, đúng viền</small></span>
+            <span><b>Camera chụp 2 mặt — tự căn khung</b><small>Tự chụp khi thẻ thẳng, vừa khung &amp; nét → bản A4 đẹp, đúng viền</small></span>
           </button>
 #@end
           <div class="lib-sec">
@@ -856,8 +1018,8 @@
           <div class="notice" id="capNotice"></div>
                   </div>
           <div class="lib-row">
-            <label class="lib-btn">🖼 Mặt trước từ thư viện<input type="file" accept="image/*" onchange="handleSideInput(event, 'front')" /></label>
-            <label class="lib-btn">🖼 Mặt sau từ thư viện<input type="file" accept="image/*" onchange="handleSideInput(event, 'back')" /></label>
+            <label class="lib-btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 15.5l-4.5-4.5L7 19.5"/></svg> Mặt trước từ thư viện<input type="file" accept="image/*" onchange="handleSideInput(event, 'front')" /></label>
+            <label class="lib-btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 15.5l-4.5-4.5L7 19.5"/></svg> Mặt sau từ thư viện<input type="file" accept="image/*" onchange="handleSideInput(event, 'back')" /></label>
           </div>
 #@claude
           <button type="button" class="btn btn-accent smartcam-open" onclick="openSmartCam('front')">
@@ -1031,7 +1193,7 @@
             <button type="button" class="btn btn-primary" onclick="shareOrDownloadExcel(false)">Tải Excel mẫu mở CIF</button>
             <button type="button" class="btn" onclick="shareOrDownloadSummaryExcel(false)">Bảng tổng hợp</button>
             <button type="button" class="btn" onclick="exportCSV()">Tải CSV</button>
-            <button type="button" class="btn btn-a4" onclick="downloadAllA4()">📄 PDF A4 cả lô</button>
+            <button type="button" class="btn btn-a4" onclick="downloadAllA4()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg> PDF A4 cả lô</button>
             <button type="button" class="btn" onclick="backupRecords()">Sao lưu (.json)</button>
             <button type="button" class="btn" onclick="pickRestoreFile()">Khôi phục từ tệp</button>
             <button type="button" class="btn btn-danger wide" onclick="clearAllRecords()">Xóa toàn bộ danh sách</button>
@@ -1052,17 +1214,17 @@
     <section class="tab" id="tabA4">
       <div class="lot-bar"></div>
       <div class="card">
-        <div class="card-header"><div class="card-title"><span class="ct-n">📄</span>Kho bản photo A4</div><span class="a4-count" id="a4Count"></span></div>
+        <div class="card-header"><div class="card-title"><span class="ct-n"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>Kho bản photo A4</div><span class="a4-count" id="a4Count"></span></div>
         <div class="card-body">
           <div class="a4-bar">
             <input type="search" id="a4Search" placeholder="Tìm tên / số CCCD…" oninput="renderA4Tab()" />
             <label class="a4-all"><input type="checkbox" id="a4SelAll" onchange="a4SelectAll(this.checked)" /> Chọn tất cả</label>
           </div>
           <div class="a4-actions">
-            <button type="button" class="btn btn-accent btn-sm" onclick="a4ExportPDF()">⬇ Tải PDF <span id="a4SelN"></span></button>
-            <button type="button" class="btn btn-sm" onclick="a4ExportJPG()">🖼 Tải JPG</button>
+            <button type="button" class="btn btn-accent btn-sm" onclick="a4ExportPDF()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> Tải PDF <span id="a4SelN"></span></button>
+            <button type="button" class="btn btn-sm" onclick="a4ExportJPG()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 15.5l-4.5-4.5L7 19.5"/></svg> Tải JPG</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="a4DeleteSel()">Xoá đã chọn</button>
-            <button type="button" class="btn btn-sm a4-org" onclick="a4EditOrg()">✎ Đơn vị, người ký &amp; tên tệp</button>
+            <button type="button" class="btn btn-sm a4-org" onclick="a4EditOrg()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg> Đơn vị, người ký &amp; tên tệp</button>
             <label class="a4-split"><input type="checkbox" id="a4Split" onchange="a4SetSplit(this.checked)"> Mỗi khách 1 tệp (đặt theo tên)</label>
           </div>
           <div class="a4-grid" id="a4Grid"></div>
@@ -1077,7 +1239,7 @@
   <!-- Bottom navigation -->
   <div class="sheet-ov" id="optOverlay" hidden onclick="closeSettings()"></div>
   <div class="card opt-sheet" id="optSheet" role="dialog" aria-label="Cài đặt">
-        <div class="card-header"><div class="card-title"><span class="ct-n ct-o">⚙︎</span>Cài đặt quét</div><button type="button" class="btn btn-sm btn-accent" onclick="closeSettings()">Xong</button></div>
+        <div class="card-header"><div class="card-title"><span class="ct-n ct-o"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M2.5 12h3M18.5 12h3M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></span>Cài đặt quét</div><button type="button" class="btn btn-sm btn-accent" onclick="closeSettings()">Xong</button></div>
         <div class="card-body">
 #@claude
           <div class="switch-row net-row" id="netRow">
@@ -1113,7 +1275,7 @@
             <label class="switch"><input type="checkbox" id="optA4Review" onchange="saveOptions()"><span></span></label>
           </div>
           <div class="switch-row">
-            <div class="lbl">Phiên bản app<small id="appVer">18/12/2026 (bản 10)</small></div>
+            <div class="lbl">Phiên bản app<small id="appVer">19/12/2026 (bản 15)</small></div>
           </div>
         <div class="opt-sec">Đọc bằng AI</div>
         <div class="ai-bar">
@@ -1156,12 +1318,14 @@
     </div>
     <div class="ce-tabs" id="ceTabs"><button type="button" id="ceTabF" onclick="CropEd.side('front')">Mặt trước</button><button type="button" id="ceTabB" onclick="CropEd.side('back')">Mặt sau</button></div>
     <div class="ce-stage" id="ceStage"><canvas id="ceCanvas"></canvas></div>
-    <div class="ce-hint">Máy đã tự chọn 4 góc thẻ. Lệch thì kéo vòng tròn (góc) hoặc chấm vàng (cạnh).</div>
+    <div class="ce-hint">Máy đã tự chọn 4 góc thẻ. Lệch thì kéo vòng tròn (góc) hoặc chấm vàng (cạnh). Cạnh tô đỏ là cạnh máy chưa chắc.</div>
     <div class="ce-bar">
       <button type="button" onclick="CropEd.rotate(-90)"><b>↺</b>Trái</button>
       <button type="button" onclick="CropEd.rotate(90)"><b>↻</b>Phải</button>
-      <button type="button" onclick="CropEd.full()"><b>⛶</b>Toàn ảnh</button>
-      <button type="button" onclick="CropEd.auto()"><b>◎</b>Tự động</button>
+      <button type="button" onclick="CropEd.full()"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></b>Toàn ảnh</button>
+      <button type="button" onclick="CropEd.auto()"><b>◎</b>Căn lại tự động</button>
+      <button type="button" onclick="CropEd.undo()"><b>↶</b>Hoàn tác</button>
+      <button type="button" id="ceOrig" onclick="CropEd.original()"><b>▣</b>Xem ảnh gốc</button>
       <button type="button" class="ce-done" onclick="CropEd.done()">Xong ›</button>
     </div>
   </div>
@@ -1567,7 +1731,133 @@
       toast("Ngày hết hạn: " + exp, "ok");
     }
 
+    const ALT_INP = { cccd: "inpCCCD", nameVN: "inpNameVN", dob: "inpDOB", issueDate: "inpIssueDate", expiryDate: "inpExpiryDate", address: "inpAddress", origin: "inpOrigin" };
+    /* =========================================================================
+       TỰ ĐIỀN "THÔNG TIN THẺ" NGAY KHI ĐỌC ĐƯỢC (QR / chữ in / MRZ / AI)
+       - Có kết quả đầu tiên: tự chuyển sang tab Thông tin và điền thẳng vào ô.
+       - Ô người dùng đã gõ / đã xoá: giữ nguyên, không ghi đè; ô đang có con trỏ: không đụng.
+       - Thay / chụp lại 1 mặt: ô điền tự động chỉ dựa trên ảnh cũ bị xoá; ô còn được ảnh kia xác nhận vẫn giữ.
+       - Hai nguồn khác nhau: ô để trống, hiện các phương án ngay dưới ô để chọn.
+       - Chỉ điền, KHÔNG tự lưu. Không đụng số điện thoại, nghề nghiệp, lô.
+       ========================================================================= */
+    const AF_MAP = { nameVN: "inpNameVN", cccd: "inpCCCD", dob: "inpDOB", gender: "inpGender", issueDate: "inpIssueDate", expiryDate: "inpExpiryDate", address: "inpAddress", origin: "inpOrigin", oldID: "inpOldID" };
+    const AF = { auto: {}, user: new Set(), shown: false, src: "", writing: false, firstAt: 0 };
+    function afReset() { AF.auto = {}; AF.user = new Set(); AF.shown = false; AF.src = ""; AF.liveQR = ""; afClearUI(); }
+    // thẻ mới: xoá các ô của thẻ trước do máy điền hoặc người dùng sửa trong lúc làm thẻ đó (không đụng SĐT, nghề, lô)
+    function afNewCard() {
+      if (editingId === null) for (const [k, id] of Object.entries(AF_MAP)) {
+        const el = document.getElementById(id); if (!el || k === "gender") continue;
+        if (AF.auto[k] && el.value === AF.auto[k].v) el.value = ""; else if (AF.user.has(k)) el.value = "";
+      }
+      if (AF.auto.nameVN || AF.user.has("nameVN")) { const n = document.getElementById("inpNameNoAccent"); if (n && !AF.user.has("nameNoAccent")) n.value = ""; }
+      afReset();
+    }
+    function afClearUI() { document.querySelectorAll(".af-alt").forEach(e => e.remove()); document.querySelectorAll(".af-badge").forEach(e => e.remove()); document.querySelectorAll(".af-need").forEach(e => e.classList.remove("af-need")); const n = document.getElementById("afNote"); if (n) n.hidden = true; }
+    // người dùng gõ / xoá / chọn -> đánh dấu ô do người dùng quyết
+    document.addEventListener("input", (e) => { const id = e.target && e.target.id; for (const [k, v] of Object.entries(AF_MAP)) if (v === id) { AF.user.add(k); afBadge(k); } if (id === "inpNameNoAccent") AF.user.add("nameNoAccent"); }, true);
+    document.addEventListener("change", (e) => { const id = e.target && e.target.id; if (id === "inpGender") AF.user.add("gender"); }, true);
+    document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("#btnCardCCCD, #btnCardCC"); if (b) AF.user.add("cardType"); }, true);
+    const afFmt = (k, v) => { if (!v) return ""; if (k === "expiryDate" && isKTH(v)) return KTH_TEXT; return String(v); };
+    // 2 nguồn độc lập khớp nhau -> "Đã đối chiếu"; 1 nguồn rõ -> điền, ghi nguồn; còn lại -> "Cần kiểm tra"
+    function afLevel(r, k) {
+      if (!r || !r[k]) return "check";
+      const src = (r.src && r.src[k]) || "";
+      if (r.ok && r.ok[k] && /\+|khớp/.test(src)) return "verified";
+      return r.ok && r.ok[k] ? "one" : "check";
+    }
+    function afBadge(k, r) {
+      const el = document.getElementById(AF_MAP[k]); if (!el) return;
+      const lab = document.querySelector(`label[for="${AF_MAP[k]}"]`) || (el.closest(".field") && el.closest(".field").querySelector(".field-label"));
+      if (!lab) return;
+      let b = lab.querySelector(".af-badge"); if (!b) { b = document.createElement("span"); b.className = "af-badge"; lab.appendChild(b); }
+      if (AF.user.has(k)) { b.textContent = "Bạn đã sửa"; b.dataset.l = "user"; el.classList.remove("af-need"); return; }
+      // ô không bắt buộc (CMND cũ, quê quán) để trống mà không có phương án: không đánh dấu
+      const rr = r || ocrMerged || {};
+      if ((k === "oldID" || k === "origin") && !rr[k] && !((rr.alts || {})[k] || []).length) { b.remove(); el.classList.remove("af-need"); return; }
+      const lv = afLevel(r || ocrMerged, k), src = ((r || ocrMerged || {}).src || {})[k] || "";
+      b.textContent = lv === "verified" ? "✓ Đã đối chiếu" : lv === "one" ? "1 nguồn: " + src.split(/[•(—]/)[0].trim() : "Cần kiểm tra";
+      b.title = src; b.dataset.l = lv; el.classList.toggle("af-need", lv === "check");
+    }
+    function afAlts(k, list) {
+      const el = document.getElementById(AF_MAP[k]); if (!el) return;
+      let box = el.parentElement.querySelector(`.af-alt[data-for="${k}"]`);
+      if (!list || !list.length || AF.user.has(k)) { if (box) box.remove(); return; }
+      if (!box) { box = document.createElement("div"); box.className = "alt-row af-alt"; box.dataset.for = k; el.insertAdjacentElement("afterend", box); }
+      const fd = (v) => /^\d{8}$/.test(v) ? `${v.slice(6)}/${v.slice(4, 6)}/${v.slice(0, 4)}` : isKTH(v) ? "KHÔNG THỜI HẠN" : v;
+      box.innerHTML = list.map((a, i) => `<button type="button" class="alt-chip" data-k="${k}" data-i="${i}">${escapeHTML(fd(a.v))}<small>${escapeHTML(a.src || "")}</small></button>`).join("");
+    }
+    // ghi chú trên đầu tab Thông tin: đang đọc / 2 ảnh lệch / cần xác nhận
+    function afNote(html, kind) {
+      let n = document.getElementById("afNote");
+      if (!n) { const ref = document.getElementById("refImgs"); if (!ref) return; n = document.createElement("div"); n.id = "afNote"; n.className = "check-panel"; ref.insertAdjacentElement("afterend", n); }
+      if (!html) { n.hidden = true; return; }
+      n.hidden = false; n.className = "check-panel " + (kind || "warn"); n.innerHTML = html;
+    }
+    function autoFillFromScan() {
+      if (editingId !== null) return;   // đang sửa hồ sơ đã lưu: không tự điền đè
+      const st = sideState.state;
+      if (st === "mismatch") {
+        afNote(`<div class="ck-head">✖ Ảnh mới không cùng một thẻ với ảnh trước — đã dừng, không điền dữ liệu của ảnh mới.</div><div class="ck-row error"><span>Sang tab Quét, chạm vào mặt bị nhầm để chụp lại.</span><button type="button" class="btn btn-sm" onclick="showTab('scan')">Chụp lại</button></div>`, "err");
+        return;
+      }
+      if (needConfirm()) {
+        afNote(`<div class="ck-head">⚠ Chưa đủ căn cứ để biết 2 ảnh là cùng một thẻ — ảnh mới chưa được điền.</div><div class="ck-row warn"><span>Xem 2 ảnh ở trên: đúng của cùng một người thì xác nhận.</span><button type="button" class="btn btn-sm" onclick="confirmSides(); autoFillFromScan();">Đúng, cùng một thẻ</button></div>`, "warn");
+        return;
+      }
+      const r = ocrMerged; if (!r) return;
+      if (AF.liveQR && r.cccd && r.cccd !== AF.liveQR) {
+        afNote(`<div class="ck-head">✖ Ảnh vừa chụp có số ${escapeHTML(r.cccd)}, khác số mã QR vừa quét (${escapeHTML(AF.liveQR)}) — không điền.</div>`, "err"); return;
+      }
+      const present = [sides.front, sides.back];
+      let n = 0;
+      AF.writing = true;
+      try {
+        for (const [k, id] of Object.entries(AF_MAP)) {
+          const el = document.getElementById(id); if (!el) continue;
+          const v = afFmt(k, r[k]);
+          if (!AF.user.has(k) && document.activeElement !== el) {
+            if (v) { if (k === "gender" ? el.value !== v : el.value !== v) el.value = v; AF.auto[k] = { v, sides: present }; n++; }
+            // giá trị tự điền trước đây chỉ dựa trên ảnh nay đã thay / gỡ -> xoá; không bao giờ ghi đè ô bằng chuỗi rỗng khác
+            else if (AF.auto[k] && el.value === AF.auto[k].v && AF.auto[k].sides.some((sd, i) => sd && sd !== present[i])) { el.value = ""; delete AF.auto[k]; }
+
+          }
+          afBadge(k, r); afAlts(k, (r.alts || {})[k]);
+        }
+        if (r.nameVN && !AF.user.has("nameVN") && !AF.user.has("nameNoAccent")) { const na = document.getElementById("inpNameNoAccent"); if (na && document.activeElement !== na) na.value = toNameNoAccent(document.getElementById("inpNameVN").value); }
+        if (r.cardType && !AF.user.has("cardType")) setCardType(r.cardType);
+        if (!AF.user.has("cccd") && r.cccd && document.activeElement !== document.getElementById("inpCCCD")) handleCCCDInput();
+        if (r.gender && !AF.user.has("gender")) setVal("inpGender", r.gender);
+        if (typeof cifAutoPlace === "function") cifAutoPlace(false);   // chỉ gợi ý địa bàn CIF, không sửa địa chỉ gốc
+        formThumb = r.thumb || formThumb || ""; formThumbBack = r.thumbBack || formThumbBack || "";
+      } finally { AF.writing = false; }
+      const busy = readingNow() > 0;
+      const open = Object.keys(r.alts || {}).filter(k => (r.alts[k] || []).length && !AF.user.has(k));
+      afNote(busy ? `<div class="ck-head">Đang đọc / đối chiếu thêm trên ảnh… các ô sẽ tự bổ sung. Bạn vẫn sửa được bình thường.</div>`
+        : open.length ? `<div class="ck-head">⚠ ${open.length} ô có 2 cách đọc khác nhau — chọn phương án dưới ô hoặc gõ lại.</div>` : "", busy ? "info" : "warn");
+      if (typeof scheduleCheck === "function") scheduleCheck();
+      if (n && !AF.shown) { AF.shown = true; AF.firstAt = performance.now(); AF.cameFromScan = true; if (!document.getElementById("tabForm").classList.contains("active")) showTab("form"); }
+    }
+    // chọn phương án ngay dưới ô trong tab Thông tin
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest(".af-alt .alt-chip"); if (!b || !ocrMerged) return;
+      const k = b.dataset.k, a = ((ocrMerged.alts || {})[k] || [])[+b.dataset.i]; if (!a) return;
+      userPick[k] = a.v; const el = document.getElementById(AF_MAP[k]); if (el) el.value = afFmt(k, a.v);
+      AF.user.add(k); mergeSides(); renderOcrResult(); saveDraft();
+    });
+    // còn ô mâu thuẫn chưa giải quyết (ô vẫn trống, chưa chọn / chưa gõ)
+    function afOpenConflicts() {
+      const r = ocrMerged; if (!r || editingId !== null) return [];
+      return Object.keys(r.alts || {}).filter(k => (r.alts[k] || []).length && AF_MAP[k] && !AF.user.has(k) && !document.getElementById(AF_MAP[k]).value);
+    }
+
     function fillForm(rec) {
+      // ô còn nhiều cách đọc: để trống, ghi các phương án vào chữ mờ để người dùng chọn / gõ
+      for (const id of Object.values(ALT_INP)) { const el = document.getElementById(id); if (el && el.dataset.ph0 !== undefined) { el.placeholder = el.dataset.ph0; delete el.dataset.ph0; el.classList.remove("need-check"); } }
+      for (const [k, list] of Object.entries((rec && rec.alts) || {})) {
+        const el = document.getElementById(ALT_INP[k]); if (!el || !list || !list.length || rec[k]) continue;
+        el.dataset.ph0 = el.placeholder || ""; el.classList.add("need-check");
+        el.placeholder = "Cần kiểm tra: " + list.map(a => /^\d{8}$/.test(a.v) ? `${a.v.slice(6)}/${a.v.slice(4, 6)}/${a.v.slice(0, 4)}` : a.v).join(" hoặc ");
+      }
       setVal("inpNameVN", rec.nameVN);
       setVal("inpNameNoAccent", rec.nameNoAccent || toNameNoAccent(rec.nameVN));
       setVal("inpCCCD", rec.cccd);
@@ -1686,6 +1976,15 @@
       const data = readForm();
       if (!data.nameVN && !data.nameNoAccent) { toast("Vui lòng nhập Họ và tên", "warn"); return; }
       if (!/^\d{12}$/.test(data.cccd)) { toast("Số CCCD phải đủ 12 chữ số", "warn"); return; }
+      // hồ sơ đang quét: chặn lưu khi 2 ảnh lệch thẻ / chưa xác nhận / còn ô mâu thuẫn chưa chọn
+      if (editingId === null && (sides.front || sides.back)) {
+        if (sideState.state === "mismatch") { toast("Ảnh mặt sau không cùng thẻ — chụp lại hoặc bấm Thẻ mới trước khi lưu", "warn"); return; }
+        if (needConfirm()) { toast("Xác nhận 2 ảnh là cùng một thẻ trước khi lưu", "warn"); return; }
+        const oc = afOpenConflicts();
+        if (oc.length) { toast(`Còn ${oc.length} ô có 2 cách đọc khác nhau — chọn phương án hoặc gõ lại trước khi lưu`, "warn"); const el = document.getElementById(AF_MAP[oc[0]]); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+        if (ocrMerged && ocrMerged.cccd && data.cccd !== ocrMerged.cccd && !AF.user.has("cccd")) { toast("Số CCCD trong ô khác số đọc trên thẻ — kiểm tra lại", "warn"); return; }
+
+      }
       if (!(await confirmCheckBeforeSave())) return;
 
       let old = editingId !== null ? recordsList.find(r => r.id === editingId) : null;
@@ -1719,10 +2018,12 @@
       renderList();
       toast(`${wasEditing ? "Đã cập nhật" : "Đã lưu"}: ${data.nameVN}`, "ok");
       feedback();
-      if (wasEditing) showTab("list");
+      afReset();
+      if (wasEditing) showTab("list"); else if (AF.cameFromScan) { AF.cameFromScan = false; showTab("scan"); }
     }
 
     function clearForm(silent) {
+      if (typeof afReset === "function") afReset();
       ["inpNameVN", "inpNameNoAccent", "inpCCCD", "inpDOB", "inpIssueDate", "inpExpiryDate", "inpAddress", "inpOrigin", "inpFileName", "inpOldID", "mrzInput"].forEach(id => setVal(id, ""));
       setVal("inpGender", "Nam");
       fillCifFields(null);
@@ -3435,7 +3736,7 @@
 
       const MINORITY = /[\u0306\u030C]/; // dấu kiểu Ba Na, Gia Rai (ĕ ŏ ŭ ě...) — giữ nguyên
       let DICT = null, DICTBASE = null, NAMEPREF = null, DICTCANON = null;
-      const NAME_SYL = ("Nguyễn Trần Lê Phạm Hoàng Huỳnh Phan Vũ Võ Đặng Bùi Đỗ Hồ Ngô Dương Lý Đinh Đoàn Trịnh Lâm Mai Cao Lương Trương Hà Tạ Lưu Kiều Văn Thị Đức Minh Ngọc Thanh Thành Hữu Kim Anh Hồng Thu Thủy Thùy Hoa Hòa Hương Lan Linh Nga Nhung Phương Quỳnh Trang Yến An Bình Cường Dũng Đạt Duy Giang Hải Hậu Hiếu Hùng Huy Khánh Khoa Long Luân Nam Nghĩa Phong Phúc Quang Quân Sơn Tài Tâm Thắng Thảo Thịnh Tiến Toàn Trung Tuấn Tùng Việt Vinh Xuân Bảo Châu Chi Diệp Diệu Duyên Hân Hằng Hạnh Hảo Hiền Hiệp Hoài Huệ Khang Khôi Kiên Liên Loan Lộc Lợi My Ngân Nhân Nhật Nhi Như Oanh Phát Phú Quốc Quý Sang Tân Thắm Thiện Thơ Thông Thuận Thức Thương Tín Tình Trâm Trí Trọng Trúc Tuyết Uyên Vy Lực Mạnh Thái Tú Đăng Đông Đào Điệp Đạo Định Đoàn Ánh Ân Ấn Ý Ơn Ưng").split(" ");
+      const NAME_SYL = ("Nguyễn Trần Lê Phạm Hoàng Huỳnh Phan Vũ Võ Đặng Bùi Đỗ Hồ Ngô Dương Lý Đinh Đoàn Trịnh Lâm Mai Cao Lương Trương Hà Tạ Lưu Kiều Văn Thị Đức Minh Ngọc Thanh Thành Hữu Kim Anh Hồng Thu Thủy Thùy Hoa Hòa Hương Lan Linh Nga Nhung Phương Quỳnh Trang Yến An Bình Cường Dũng Đạt Duy Giang Hải Hậu Hiếu Hùng Huy Khánh Khoa Long Luân Nam Nghĩa Phong Phúc Quang Quân Sơn Tài Tâm Thắng Thảo Thịnh Tiến Toàn Trung Tuấn Tùng Việt Vinh Xuân Bảo Châu Chi Diệp Diệu Duyên Hân Hằng Hạnh Hảo Hiền Hiệp Hoài Huệ Khang Khôi Kiên Liên Loan Lộc Lợi My Ngân Nhân Nhật Nhi Như Oanh Phát Phú Quốc Quý Sang Tân Thắm Thiện Thơ Thông Thuận Thức Thương Tín Tình Trâm Trí Trọng Trúc Tuyết Uyên Vy Lực Mạnh Thái Tú Đăng Đông Đào Điệp Đạo Định Đoàn Ánh Ân Ấn Ý Ơn Ưng" + " Mỹ Thúy Huyền Phượng Quế Quyên Thư Trinh Trường Vân Vĩnh Bích Lệ Liễu Lụa Mận Nguyệt Nhàn Nhạn Phấn Sương Thoa Thơm Tố Trà").split(" ");
       function buildDict() {
         if (DICT) return;
         DICT = new Set(); DICTBASE = new Map(); NAMEPREF = new Map(); DICTCANON = new Set();
@@ -3583,10 +3884,20 @@
         if (A.length === B.length) {
           buildDict();
           for (let k = 0; k < A.length; k++) if (lev(A[k], B[k]) >= 2 && A[k].length >= 2 && DICTBASE.has(A[k])) return null;
-        }
+          // CHỈ SỬA KHI CÓ CĂN CỨ: âm tiết đọc được đã là chữ Việt đúng chính tả (có dấu) mà khác địa danh
+          // -> giữ nguyên ("Hợp Thành" không thành "Hợp Thịnh", "Tuy An" không thành "Tú An");
+          // âm tiết lạ (chữ dân tộc "Hring", chữ đọc lỗi) chỉ sửa khi lệch đúng 1 ký tự ("Đăk Hring" không thành "Đăk Rong")
+          build();
+          const orig = String(text).normalize("NFC").trim().split(/\s+/).map(w => w.toLowerCase().replace(/[^\p{L}]/gu, ""));
+          for (let k = 0; k < A.length; k++) {
+            if (A[k] === B[k]) continue;
+            if (orig.length === A.length && orig[k] && VALID.has(orig[k])) return null;
+            if (lev(A[k], B[k]) > 1) return null;
+          }
+        } else if (bd > 1) return null;
         return best;
       }
-      const SPLIT_BEFORE = ["thi xa", "thanh pho", "thi tran", "khu pho", "phuong", "huyen", "tinh", "quan", "xa", "thon"];
+      const SPLIT_BEFORE = ["thi xa", "thanh pho", "thi tran", "khu pho", "phuong", "huyen", "tinh", "quan", "xa", "thon", "tp", "tx"];
       function fixAddress(t) {
         // 1) chèn dấu phẩy trước đơn vị hành chính bị mất phẩy ("... Huế Phương Tây Sơn" -> "... Huế, Phường Tây Sơn")
         const toks = fixText(t, true).replace(/\.\s+(?=[\p{Lu}\d])/gu, ", ").replace(/\s+/g, " ").trim().split(" ");
@@ -3601,7 +3912,7 @@
             const prev = strip(out[out.length - 1]).replace(/[^a-z]/g, "");
             // "Lang" trong "Sơn Lang" là tên, chỉ "Làng" mới là từ hành chính
             const isLang = prev === "lang" && out[out.length - 1].toLowerCase().normalize("NFC").replace(/[^\p{L}]/gu, "") === "làng";
-            if (!["thi", "thanh", "khu", "tieu", "xa", "pho", "tran", "huyen", "phuong", "tinh", "quan", "thon", "so", "to"].includes(prev) && (prev !== "lang" || !isLang)) out[out.length - 1] += ",";
+            if (!["thi", "thanh", "khu", "tieu", "xa", "pho", "tran", "huyen", "phuong", "tinh", "quan", "thon", "so", "to", "tp", "tx", "tt"].includes(prev) && (prev !== "lang" || !isLang)) out[out.length - 1] += ",";
           }
           out.push(toks[i]);
         }
@@ -4188,8 +4499,12 @@
     }
 
     const OcrPool = (() => {
-      let workers = [], ok = false, tried = false, seq = 0;
+      // Luồng phụ đọc chữ: tạo 1 lần khi cần, dùng lại cho cả lô; mỗi luồng chỉ làm 1 việc một lúc.
+      // Quá giờ hoặc lỗi -> huỷ luồng đó, lần này đọc trên luồng chính (thử lại), lần sau tự tạo luồng mới.
+      // Không dùng 3 phút hoặc rời trang -> đóng hết luồng để trả bộ nhớ cho iPhone.
+      let workers = [], ok = false, tried = false, seq = 0, url = "", idleT = 0, lock = Promise.resolve();
       const pending = new Map();
+      const IDLE_MS = 180000;
       function vieSource() {
         for (const sc of document.scripts) {
           const t = sc.textContent || "", a = t.indexOf("const VieOCR = (function () {");
@@ -4199,12 +4514,20 @@
         }
         return null;
       }
+      function stop() {
+        for (const w of workers) { try { w.terminate(); } catch (e) {} }
+        workers = []; ok = false; tried = false;
+        for (const [, p] of pending) p.no(new Error("stopped"));
+        pending.clear();
+      }
+      function touch() { clearTimeout(idleT); idleT = setTimeout(stop, IDLE_MS); }
       function init() {
         if (tried) return; tried = true;
         try {
           if (typeof Worker === "undefined" || typeof Blob === "undefined") return;
-          const src = vieSource(); if (!src) return;
-          const code = src + `
+          if (!url) {
+            const src = vieSource(); if (!src) return;
+            const code = src + `
             self.onmessage = (e) => {
               const d = e.data;
               if (d.warm) { self.postMessage({ id: d.id, warm: true }); return; }
@@ -4216,18 +4539,18 @@
               }
               self.postMessage({ id: d.id, out });
             };`;
-          const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+            url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+          }
           const hc = navigator.hardwareConcurrency || 2;
           const n = Math.max(1, Math.min(4, hc - 1));
           for (let k = 0; k < n; k++) {
             const w = new Worker(url);
             w.onmessage = (e) => { const p = pending.get(e.data.id); if (p) { pending.delete(e.data.id); p.ok(e.data); } };
-            w.onerror = () => { ok = false; for (const [id, p] of pending) p.no(new Error("worker")); pending.clear(); };
+            w.onerror = () => stop();   // luồng hỏng: đóng hết, lần sau tạo lại
             workers.push(w);
           }
-          // khởi động thử: luồng nào trả lời được mới dùng
-          Promise.all(workers.map(w => call(w, { warm: true }, 8000))).then(() => { ok = true; }).catch(() => { ok = false; });
-        } catch (e) { ok = false; }
+          Promise.all(workers.map(w => call(w, { warm: true }, 8000))).then(() => { ok = true; touch(); }).catch(() => stop());
+        } catch (e) { stop(); }
       }
       function call(w, msg, ms) {
         return new Promise((ok_, no) => {
@@ -4237,26 +4560,35 @@
           w.postMessage(msg);
         });
       }
-      // đọc các dòng song song; trả mảng kết quả theo đúng thứ tự, hoặc null để đọc tuần tự
+      // đọc các dòng song song; trả mảng kết quả theo đúng thứ tự, hoặc null để đọc tuần tự trên luồng chính
       async function readLines(gray, W, H, lines) {
+        if (!tried) init();
         if (!ok || !workers.length || lines.length < 3) return null;
-        // chia đều cho các luồng phụ + luồng chính cũng đọc một phần
-        const G = workers.length + 1, groups = Array.from({ length: G }, () => []);
-        lines.forEach((l, i) => groups[i % G].push([i, { m: l.m, capH: l.capH, x0: l.x0, x1: l.x1, cy: l.cy }]));
+        // mỗi lần chỉ 1 lượt đọc dùng các luồng (mặt trước & mặt sau đọc cùng lúc thì xếp hàng)
+        let release; const prev = lock; lock = new Promise(r => release = r);
+        await prev;
         try {
-          const jobs = groups.slice(0, workers.length).map((g, k) => g.length ? call(workers[k], { gray, W, H, lines: g }, 20000) : Promise.resolve({ out: [] }));
+          if (!ok || !workers.length) return null;
+          touch();
+          const G = workers.length + 1, groups = Array.from({ length: G }, () => []);
+          lines.forEach((l, i) => groups[i % G].push([i, { m: l.m, capH: l.capH, x0: l.x0, x1: l.x1, cy: l.cy }]));
+          const ws = workers.slice();
+          const jobs = groups.slice(0, ws.length).map((g, k) => g.length ? call(ws[k], { gray, W, H, lines: g }, 20000) : Promise.resolve({ out: [] }));
           const mine = { out: [] };
           for (const [i, l] of groups[G - 1]) {
             let r; try { r = VieOCR.readLine(gray, W, H, l); } catch (e) { r = { text: "", conf: 0 }; }
             mine.out.push([i, { text: r.text, conf: r.conf, slope: r.slope, icpt: r.icpt }]);
           }
-          const res = (await Promise.all(jobs)).concat([mine]);
+          let res;
+          try { res = (await Promise.all(jobs)).concat([mine]); }
+          catch (e) { stop(); return null; }   // quá giờ / lỗi: huỷ luồng, đọc lại trên luồng chính
           const out = new Array(lines.length);
           for (const r of res) for (const [i, v] of r.out) out[i] = v;
           return out;
-        } catch (e) { return null; }
+        } finally { release(); }
       }
-      return { init, readLines, ready: () => ok, size: () => workers.length };
+      addEventListener("pagehide", stop);
+      return { init, readLines, stop, ready: () => ok, size: () => workers.length };
     })();
 
     const CardReader = (function () {
@@ -4959,9 +5291,11 @@
       // Gộp kết quả nhiều ảnh (mặt trước, mặt sau...) thành 1 hồ sơ
       function merge(results) {
         results = [].concat(...results.filter(Boolean).map(r => [r].concat(r.alt || [])));
-        const out = { src: {}, ok: {} };
+        const out = { src: {}, ok: {}, alts: {} };
         if (!results.length) return null;
         const set = (k, v, src, ok) => { out[k] = v; out.src[k] = src; out.ok[k] = !!ok; };
+        // giá trị chưa đủ căn cứ: để TRỐNG, đánh dấu "Cần kiểm tra" và đưa ra các phương án cho người dùng chọn
+        const ask = (k, why, opts) => { out[k] = ""; out.src[k] = why; out.ok[k] = false; const o = (opts || []).filter(x => x && x.v); if (o.length) out.alts[k] = o; };
         const F = (k) => { for (const r of results) if (r.fields && r.fields[k]) return r.fields[k]; return ""; };
         const qr = (results.find(r => r.qr) || {}).qr;
         const numsFront = [].concat(...results.map(r => (r.numbers || []).map(n => n.num)), results.map(r => r.fields && r.fields.number).filter(Boolean));
@@ -5081,8 +5415,11 @@
         else if (tIss && tIss !== out.dob && tIss !== out.expiryDate) set("issueDate", tIss, allDates.includes(tIss) ? "chữ in (2 lần đọc khớp)" : "chữ in", allDates.includes(tIss));
         else {
           const today = (() => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; })();
-          const c = allDates.filter(d => isValidYMD(d) && d !== out.dob && d !== out.expiryDate && d <= today && d >= "20120101" && (!out.dob || d > out.dob)).sort();
-          if (c.length) set("issueDate", c[0], "chữ in mặt sau", false);
+          // dự phòng: nhãn "Ngày, tháng, năm" đọc méo nhưng con số ngày vẫn đọc được trong dòng chữ -> lấy, báo VÀNG để xác nhận
+          const rowDates = [].concat(...results.map(r => (r.rows || []).map(x => parseDate(typeof x === "string" ? x : x && x.text)).filter(Boolean)));
+          const c = [...new Set(allDates.concat(rowDates))].filter(d => isValidYMD(d) && d !== out.dob && d !== out.expiryDate && d <= today && d >= "20120101" && (!out.dob || d > out.dob)).sort();
+          if (c.length === 1) set("issueDate", c[0], "chữ in mặt sau — kiểm tra lại", false);
+          else if (c.length > 1) { set("issueDate", c[0], `chữ in mặt sau (có ${c.length} ngày khác nhau) — kiểm tra lại`, false); out.alts.issueDate = c.slice(0, 3).map(v => ({ v, src: "chữ in mặt sau" })); }
         }
 
         // Ngày hết hạn theo luật (mốc 14 - 25 - 40 - 60 tuổi): điền khi không đọc được, đối chiếu khi đọc được
@@ -5090,6 +5427,7 @@
         if (ruleExp && out.dob && isValidYMD(out.dob) && out.issueDate && isValidYMD(out.issueDate)) {
           const want = ruleExp(out.dob, out.issueDate);
           // ngày hết hạn đọc được mà vô lý (trước ngày cấp / quá 100 tuổi) -> dùng ngày theo luật, đánh dấu kiểm tra
+          // ngày tính theo mốc tuổi chỉ là GỢI Ý (không tự điền): thẻ có thể cấp theo trường hợp riêng
           if (want && out.expiryDate && !isKTH(out.expiryDate) && (out.expiryDate <= out.issueDate || parseInt(out.expiryDate.slice(0, 4), 10) - parseInt(out.dob.slice(0, 4), 10) > 100)) {
             set("expiryDate", want, "tính theo mốc tuổi (ngày in trên thẻ đọc ra không hợp lệ — kiểm tra lại)", false);
           }
@@ -5207,7 +5545,7 @@
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "18/12/2026 (bản 10)";
+    const APP_VER = "19/12/2026 (bản 15)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
@@ -5438,8 +5776,18 @@
     const A4Store = mkA4Store("cccdA4_v1", "sheets");
     const A4Src = mkA4Store("cccdA4src_v1", "src");     // ảnh thẻ (đã thu nhỏ) + 4 góc -> để chỉnh góc lại bất cứ lúc nào
     let a4Keys = new Set(), a4PendingSrc = null, a4QrSrc = null;
-    const A4W = 1654, A4H = 2339, A4DPI = 200, MM = A4DPI / 25.4;
-    const CARD_W = Math.round(85.6 * MM), CARD_H = Math.round(54 * MM);
+    // Trang A4 dựng ở 300 dpi (mỗi mặt thẻ ~1011 × 638 điểm ảnh). Mọi vị trí tính bằng mm theo MỘT hàm a4Layout(),
+    // dùng chung cho xem trước, in và PDF (PDF đặt nguyên trang ảnh lên khổ A4 595,28 × 841,89 pt).
+    const A4DPI = 300, MM = A4DPI / 25.4, A4W = Math.round(210 * MM), A4H = Math.round(297 * MM);
+    const CARD_MM = { w: 85.6, h: 54, r: 3.18 };
+    const CARD_W = Math.round(CARD_MM.w * MM), CARD_H = Math.round(CARD_MM.h * MM);
+    // bố cục mẫu chi nhánh (mm, gốc ở góc trên-trái trang A4 dọc): 2 mặt cạnh nhau, khoảng cách 6 mm, căn giữa trang
+    function a4Layout() {
+      const gap = 6, y = 55, x1 = (210 - 2 * CARD_MM.w - gap) / 2;
+      const box = (x) => ({ x, y, w: CARD_MM.w, h: CARD_MM.h });
+      return { dpi: A4DPI, page: { w: 210, h: 297 }, gap, design: { front: box(x1), back: box(x1 + CARD_MM.w + gap) } };
+    }
+    const a4Px = (v) => Math.round(v * MM);
 
     function a4Enabled() { const o = document.getElementById("optA4"); return !o || o.checked; }
     // cắt thẳng thẻ (dò 4 cạnh); không dò được thì dùng nguyên ảnh
@@ -5519,6 +5867,246 @@
       try { const d = CardFind.detectCard(src); if (d) return a4CardFromQuad(src, d.pts); } catch (e) {}
       return src;
     }
+    /* ---------- CĂN THẺ CHÍNH XÁC CHO BẢN A4 (chạy trên máy, không gửi ảnh đi) ----------
+       1) Tìm thẻ trên ảnh thu nhỏ (CardFind) -> khung thô.
+       2) Trên ẢNH NGUỒN: dò mép thật ở phần GIỮA mỗi cạnh (bỏ 12% hai đầu = góc bo), lấy vị trí lẻ điểm ảnh,
+          khớp đường thẳng (loại điểm lệch) -> giao 2 cạnh kề = 4 góc ảo. Ảnh chụp xiên cho hình thang là bình thường.
+       3) Nắn phối cảnh + xoay xuôi chiều trong MỘT lần lấy mẫu, ra đúng cỡ in 85,6 × 54 mm ở 300 dpi.
+       Mỗi cạnh có độ tin cậy riêng: cạnh nào chưa chắc thì đánh dấu để người dùng kéo lại đúng cạnh đó. */
+    const a4GrayCache = new WeakMap();
+    function a4Rgb(src) {
+      let v = a4GrayCache.get(src); if (v) return v;
+      const W = src.width, H = src.height, c = document.createElement("canvas"); c.width = W; c.height = H;
+      const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(src, 0, 0);
+      v = { W, H, d: x.getImageData(0, 0, W, H).data }; a4GrayCache.set(src, v); return v;
+    }
+    // lấy màu tại TOẠ ĐỘ HÌNH HỌC (X,Y) — tâm điểm ảnh i nằm ở i + 0,5
+    function a4Bil(P, X, Y, out) {
+      const x = X - 0.5, y = Y - 0.5; if (x < 0 || y < 0 || x >= P.W - 1 || y >= P.H - 1) return false;
+      const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = (y0 * P.W + x0) * 4, j = i + P.W * 4, d = P.d;
+      for (let k = 0; k < 3; k++) out[k] = (d[i + k] * (1 - fx) + d[i + 4 + k] * fx) * (1 - fy) + (d[j + k] * (1 - fx) + d[j + 4 + k] * fx) * fy;
+      return true;
+    }
+    function a4FitQuad(src, quad) {
+      const P = a4Rgb(src), q = CardFind.order(quad).map(p => ({ x: p.x, y: p.y }));
+      const cx = q.reduce((a, p) => a + p.x / 4, 0), cy = q.reduce((a, p) => a + p.y / 4, 0);
+      const c3 = [0, 0, 0], c4 = [0, 0, 0];
+      const lines = [], conf = [];
+      for (let i = 0; i < 4; i++) {
+        let a = q[i], b = q[(i + 1) % 4], line = null, ok = false, info = {};
+        for (let pass = 0; pass < 2; pass++) {
+          ok = false;
+          const L = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
+          let nx = -uy, ny = ux; if (((a.x + b.x) / 2 - cx) * nx + ((a.y + b.y) / 2 - cy) * ny < 0) { nx = -nx; ny = -ny; }   // pháp tuyến ra ngoài
+          // vòng 1 dò rộng (khung thô có thể bám vào bóng đổ), vòng 2 dò hẹp quanh đường vừa khớp
+          const band = pass ? 3 : Math.max(6, L * 0.006), step = 0.25;
+          // màu trong / ngoài thẻ dọc cạnh này -> hướng chiếu màu (thẻ và nền khác nhau theo hướng nào thì đo theo hướng đó)
+          const inC = [0, 0, 0], outC = [0, 0, 0]; let nI = 0, nO = 0;
+          for (let k = 0; k < 24; k++) { const t = 0.15 + 0.7 * k / 23, bx = a.x + (b.x - a.x) * t, by = a.y + (b.y - a.y) * t;
+            if (a4Bil(P, bx - nx * (band + 4), by - ny * (band + 4), c3)) { for (let j = 0; j < 3; j++) inC[j] += c3[j]; nI++; }
+            if (a4Bil(P, bx + nx * (band + 4), by + ny * (band + 4), c3)) { for (let j = 0; j < 3; j++) outC[j] += c3[j]; nO++; } }
+          if (!nI || !nO) break;
+          const dir = inC.map((v, j) => v / nI - outC[j] / nO), con = Math.hypot(dir[0], dir[1], dir[2]);
+          if (con < 8) { info.contrast = con; break; }
+          const dn = dir.map(v => v / con);
+          const pts = [];
+          for (let k = 0; k < 60; k++) {
+            const t = 0.12 + 0.76 * k / 59, bx = a.x + (b.x - a.x) * t, by = a.y + (b.y - a.y) * t;
+            const prof = [];
+            for (let s2 = -band - 1; s2 <= band + 1; s2 += step) {
+              let v = 0, n = 0;
+              for (const o of [-1, 0, 1]) if (a4Bil(P, bx + nx * s2 + ux * o, by + ny * s2 + uy * o, c4)) { v += c4[0] * dn[0] + c4[1] * dn[1] + c4[2] * dn[2]; n++; }
+              prof.push(n ? v / n : NaN);
+            }
+            // đạo hàm theo pháp tuyến (trong -> ngoài giảm dần): đỉnh = mép
+            let best = 0, bi = -1;
+            for (let m = 2; m < prof.length - 2; m++) { const g = prof[m - 2] - prof[m + 2]; if (g > best) { best = g; bi = m; } }
+            if (bi < 6 || bi > prof.length - 7 || best < con * 0.25) continue;   // đỉnh sát biên dải dò = mép thật nằm ngoài dải -> bỏ
+            const g0 = prof[bi - 3] - prof[bi + 1], g1 = best, g2 = prof[bi - 1] - prof[bi + 3], den = g0 - 2 * g1 + g2;
+            const sub = den < 0 ? 0.5 * (g0 - g2) / den : 0, sOff = -band - 1 + (bi + sub) * step;
+            pts.push({ x: bx + nx * sOff, y: by + ny * sOff });
+          }
+          if (pts.length < 20) { info.pts = pts.length; break; }
+          // khớp đường thẳng, 3 vòng loại điểm lệch (bóng, lóa, ngón tay che)
+          let use = pts, fit = null;
+          for (let it = 0; it < 4; it++) {
+            const n = use.length, mx = use.reduce((s3, p) => s3 + p.x, 0) / n, my = use.reduce((s3, p) => s3 + p.y, 0) / n;
+            let sxx = 0, syy = 0, sxy = 0; for (const p of use) { const u = p.x - mx, v = p.y - my; sxx += u * u; syy += v * v; sxy += u * v; }
+            const th = 0.5 * Math.atan2(2 * sxy, sxx - syy); fit = { x: mx, y: my, ux: Math.cos(th), uy: Math.sin(th) };
+            const res = pts.map(p => Math.abs((p.x - mx) * -fit.uy + (p.y - my) * fit.ux)), srt = res.slice().sort((x2, y2) => x2 - y2);
+            const lim = Math.max(0.6, 3 * srt[srt.length >> 1]); const nu = pts.filter((p, k) => res[k] <= lim);
+            if (nu.length === use.length || nu.length < 15) break; use = nu;
+          }
+          const rms = Math.sqrt(use.reduce((s3, p) => { const d = (p.x - fit.x) * -fit.uy + (p.y - fit.y) * fit.ux; return s3 + d * d; }, 0) / use.length);
+          line = fit; info = { contrast: Math.round(con), inl: +(use.length / 60).toFixed(2), rms: +rms.toFixed(2), inC: inC.map(v => v / nI) };
+          // đường khớp lệch hướng so với khung thô > 0,6° -> có thể bám nhầm vân nền / sọc bàn: chưa chắc
+          const dAng = Math.abs(Math.asin(Math.max(-1, Math.min(1, fit.ux * uy - fit.uy * ux)))) * 180 / Math.PI;
+          info.dAng = +dAng.toFixed(2);
+          ok = use.length >= 36 && rms < 0.9 && dAng < 0.6;
+          // vòng 2: đặt lại đoạn cạnh theo đường vừa khớp (dải hẹp quanh cạnh)
+          const proj = (p) => { const t = (p.x - fit.x) * fit.ux + (p.y - fit.y) * fit.uy; return { x: fit.x + fit.ux * t, y: fit.y + fit.uy * t }; };
+          a = proj(a); b = proj(b);
+        }
+        lines.push(line); conf.push(Object.assign({ ok }, info));
+      }
+      // màu PHÍA TRONG của 1 cạnh khác hẳn 3 cạnh kia -> cạnh đó bám nhầm (sọc bàn, mép giấy): chưa chắc
+      const ins = conf.map(c => c.inC).filter(Boolean);
+      if (ins.length === 4) for (let i = 0; i < 4; i++) {
+        const others = ins.filter((_, j) => j !== i), dist = Math.min(...others.map(o => Math.hypot(o[0] - ins[i][0], o[1] - ins[i][1], o[2] - ins[i][2])));
+        conf[i].inDiff = Math.round(dist); if (dist > 70) conf[i].ok = false;
+      }
+      for (const c of conf) delete c.inC;
+      if (lines.some(l => !l)) return { quad: q, conf, ok: false };
+      const inter = (A, B) => { const det = A.ux * B.uy - A.uy * B.ux; if (Math.abs(det) < 1e-6) return null; const t = ((B.x - A.x) * B.uy - (B.y - A.y) * B.ux) / det; return { x: A.x + A.ux * t, y: A.y + A.uy * t }; };
+      const out = [];
+      for (let i = 0; i < 4; i++) { const p = inter(lines[(i + 3) % 4], lines[i]); if (!p) return { quad: q, conf, ok: false }; out.push(p); }
+      // kiểm tra: góc không nhảy xa khung thô, tỷ lệ cạnh hợp lý cho thẻ (kể cả chụp xiên)
+      const far = out.some((p, i) => Math.hypot(p.x - q[i].x, p.y - q[i].y) > Math.max(12, 0.05 * Math.hypot(q[1].x - q[0].x, q[1].y - q[0].y)));
+      const l1 = (Math.hypot(out[1].x - out[0].x, out[1].y - out[0].y) + Math.hypot(out[2].x - out[3].x, out[2].y - out[3].y)) / 2;
+      const l2 = (Math.hypot(out[3].x - out[0].x, out[3].y - out[0].y) + Math.hypot(out[2].x - out[1].x, out[2].y - out[1].y)) / 2;
+      const ratio = l1 / l2;
+      if (far || !(ratio > 1.3 && ratio < 1.9)) return { quad: q, conf, ok: false };
+      return { quad: out, conf, ok: conf.every(c => c.ok) };
+    }
+    // nắn phối cảnh từ 4 góc (toạ độ hình học) ra ảnh OW × OH trong 1 lần lấy mẫu; thu nhỏ nhiều thì lấy mẫu 2×2 điểm
+    function a4WarpExact(src, quad, OW, OH) {
+      const P = a4Rgb(src), Hm = (function () {
+        const dst = [{ x: 0, y: 0 }, { x: OW, y: 0 }, { x: OW, y: OH }, { x: 0, y: OH }], A = [], b = [];
+        for (let i = 0; i < 4; i++) { const { x: u, y: v } = dst[i], { x, y } = quad[i]; A.push([u, v, 1, 0, 0, 0, -u * x, -v * x]); b.push(x); A.push([0, 0, 0, u, v, 1, -u * y, -v * y]); b.push(y); }
+        for (let c = 0; c < 8; c++) { let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+          for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; } }
+        return b.map((v, i) => v / A[i][i]).concat([1]);
+      })();
+      const srcW = Math.hypot(quad[1].x - quad[0].x, quad[1].y - quad[0].y), ss = srcW / OW > 1.3 ? 2 : 1, offs = ss === 2 ? [0.25, 0.75] : [0.5];
+      const out = document.createElement("canvas"); out.width = OW; out.height = OH;
+      const ox = out.getContext("2d"), O = ox.createImageData(OW, OH), D = O.data, c = [0, 0, 0];
+      for (let v = 0; v < OH; v++) for (let u = 0; u < OW; u++) {
+        let r = 0, g = 0, bb = 0, n = 0;
+        for (const dv of offs) for (const du of offs) {
+          const U = u + du, V = v + dv, z = Hm[6] * U + Hm[7] * V + 1, X = (Hm[0] * U + Hm[1] * V + Hm[2]) / z, Y = (Hm[3] * U + Hm[4] * V + Hm[5]) / z;
+          if (a4Bil(P, X, Y, c)) { r += c[0]; g += c[1]; bb += c[2]; n++; }
+        }
+        const o = (v * OW + u) * 4; if (n) { D[o] = r / n; D[o + 1] = g / n; D[o + 2] = bb / n; } else D[o] = D[o + 1] = D[o + 2] = 255; D[o + 3] = 255;
+      }
+      ox.putImageData(O, 0, 0); return out;
+    }
+    // tìm thẻ: thường -> nếu không thấy (thẻ sáng trên nền sáng) thử trên BẢN TẠM tăng tương phản / bão hoà (chỉ để dò cạnh)
+    function a4Detect(src) {
+      try { const d = CardFind.detectCard(src); if (d) return d; } catch (e) {}
+      for (const f of ["saturate(8)", "contrast(2.6) saturate(3)"]) try {
+        const S = Math.min(1, 1400 / Math.max(src.width, src.height)), c = document.createElement("canvas"); c.width = Math.round(src.width * S); c.height = Math.round(src.height * S);
+        const x = c.getContext("2d"); x.filter = f; x.drawImage(src, 0, 0, c.width, c.height);
+        const d = CardFind.detectCard(c); if (d) return Object.assign({}, d, { pts: d.pts.map(p => ({ x: p.x / S, y: p.y / S })), tmp: f });
+      } catch (e) {}
+      return null;
+    }
+    // 1 mặt thẻ -> ảnh đúng cỡ in (CARD_W × CARD_H), xuôi chiều; kèm 4 góc, độ tin cậy từng cạnh
+    function a4MakeCard(src, side, quad0, manual) {
+      if (!src) return null;
+      let quad = quad0, conf = null, fitted = false;
+      if (!quad) { const d = a4Detect(src); if (d) { let qq = CardFind.refineQuad(src, d.pts, 0.04); qq = CardFind.refineQuad(src, qq, 0.015); quad = CardFind.order(CardFind.refineQuad(src, qq, 0.006)); } }
+      if (!quad) { const c = a4Upright(src, side); c._rect = false; return c; }   // không thấy thẻ: dùng nguyên ảnh (sẽ mở khung chỉnh tay)
+      if (!manual) { const f = a4FitQuad(src, quad); conf = f.conf; fitted = f.ok; quad = f.quad; }
+      quad = CardFind.order(quad);
+      // chọn chiều xuôi trên ảnh nhỏ, rồi dựng ảnh cuối 1 lần
+      const pv = a4WarpExact(src, quad, 240, 151);
+      if (a4UpScore(pv, side) < -0.12) quad = [quad[2], quad[3], quad[0], quad[1]];
+      const card = a4WarpExact(src, quad, CARD_W, CARD_H);
+      card._rect = true; card._quad = quad; card._conf = conf; card._fitted = fitted || !!manual; if (manual) card._manual = true;
+      card._flags = conf ? conf.map(c => !c.ok) : [false, false, false, false];
+      return card;
+    }
+    // ảnh chụp cả tờ giấy có 2 mặt thẻ: tìm thẻ thứ 2 sau khi che thẻ thứ nhất
+    // các mảng có màu khác hẳn nền giấy trắng (thẻ đặt trên tờ giấy) -> khung chữ nhật nhỏ nhất bao mỗi mảng
+    function a4BlobsOnPaper(src) {
+      const S = Math.min(1, 520 / Math.max(src.width, src.height)), w = Math.round(src.width * S), h = Math.round(src.height * S);
+      const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(src, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data;
+      // màu giấy = màu sáng xuất hiện NHIỀU NHẤT (không lấy trung vị: nền bàn tối và thẻ chiếm nhiều chỗ)
+      const hist = new Map(); for (let i = 0; i < w * h; i += 3) { const r = d[i * 4], g = d[i * 4 + 1], bb = d[i * 4 + 2]; if (r + g + bb < 450) continue; const k = (r >> 3) << 10 | (g >> 3) << 5 | (bb >> 3); hist.set(k, (hist.get(k) || 0) + 1); }
+      let pk = -1, pc = 0; for (const [k, v] of hist) if (v > pc) { pc = v; pk = k; }
+      if (pk < 0) return [];
+      const pr = ((pk >> 10) << 3) + 4, pg = (((pk >> 5) & 31) << 3) + 4, pb = ((pk & 31) << 3) + 4;
+      let m = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) m[i] = Math.hypot(d[i * 4] - pr, d[i * 4 + 1] - pg, d[i * 4 + 2] - pb) > 14 ? 1 : 0;
+      // nở mảng 3 lần (lấp chỗ thẻ có màu gần màu giấy), sau đó thu khung lại đúng bằng đó
+      const DIL = 3;
+      for (let it = 0; it < DIL; it++) { const n = new Uint8Array(w * h); for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) { const i = Y * w + X; n[i] = m[i] || (X > 0 && m[i - 1]) || (X < w - 1 && m[i + 1]) || (Y > 0 && m[i - w]) || (Y < h - 1 && m[i + w]) ? 1 : 0; } m = n; }
+      const lab = new Int32Array(w * h), comps = []; let id = 0;
+      for (let i = 0; i < w * h; i++) if (m[i] && !lab[i]) {
+        id++; const st = [i], pts = []; lab[i] = id;
+        while (st.length) { const k = st.pop(), X = k % w, Y = (k / w) | 0; pts.push([X, Y]);
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = X + dx, ny = Y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const j = ny * w + nx; if (m[j] && !lab[j]) { lab[j] = id; st.push(j); } } }
+        if (pts.length > w * h * 0.03) comps.push(pts);
+      }
+      comps.sort((a, b) => b.length - a.length);
+      return comps.slice(0, 6).map(pts => {
+        let best = null;
+        for (let a = -45; a < 45; a += 0.5) {
+          const t = a * Math.PI / 180, ca = Math.cos(t), sa = Math.sin(t); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+          for (let k = 0; k < pts.length; k += 3) { const [X, Y] = pts[k], u = X * ca + Y * sa, v = -X * sa + Y * ca; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+          const ar = (u1 - u0) * (v1 - v0); if (!best || ar < best.ar) best = { ar, t, u0, u1, v0, v1, fill: pts.length / ar };
+        }
+        let { t, u0, u1, v0, v1 } = best; u0 += DIL; v0 += DIL; u1 -= DIL; v1 -= DIL;
+        const ca = Math.cos(t), sa = Math.sin(t), P = (u, v) => ({ x: (u * ca - v * sa) / S, y: (u * sa + v * ca) / S });
+        return { pts: [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], fill: best.fill, aspect: Math.max(u1 - u0, v1 - v0) / Math.min(u1 - u0, v1 - v0) };
+      });
+    }
+    function a4SplitTwo(src) {
+      try {
+        const asp = (q) => { const o = CardFind.order(q), l1 = (Math.hypot(o[1].x - o[0].x, o[1].y - o[0].y) + Math.hypot(o[2].x - o[3].x, o[2].y - o[3].y)) / 2, l2 = (Math.hypot(o[3].x - o[0].x, o[3].y - o[0].y) + Math.hypot(o[2].x - o[1].x, o[2].y - o[1].y)) / 2; return l1 / l2; };
+        let base = src, ox = 0, oy = 0, d1 = a4Detect(src); if (!d1) return null;
+        // khung tìm được chiếm nhiều ảnh (có thể là TỜ GIẤY chứa 2 thẻ) -> thử tách thẻ theo màu trên toàn ảnh
+        if (d1.areaFrac > 0.4) {
+          const bl0 = a4BlobsOnPaper(src).filter(b => b.fill > 0.8 && Math.abs(b.aspect - 1.585) < 0.15);
+          if (bl0.length === 2) { const ar = (p) => Math.abs((p[1].x - p[0].x) * (p[3].y - p[0].y) - (p[1].y - p[0].y) * (p[3].x - p[0].x)), r = ar(bl0[0].pts) / ar(bl0[1].pts);
+            if (r > 0.7 && r < 1.4) return [bl0[0].pts, bl0[1].pts]; }
+        }
+        if (d1.areaFrac > 0.4 && Math.abs(asp(d1.pts) - 1.585) > 0.1) {
+          const xs = d1.pts.map(p => p.x), ys = d1.pts.map(p => p.y), x0 = Math.max(0, Math.min(...xs)), y0 = Math.max(0, Math.min(...ys)), x1 = Math.min(src.width, Math.max(...xs)), y1 = Math.min(src.height, Math.max(...ys));
+          const ix = (x1 - x0) * 0.02, iy = (y1 - y0) * 0.02; ox = Math.round(x0 + ix); oy = Math.round(y0 + iy);
+          base = document.createElement("canvas"); base.width = Math.round(x1 - x0 - 2 * ix); base.height = Math.round(y1 - y0 - 2 * iy); base.getContext("2d").drawImage(src, -ox, -oy);
+          // thẻ trên giấy trắng: tách theo màu (khung chữ nhật nhỏ nhất của mỗi mảng màu)
+          const bl = a4BlobsOnPaper(base).filter(b => b.fill > 0.8 && Math.abs(b.aspect - 1.585) < 0.15);
+          if (bl.length === 2) { const a1 = bl[0].pts, a2 = bl[1].pts, ar = (p) => Math.abs((p[1].x - p[0].x) * (p[3].y - p[0].y) - (p[1].y - p[0].y) * (p[3].x - p[0].x)), r = ar(a1) / ar(a2);
+            if (r > 0.7 && r < 1.4) { const mv = (pts) => pts.map(p => ({ x: p.x + ox, y: p.y + oy })); return [mv(a1), mv(a2)]; } }
+          d1 = a4Detect(base); if (!d1) return null;
+        }
+        if (d1.areaFrac > 0.45 || Math.abs(asp(d1.pts) - 1.585) > 0.2) return null;
+        const c = document.createElement("canvas"); c.width = base.width; c.height = base.height; const x = c.getContext("2d"); x.drawImage(base, 0, 0);
+        const q = CardFind.order(d1.pts), P = a4Pix(base), mx = q.reduce((a, p) => a + p.x / 4, 0), my = q.reduce((a, p) => a + p.y / 4, 0);
+        const bgc = a4At(P, q[0].x + (q[0].x - mx) * 0.08, q[0].y + (q[0].y - my) * 0.08) || [255, 255, 255];
+        x.fillStyle = `rgb(${bgc.join(",")})`; x.beginPath(); q.forEach((p, i) => { const X = mx + (p.x - mx) * 1.06, Y = my + (p.y - my) * 1.06; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); x.fill();
+        const d2 = a4Detect(c); if (!d2 || Math.abs(asp(d2.pts) - 1.585) > 0.2) return null;
+        const r = d2.areaFrac / d1.areaFrac; if (r < 0.7 || r > 1.4) return null;
+        const back = (pts) => pts.map(p => ({ x: p.x + ox, y: p.y + oy }));
+        return [back(d1.pts), back(d2.pts)];
+      } catch (e) { return null; }
+    }
+    // ảnh đã căn sẵn theo từng mặt (tạo ngay khi có ảnh, dùng lại khi lưu / khi chỉ sửa mặt kia)
+    const a4CardCache = new WeakMap();
+    function a4CardFor(src, side) {
+      if (!src) return null;
+      const k = a4CardCache.get(src); if (k && k.side === side) return k.card;
+      const card = a4MakeCard(a4Prep(src), side); a4CardCache.set(src, { side, card }); return card;
+    }
+    // DÂY CHUYỀN A4 dùng chung cho tạo bản A4, đo kiểm thử và chỉnh tay
+    async function a4Pipeline(frontSrc, backSrc, rec, fromQR) {
+      let front = null, back = null, split = false;
+      if (frontSrc && !backSrc) {
+        const two = a4SplitTwo(a4Prep(frontSrc));
+        if (two) {
+          const s0 = a4Prep(frontSrc), A = a4MakeCard(s0, "", two[0]), B = a4MakeCard(s0, "", two[1]);
+          // mặt nào có 3 dòng mã ở đáy là mặt sau
+          const bA = a4UpScore(A, "back"), bB = a4UpScore(B, "back");
+          [front, back] = bA > bB ? [a4MakeCard(s0, "front", two[1]), a4MakeCard(s0, "back", two[0])] : [a4MakeCard(s0, "front", two[0]), a4MakeCard(s0, "back", two[1])];
+          split = true; front._orderSure = back._orderSure = Math.abs(bA - bB) > 0.3;
+        }
+      }
+      if (!front) { front = a4CardFor(frontSrc, "front"); back = backSrc ? a4CardFor(backSrc, "back") : null; }
+      const sheet = buildA4Sheet(front, back, rec, fromQR);
+      const flags = { front: front ? front._flags || null : null, back: back ? back._flags || null : null };
+      return { sheet, front, back, split, flags };
+    }
     // ảnh thẻ gốc có màu (nền xanh/vàng, quốc huy...); bản phô tô trắng đen gần như không có màu
     function a4IsOriginal(card) {
       try {
@@ -5530,11 +6118,12 @@
     function a4RoundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
     function a4DrawCard(x, card, X, Y) {
       // in đúng kích thước thật 85,6 × 54 mm, góc bo 3,18 mm; không đổ bóng (in ra thành vệt xám)
-      const R = 3.18 * MM;
+      const R = CARD_MM.r * MM;
       x.save(); a4RoundRect(x, X, Y, CARD_W, CARD_H, R); x.clip();
       x.fillStyle = "#fff"; x.fillRect(X, Y, CARD_W, CARD_H);
-      const s = Math.max(CARD_W / card.width, CARD_H / card.height), w = card.width * s, h = card.height * s;
-      x.imageSmoothingQuality = "high"; x.drawImage(card, X + (CARD_W - w) / 2, Y + (CARD_H - h) / 2, w, h);
+      if (card.width === CARD_W && card.height === CARD_H) x.drawImage(card, X, Y);   // ảnh đã dựng đúng cỡ: đặt 1:1, không lấy mẫu lại
+      else { const s = Math.max(CARD_W / card.width, CARD_H / card.height), w = card.width * s, h = card.height * s;
+        x.imageSmoothingQuality = "high"; x.drawImage(card, X + (CARD_W - w) / 2, Y + (CARD_H - h) / 2, w, h); }
       x.restore();
       // viền mảnh nằm đúng trên mép thẻ
       const lw = Math.max(1, Math.round(0.2 * MM));
@@ -5725,7 +6314,8 @@
       return card;
     }
     function buildA4Sheet(front, back, rec, fromQR) {
-      front = a4Upright(front, "front"); back = a4Upright(back, "back");
+      if (front && !front._fitted && !front._manual && front.width !== CARD_W) front = a4Upright(front, "front");
+      if (back && !back._fitted && !back._manual && back.width !== CARD_W) back = a4Upright(back, "back");
       const c = document.createElement("canvas"); c.width = A4W; c.height = A4H;
       const x = c.getContext("2d"), mm = (v) => Math.round(v * MM), F = "Arial, Helvetica, sans-serif", SERIF = "'Times New Roman', Times, serif";
       const RED = "#7A1124", INK = "#1F2328", MUTED = "#5F6670", GREEN = "#2E7D4F", org = a4Org();
@@ -5745,11 +6335,11 @@
       x.fillStyle = "#3A3F45"; font(7.4, "bold", SERIF); text("ĐÃ ĐỐI CHIẾU BẢN GỐC", CX, mm(46), "center");
 
       // ===== 2 MẶT THẺ (1:1), nhãn bên dưới =====
-      const gap = mm(6), X1 = Math.round((A4W - 2 * CARD_W - gap) / 2), X2 = X1 + CARD_W + gap, CY = mm(55);
+      const LY = a4Layout().design, X1 = a4Px(LY.front.x), X2 = a4Px(LY.back.x), CY = a4Px(LY.front.y);
       if (front) a4DrawCard(x, front, X1, CY);
       if (back) a4DrawCard(x, back, X2, CY);
       else {
-        x.save(); a4RoundRect(x, X2, CY, CARD_W, CARD_H, 3.18 * MM); x.setLineDash([mm(2), mm(1.6)]); x.strokeStyle = "#B8BDC4"; x.lineWidth = Math.max(2, mm(0.3)); x.stroke(); x.restore();
+        x.save(); a4RoundRect(x, X2, CY, CARD_W, CARD_H, CARD_MM.r * MM); x.setLineDash([mm(2), mm(1.6)]); x.strokeStyle = "#B8BDC4"; x.lineWidth = Math.max(2, mm(0.3)); x.stroke(); x.restore();
         x.fillStyle = "#9AA0A6"; font(3.2); text("Chưa có ảnh mặt sau", X2 + CARD_W / 2, CY + CARD_H / 2 + mm(1), "center");
       }
       x.fillStyle = MUTED; font(3.1, "bold");
@@ -5810,12 +6400,14 @@
     async function makeA4ForRecord(rec, frontSrc, backSrc, fromQR, review, opts) {
       if (!a4Enabled() || !rec || rec.id === undefined || !frontSrc) return false;
       try {
-        frontSrc = a4Prep(frontSrc); backSrc = a4Prep(backSrc);
-        const front = a4CardImage(frontSrc), back = backSrc ? a4CardImage(backSrc) : null;
+        const R = await a4Pipeline(frontSrc, backSrc, rec, fromQR);   // dùng lại ảnh đã căn sẵn khi chụp
+        const front = R.front, back = R.back;
+        frontSrc = a4Prep(frontSrc); backSrc = R.split ? null : a4Prep(backSrc);
         const looksCopy = !a4IsOriginal(front) || (back && !a4IsOriginal(back));
         if (looksCopy && !(opts && opts.lib)) { setStatus("Ảnh từ bản phô tô — không tạo bản A4 lưu hồ sơ.", "info"); return false; }
         if (looksCopy) toast("Đã tạo bản A4 từ ảnh thư viện — ảnh nhạt màu như bản phô tô, đối chiếu thẻ gốc trước khi ký", "warn");
-        const sheet = buildA4Sheet(front, back, rec, fromQR);
+        if (R.split && !front._orderSure) toast("Ảnh có cả 2 mặt thẻ — đã tách, kiểm tra mặt trước / mặt sau trên bản A4", "warn");
+        const sheet = R.sheet;
         const blob = await canvasToBlob(sheet, 0.86);
         if (!blob) return false;
         await A4Store.put(rec.id, blob); a4Keys.add(String(rec.id));
@@ -5823,11 +6415,12 @@
         renderList(); a4UpdSel();
         if (document.getElementById("tabA4").classList.contains("active")) renderA4Tab();
         a4SaveSrc(rec.id, frontSrc, backSrc, fromQR, front._quad || null, back ? (back._quad || null) : null);
-        // không tìm được mép thẻ -> mở khung chỉnh 4 góc ngay, tránh lưu bản A4 bị lệch viền
+        // không tìm được mép thẻ, hoặc có cạnh chưa chắc -> mở khung chỉnh, tô đỏ đúng cạnh cần kiểm tra
         const lost = !front._rect || (back && !back._rect);
-        if (review && lost && !a4ReviewOn()) toast("Chưa tìm được mép thẻ — kéo 4 góc cho khớp thẻ rồi bấm Lưu", "warn");
-        if (review && (a4ReviewOn() || lost)) CropEd.open(rec.id, { front: frontSrc, back: backSrc, fq: front._quad || null, bq: back ? (back._quad || null) : null, fromQR });
-        else a4AiPolish(rec, frontSrc, backSrc, fromQR, front, back);     // chạy nền, không bắt người dùng chờ
+        const unsure = (front._flags || []).some(Boolean) || (back && (back._flags || []).some(Boolean));
+        const nm = ["trên", "phải", "dưới", "trái"], which = (c, t) => c && c._flags && c._flags.some(Boolean) ? `${t}: cạnh ${c._flags.map((f, i) => f ? nm[i] : "").filter(Boolean).join(", ")}` : "";
+        if (review && (lost || unsure) && !a4ReviewOn()) toast(lost ? "Chưa tìm được mép thẻ — kéo 4 góc cho khớp thẻ rồi bấm Xong" : "Bản A4 có cạnh chưa chắc (" + [which(front, "mặt trước"), which(back, "mặt sau")].filter(Boolean).join("; ") + ") — có thể chỉnh ở tab Bản A4", "info");
+        if (review && (a4ReviewOn() || lost)) CropEd.open(rec.id, { front: frontSrc, back: backSrc, fq: front._quad || null, bq: back ? (back._quad || null) : null, fflags: front._flags, bflags: back ? back._flags : null, fromQR });
         return true;
       } catch (e) { return false; }
     }
@@ -5908,7 +6501,7 @@
       if (cur && !names.includes(cur)) names.unshift(cur);
       const row = (k, label, n) => `<button type="button" class="lot-row${k === cur ? " on" : ""}" data-lot="${escapeHTML(k)}"><span>${escapeHTML(label)}</span><b>${n}</b></button>`;
       lotModal(`<div class="lot-h">Chọn lô (trường / đợt)</div>
-        ${names.map(k => `<div class="lot-line">${row(k, k, m.get(k) || 0)}<button type="button" class="lot-ed" data-ed="${escapeHTML(k)}" aria-label="Sửa hoặc xoá lô ${escapeHTML(k)}">✎ Sửa</button></div>`).join("")}
+        ${names.map(k => `<div class="lot-line">${row(k, k, m.get(k) || 0)}<button type="button" class="lot-ed" data-ed="${escapeHTML(k)}" aria-label="Sửa hoặc xoá lô ${escapeHTML(k)}">${IC.edit} Sửa</button></div>`).join("")}
         ${m.get("") ? row("\u0000", "Chưa phân lô", m.get("")) : ""}
         ${row("", "Tất cả lô", recordsList.length)}
         <div class="lot-foot"><button type="button" class="lot-new" data-new>＋ Lô mới</button><button type="button" class="lot-close" data-x>Đóng</button></div>`,
@@ -6002,17 +6595,17 @@
       if (!rec || !blob) { toast("Bản A4 của hồ sơ này bị lỗi và không có ảnh gốc để dựng lại — hãy chụp lại 2 mặt thẻ.", "warn"); return; }
       const url = await blobToDataURL(blob);
       const ov = document.createElement("div"); ov.className = "net-modal a4-modal";
-      ov.innerHTML = `<div class="net-box a4-box"><h3>📄 Bản ghép A4 lưu hồ sơ</h3>
-        <div class="a4-tools"><button type="button" class="btn btn-sm" data-a="zoom">🔍 Phóng to 100%</button><button type="button" class="btn btn-sm btn-accent" data-a="pdf">⬇ Tải PDF A4</button><button type="button" class="btn btn-sm" data-a="jpg">🖼 Tải JPG</button></div>
+      ov.innerHTML = `<div class="net-box a4-box"><h3>${IC.file} Bản ghép A4 lưu hồ sơ</h3>
+        <div class="a4-tools"><button type="button" class="btn btn-sm" data-a="zoom">${IC.search} Phóng to 100%</button><button type="button" class="btn btn-sm btn-accent" data-a="pdf">${IC.download} Tải PDF A4</button><button type="button" class="btn btn-sm" data-a="jpg"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 15.5l-4.5-4.5L7 19.5"/></svg> Tải JPG</button></div>
         <div class="a4-view"><img alt="Bản A4"></div>
         <div class="net-btns"><button type="button" class="btn btn-danger btn-sm" data-a="del">Xoá bản A4</button><button type="button" class="btn" data-a="close">Đóng</button></div></div>`;
       ov.querySelector("img").src = url;
-      ov.querySelector("h3").textContent = "📄 Bản A4 — " + (rec.nameVN || rec.cccd);
+      ov.querySelector("h3").innerHTML = IC.file + " " + escapeHTML("Bản A4 — " + (rec.nameVN || rec.cccd));
       ov.addEventListener("click", async (e) => {
-        const a = e.target && e.target.dataset && e.target.dataset.a;
+        const tgt = e.target && e.target.closest ? e.target.closest("[data-a]") : null, a = tgt && tgt.dataset.a;
         if (!a && e.target === ov) { ov.remove(); return; }
         if (a === "close") { ov.remove(); }
-        else if (a === "zoom") { ov.querySelector(".a4-view").classList.toggle("full"); e.target.textContent = ov.querySelector(".a4-view").classList.contains("full") ? "🔍 Vừa màn hình" : "🔍 Phóng to 100%"; }
+        else if (a === "zoom") { ov.querySelector(".a4-view").classList.toggle("full"); { const zb = e.target.closest("[data-a]") || e.target; zb.innerHTML = IC.search + (ov.querySelector(".a4-view").classList.contains("full") ? " Vừa màn hình" : " Phóng to 100%"); } }
         else if (a === "jpg") await saveFile(blob, a4Name(rec) + ".jpg");
         else if (a === "pdf") await saveFile(await pdfFromJpegs([blob]), a4Name(rec) + ".pdf");
         else if (a === "del") { if (await askConfirm("Xoá bản A4 của hồ sơ này?", "Xoá")) { await A4Store.del(id); a4Keys.delete(String(id)); ov.remove(); renderList(); } }
@@ -6085,9 +6678,11 @@
       const $ = (id) => document.getElementById(id);
       const fullQ = (c) => [{ x: 0, y: 0 }, { x: c.width, y: 0 }, { x: c.width, y: c.height }, { x: 0, y: c.height }];
       function autoQ(c) {
-        try { const d = CardFind.detectCard(c); if (d) { let q = CardFind.refineQuad(c, d.pts, 0.04); q = CardFind.refineQuad(c, q, 0.015); return CardFind.order(CardFind.refineQuad(c, q, 0.006)); } } catch (e) {}
+        try { const d = a4Detect(c); if (d) { let q = CardFind.refineQuad(c, d.pts, 0.04); q = CardFind.refineQuad(c, q, 0.015); q = CardFind.order(CardFind.refineQuad(c, q, 0.006)); const f = a4FitQuad(c, q); return Object.assign(CardFind.order(f.quad), { flags: f.conf ? f.conf.map(x => !x.ok) : null }); } } catch (e) {}
         return null;
       }
+      let hist = [], orig = false;
+      const snap = () => { hist.push({ cur: st.cur, q: S().q.map(o => ({ ...o })), img: S().img }); if (hist.length > 30) hist.shift(); };
       function insetQ(c) { const w = c.width, h = c.height, mx = w * 0.08, my = h * 0.08; return [{ x: mx, y: my }, { x: w - mx, y: my }, { x: w - mx, y: h - my }, { x: mx, y: h - my }]; }
       const S = () => st.sides[st.cur];
       function fit() {
@@ -6112,12 +6707,16 @@
         const W = cv.width / d, H = cv.height / d, im = S().img;
         ctx.fillStyle = "#0E0F14"; ctx.fillRect(0, 0, W, H);
         ctx.drawImage(im, view.ox, view.oy, im.width * view.s, im.height * view.s);
+        if (orig) return;   // "Ảnh gốc": xem nguyên ảnh nguồn, không khung
         const q = S().q.map(toScr);
         // làm tối phần ngoài thẻ
         ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.moveTo(q[0].x, q[0].y); for (let i = 3; i >= 0; i--) ctx.lineTo(q[i].x, q[i].y); ctx.closePath();
         ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fill("evenodd"); ctx.restore();
         ctx.beginPath(); ctx.moveTo(q[0].x, q[0].y); for (let i = 1; i < 4; i++) ctx.lineTo(q[i].x, q[i].y); ctx.closePath();
         ctx.lineWidth = 2; ctx.strokeStyle = "#3FD7F0"; ctx.stroke();
+        // cạnh máy chưa chắc: tô đỏ + nét đứt
+        const fl = S().flags || [];
+        for (let i = 0; i < 4; i++) if (fl[i]) { const a = q[i], b = q[(i + 1) % 4]; ctx.save(); ctx.setLineDash([8, 6]); ctx.lineWidth = 4; ctx.strokeStyle = "#FF453A"; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore(); }
         for (const h of handles()) {
           ctx.beginPath();
           if (h.t === "c") { ctx.arc(h.x, h.y, 20, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke(); ctx.beginPath(); ctx.arc(h.x, h.y, 3.5, 0, 7); ctx.fillStyle = "#3FD7F0"; ctx.fill(); }
@@ -6140,7 +6739,8 @@
         const p = pt(e); let best = null, bd = 34;
         for (const h of handles()) { const dd = Math.hypot(h.x - p.x, h.y - p.y) - (h.t === "c" ? 4 : 0); if (dd < bd) { bd = dd; best = h; } }
         if (!best) return;
-        e.preventDefault(); cv.setPointerCapture(e.pointerId);
+        e.preventDefault(); cv.setPointerCapture(e.pointerId); snap();
+        if (S().flags) { const f = S().flags.slice(); if (best.t === "e") f[best.i] = false; else { f[best.i] = false; f[(best.i + 3) % 4] = false; } S().flags = f; }
         drag = { ...best, p0: p, q0: S().q.map(o => ({ ...o })) }; draw();
       }
       function move(e) {
@@ -6174,8 +6774,9 @@
         tabs(); requestAnimationFrame(fit);
       }
       async function open(id, o) {
-        const sides = { front: { img: o.front, q: o.fq ? o.fq.map(p => ({ ...p })) : null } };
-        if (o.back) sides.back = { img: o.back, q: o.bq ? o.bq.map(p => ({ ...p })) : null };
+        const sides = { front: { img: o.front, q: o.fq ? o.fq.map(p => ({ ...p })) : null, flags: o.fflags || null } };
+        if (o.back) sides.back = { img: o.back, q: o.bq ? o.bq.map(p => ({ ...p })) : null, flags: o.bflags || null };
+        hist = []; orig = false;
         show({ id, sides, fromQR: !!o.fromQR });
       }
       async function blobToCanvas(b) {
@@ -6192,17 +6793,19 @@
         c.width = im.height; c.height = im.width; const x = c.getContext("2d");
         x.translate(c.width / 2, c.height / 2); x.rotate(deg * Math.PI / 180); x.drawImage(im, -im.width / 2, -im.height / 2);
         const f = deg > 0 ? (p) => ({ x: im.height - p.y, y: p.x }) : (p) => ({ x: p.y, y: im.width - p.x });
-        sd.img = c; sd.q = CardFind.order(sd.q.map(f)); fit();
+        snap(); sd.img = c; sd.q = CardFind.order(sd.q.map(f)); fit();
       }
-      function full() { S().q = fullQ(S().img); draw(); }
-      function auto() { const q = autoQ(S().img); if (q) { S().q = q; draw(); toast("Đã tự chọn lại 4 góc thẻ", "ok"); } else toast("Không tự tìm được mép thẻ — kéo 4 góc bằng tay.", "warn"); }
+      function full() { snap(); S().q = fullQ(S().img); S().flags = null; draw(); }
+      function auto() { const q = autoQ(S().img); if (q) { snap(); S().q = q; S().flags = q.flags; draw(); toast(q.flags && q.flags.some(Boolean) ? "Đã căn lại — cạnh tô đỏ còn chưa chắc, kéo lại cạnh đó" : "Đã căn lại tự động 4 cạnh thẻ", q.flags && q.flags.some(Boolean) ? "warn" : "ok"); } else toast("Không tự tìm được mép thẻ — kéo 4 góc bằng tay.", "warn"); }
+      function undo() { const h = hist.pop(); if (!h) { toast("Chưa có thao tác để hoàn tác", "info"); return; } st.cur = h.cur; S().q = h.q; S().img = h.img; tabs(); fit(); }
+      function original() { orig = !orig; const b = $("ceOrig"); if (b) b.classList.toggle("on", orig); draw(); }
       function close() { $("cropEd").hidden = true; document.body.classList.remove("ce-open"); st = null; }
       async function done() {
         if (!st) return; const s0 = st; close();
         try {
           const rec = recordsList.find(r => String(r.id) === String(s0.id)); if (!rec) return;
-          const mk = (sd) => { if (!sd) return null; const c = CardFind.warp(sd.img, CardFind.order(sd.q), 1600, 1, 1); c._rect = true; c._manual = true; return c; };
-          const front = mk(s0.sides.front), back = mk(s0.sides.back);
+          const mk = (sd, side) => { if (!sd) return null; const c = a4MakeCard(sd.img, side, CardFind.order(sd.q), true); c._manual = true; return c; };
+          const front = mk(s0.sides.front, "front"), back = mk(s0.sides.back, "back");
           const blob = await canvasToBlob(buildA4Sheet(front, back, rec, s0.fromQR), 0.86); if (!blob) return;
           await A4Store.put(rec.id, blob); a4Keys.add(String(rec.id));
           { a4Revoke(a4Urls.get(String(rec.id))); a4Urls.delete(String(rec.id)); }
@@ -6211,7 +6814,7 @@
           toast("Đã lưu bản A4: " + (rec.nameVN || rec.cccd), "ok");
         } catch (e) { toast("Không lưu được bản A4.", "warn"); }
       }
-      return { open, openSaved, side, rotate, full, auto, close, done, _st: () => st };
+      return { open, openSaved, side, rotate, full, auto, undo, original, close, done, _st: () => st };
     })();
     // ảnh xem trước nhỏ (data: URL) cho lưới
     async function a4Thumb(b) {
@@ -6276,7 +6879,17 @@
       const _del = deleteRecordFromDB;
       deleteRecordFromDB = async function (id) { await _del(id); await A4Store.del(id); await A4Src.del(id); a4Keys.delete(String(id)); };
       const _clr = clearAllRecords;
-      clearAllRecords = async function () { const n = recordsList.length; await _clr(); if (n && !recordsList.length) { await A4Store.clear(); await A4Src.clear(); a4Keys.clear(); } };
+      clearAllRecords = async function () {
+        const n = recordsList.length; await _clr();
+        if (n && !recordsList.length) {
+          await A4Store.clear(); await A4Src.clear(); a4Keys.clear();
+          // xoá luôn dữ liệu phiên làm việc: bản nháp đang nhập, ảnh thẻ đang chờ đọc, kết quả đọc thẻ
+          try { localStorage.removeItem(DRAFT_KEY); ["sidePending_front", "sidePending_back"].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch (e) {}
+          try { if (typeof sidePending !== "undefined") { sidePending.clear("front"); sidePending.clear("back"); } } catch (e) {}
+          try { if (typeof resetSides === "function") resetSides(); clearForm(true); } catch (e) {}
+          if (typeof renderA4Tab === "function") renderA4Tab();
+        }
+      };
       renderList();
     }
 
@@ -6312,9 +6925,17 @@
         showQRNext(rec);
         return "saved";
       }
-      setEditingState(null);
-      fillForm(rec);
-      formThumb = rec.thumb;
+      // không tự lưu: đưa kết quả mã QR qua cùng luồng tự điền (giữ ô đã sửa, hiện nguồn, chuyển sang Thông tin)
+      if (editingId !== null) setEditingState(null);
+      resetSides();
+      const K = ["cccd", "nameVN", "dob", "gender", "issueDate", "address", "oldID", "cardType"];
+      ocrMerged = Object.assign({}, rec, { src: {}, ok: {}, alts: {} });
+      for (const k of K) if (rec[k]) { ocrMerged.src[k] = "mã QR (camera)"; ocrMerged.ok[k] = true; }
+      // hết hạn: mã QR không có -> chỉ là gợi ý theo mốc tuổi, không tự điền
+      if (rec.expiryDate) { ocrMerged.alts.expiryDate = [{ v: rec.expiryDate, src: "gợi ý theo mốc tuổi" }]; ocrMerged.expiryDate = ""; ocrMerged.src.expiryDate = "mã QR không có ngày hết hạn"; }
+      AF.liveQR = rec.cccd;
+      renderOcrResult();
+      formThumb = rec.thumb || "";
       feedback();
       return "filled";
     }
@@ -6354,7 +6975,7 @@
         });
       } catch (err) {
         liveStream = null;
-        setStatus("Không mở được camera trực tiếp ở đây (" + (err && err.name ? err.name : err) + "). Hãy dùng nút \"Chụp ảnh thẻ\": mở camera của máy, chụp xong tự đọc QR.", "warn");
+        setStatus((err && err.name === "NotAllowedError" ? "Camera chưa được cho phép trên trang này" : (err && err.name ? camErrVN(err.name).split(" — ")[0] : "Không mở được camera trực tiếp ở đây")) + ". Hãy dùng nút \"Chụp ảnh thẻ\": mở camera của máy, chụp xong tự đọc QR.", "warn");
         toast("Dùng nút Chụp ảnh thẻ", "warn");
         return;
       }
@@ -7009,7 +7630,7 @@
               ${r.batch || r.fileName ? `<div class="rec-sub">${escapeHTML([r.fileName, r.batch].filter(Boolean).join(" • "))}</div>` : ""}
             </div>
             <div class="rec-actions">
-              ${a4Keys.has(String(id)) ? `<button type="button" class="btn btn-sm btn-a4" onclick="openA4(${id})">📄 A4</button>` : ""}
+              ${a4Keys.has(String(id)) ? `<button type="button" class="btn btn-sm btn-a4" onclick="openA4(${id})">${IC.file} A4</button>` : ""}
               <button type="button" class="btn btn-sm" onclick="loadRecordToForm(${id})">Sửa</button>
               <button type="button" class="btn btn-danger btn-sm" onclick="removeRecord(${id})">Xóa</button>
             </div>
@@ -7030,10 +7651,33 @@
     async function removeRecord(id) {
       const r = recordsList.find(x => x.id === id);
       if (r && !(await askConfirm(`Xóa hồ sơ ${r.nameVN} (${r.cccd})?`, "Xóa"))) return;
+      // giữ bản sao (hồ sơ + bản A4) để hoàn tác trong vài giây
+      let snap = null;
+      if (r) { try { snap = { rec: JSON.parse(JSON.stringify(r)), idx: recordsList.indexOf(r), a4: await A4Store.get(id), src: await A4Src.get(id) }; } catch (e) { snap = { rec: JSON.parse(JSON.stringify(r)), idx: recordsList.indexOf(r) }; } }
       await deleteRecordFromDB(id);
       if (editingId === id) setEditingState(null);
       renderList();
-      toast("Đã xóa");
+      if (snap) showUndo(`Đã xóa ${snap.rec.nameVN || "hồ sơ"}`, async () => {
+        if (recordsList.some(x => x.id === snap.rec.id)) return;
+        await putRecordToDB(snap.rec);
+        const i = recordsList.findIndex(x => x.id === snap.rec.id);
+        if (i >= 0 && snap.idx >= 0 && snap.idx < recordsList.length) { const [x] = recordsList.splice(i, 1); recordsList.splice(snap.idx, 0, x); }
+        if (snap.a4) { await A4Store.put(snap.rec.id, snap.a4); a4Keys.add(String(snap.rec.id)); }
+        if (snap.src) await A4Src.put(snap.rec.id, snap.src);
+        renderList(); if (typeof renderA4Tab === "function") renderA4Tab();
+        toast(`Đã khôi phục ${snap.rec.nameVN || "hồ sơ"}`, "ok");
+      });
+      else toast("Đã xóa");
+    }
+    // thanh "Hoàn tác" (8 giây) sau thao tác xoá
+    let undoTimer = null;
+    function showUndo(msg, fn) {
+      let bar = document.getElementById("undoBar");
+      if (!bar) { bar = document.createElement("div"); bar.id = "undoBar"; bar.className = "undo-bar"; bar.setAttribute("role", "status"); bar.innerHTML = '<span class="u-msg"></span><button type="button" class="u-btn">Hoàn tác</button>'; document.body.appendChild(bar); }
+      bar.querySelector(".u-msg").textContent = msg;
+      const btn = bar.querySelector(".u-btn"), hide = () => { bar.classList.remove("show"); clearTimeout(undoTimer); };
+      btn.onclick = async () => { hide(); btn.disabled = true; try { await fn(); } catch (e) { toast("Không hoàn tác được: " + (e && e.message || e), "warn"); } btn.disabled = false; };
+      bar.classList.add("show"); clearTimeout(undoTimer); undoTimer = setTimeout(hide, 8000);
     }
 
     async function clearAllRecords() {
@@ -7335,6 +7979,84 @@
        ========================================================================= */
     const sides = { front: null, back: null };
     let ocrMerged = null;
+    // Đối chiếu 2 mặt: "one" (1 mặt) | "same" (cùng thẻ) | "unknown" (chưa đủ căn cứ) | "mismatch" (2 người) | "same_image" | "id_conflict"
+    let sideState = { state: "one" }, sideConfirmed = false, userPick = {};
+    // việc chạy nền đang dở (AI đọc phần thiếu, đọc chữ đối chiếu mã QR) — để biết khi nào đọc xong hẳn
+    let bgJobs = 0;
+    const readingNow = () => bgJobs + (["front", "back"].some(k => sides[k] && sides[k].reading) ? 1 : 0);
+    // xong việc nền cuối cùng -> làm mới bảng kết quả + ô tự điền (bỏ dòng "đang đọc")
+    const bgDone = () => setTimeout(() => { if (readingNow() === 0 && typeof renderOcrResult === "function" && (ocrMerged || sideState.state === "mismatch")) renderOcrResult(); }, 0);
+    async function bgJob(fn) { bgJobs++; try { return await fn(); } finally { bgJobs--; bgDone(); } }
+    // dấu vân ảnh 16x16 (ảnh xám) để nhận ra 2 ô dùng CÙNG MỘT ảnh
+    function imgSig(c) {
+      try { const t = document.createElement("canvas"); t.width = t.height = 16; const x = t.getContext("2d", { willReadFrequently: true }); x.drawImage(c, 0, 0, 16, 16);
+        const d = x.getImageData(0, 0, 16, 16).data, o = new Uint8Array(256); for (let i = 0; i < 256; i++) o[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3; return o; } catch (e) { return null; }
+    }
+    const sigDiff = (a, b) => { let s = 0; for (let i = 0; i < 256; i++) s += Math.abs(a[i] - b[i]); return s / 256; };
+    // Chất lượng ảnh: tối, mờ, lóa (và lóa ở đâu), mất góc thẻ — để báo đúng chỗ cần chụp lại
+    function imgQuality(c) {
+      try {
+        const S = 240, sc = S / Math.max(c.width, c.height), W = Math.max(8, Math.round(c.width * sc)), H = Math.max(8, Math.round(c.height * sc));
+        const t = document.createElement("canvas"); t.width = W; t.height = H; const x = t.getContext("2d", { willReadFrequently: true }); x.drawImage(c, 0, 0, W, H);
+        const d = x.getImageData(0, 0, W, H).data, g = new Float32Array(W * H);
+        let sum = 0, hot = 0, hx = 0, hy = 0;
+        for (let i = 0; i < W * H; i++) { const v = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3; g[i] = v; sum += v; if (d[i * 4] > 248 && d[i * 4 + 1] > 248 && d[i * 4 + 2] > 248) { hot++; hx += i % W; hy += (i / W) | 0; } }
+        let lap = 0, n = 0;
+        for (let y = 1; y < H - 1; y++) for (let xx = 1; xx < W - 1; xx++) { const i = y * W + xx, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - W] - g[i + W]; lap += l * l; n++; }
+        const q = { dark: sum / (W * H) < 70, blur: lap / n < 60, glare: "" };
+        if (hot / (W * H) > 0.012) { const cx = hx / hot / W, cy = hy / hot / H; q.glare = (cy < 0.4 ? "phía trên" : cy > 0.6 ? "phía dưới" : "giữa") + (cx < 0.4 ? " bên trái" : cx > 0.6 ? " bên phải" : ""); }
+        try { const dc = CardFind.detectCard(c); q.cut = !dc || dc.areaFrac < 0.15; } catch (e) { q.cut = false; }
+        return q;
+      } catch (e) { return null; }
+    }
+    function qualityHint(side) {
+      const s = sides[side], q = s && s.quality; if (!q) return "";
+      const p = [];
+      if (q.glare) p.push(`ảnh bị lóa ở ${q.glare}${side === "back" && /dưới/.test(q.glare) ? " (đúng chỗ 3 dòng mã)" : ""} — nghiêng thẻ tránh đèn`);
+      if (q.blur) p.push("ảnh mờ — giữ máy yên, chạm màn hình lấy nét");
+      if (q.dark) p.push("ảnh tối — ra chỗ sáng hơn");
+      if (q.cut) p.push("không thấy đủ 4 góc thẻ — lùi máy ra một chút");
+      return p.join("; ");
+    }
+    // số định danh / họ tên mỗi mặt (chỉ từ nguồn của CHÍNH mặt đó) để biết 2 ảnh có cùng một thẻ không
+    function sideIdentity(res, ai, side) {
+      if (!res && !ai) return null;
+      const o = { cccd: "", strong: false, name: "", src: "" };
+      if (res && res.qr && res.qr.number) { o.cccd = res.qr.number; o.strong = true; o.src = "mã QR"; o.name = toUpperNoAccent(res.qr.name || ""); return o; }
+      const m = res && res.mrz;
+      if (m && /^\d{12}$/.test(m.cccd || "") && m.conf > 0.3 && (m.compOK || (m.checks || 0) >= 4)) { o.cccd = m.cccd; o.strong = true; o.src = "3 dòng mã (số kiểm tra ✓)"; o.name = m.name || ""; }
+      const f = (res && res.fields) || {};
+      // mặt sau không in số thẻ riêng (dãy 12 số dò được ở đó thường là mảnh của 3 dòng mã) -> chỉ tin mã QR / MRZ
+      if (!o.cccd && side !== "back") { const n = f.number || (res && res.numbers && res.numbers[0] && res.numbers[0].num) || ""; if (/^\d{12}$/.test(n)) { o.cccd = n; o.src = "chữ in"; } }
+      if (!o.name && f.name) o.name = toUpperNoAccent(f.name);
+      if (!o.cccd && ai && ai.cccd) { o.cccd = ai.cccd; o.src = "AI"; }
+      if (!o.name && ai && ai.nameVN) o.name = toUpperNoAccent(ai.nameVN);
+      return o.cccd || o.name ? o : null;
+    }
+    function sideCheck() {
+      const F = sides.front, B = sides.back;
+      for (const k of ["front", "back"]) { const r = sideAIRes[k]; if (r && r.multi) return { state: "mismatch", multi: k, ids: r.ids }; }
+      if (!F || !B || !F.res || !B.res) return { state: "one" };
+      if (F.sig && B.sig && sigDiff(F.sig, B.sig) < 3) return { state: "same_image" };
+      const a = sideIdentity(F.res, sideAIRes.front, "front"), b = sideIdentity(B.res, sideAIRes.back, "back");
+      if (!a || !b) return { state: "unknown", a, b };
+      const ed = (x, y) => { const m = x.length, n = y.length, D = Array.from({ length: m + 1 }, (_, i) => [i].concat(new Array(n).fill(0))); for (let j = 1; j <= n; j++) D[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); return D[m][n]; };
+      // họ tên 2 mặt (không dấu): "same" | "diff" | "" (thiếu)
+      const nm = a.name && b.name ? (() => { const x = a.name.replace(/ /g, ""), y = b.name.replace(/ /g, ""); return ed(x, y) <= Math.max(2, Math.floor(x.length / 6)) ? "same" : "diff"; })() : "";
+      if (a.cccd && b.cccd) {
+        if (a.cccd === b.cccd) return { state: "same", a, b };
+        // 2 nguồn đều kiểm chứng được (mã QR / số kiểm tra MRZ) mà khác số -> chắc chắn 2 thẻ
+        if (a.strong && b.strong) return { state: "mismatch", a, b };
+        // 1 bên là chữ in (có thể đọc sót / lệch chữ số): họ tên khớp -> chỉ là đọc nhầm số, cho chọn;
+        // họ tên khác hẳn, hoặc số lệch nhiều mà không có họ tên đối chiếu -> 2 thẻ
+        if (nm === "same") return { state: "id_conflict", a, b };
+        if (nm === "diff" || ((a.strong || b.strong) && ed(a.cccd, b.cccd) > 2)) return { state: "mismatch", a, b };
+        // cả 2 bên đều chỉ là chữ in đọc chưa chắc: không đủ căn cứ -> người dùng xác nhận
+        return ed(a.cccd, b.cccd) > 2 ? { state: "unknown", a, b } : { state: "id_conflict", a, b };
+      }
+      if (nm) return nm === "same" ? { state: "same", a, b } : { state: "mismatch", a, b };
+      return { state: "unknown", a, b };
+    }
 
     function grayFrom(canvas, rot, maxSide) {
       const sw = canvas.width, sh = canvas.height;
@@ -7401,14 +8123,21 @@
         mergeSides();
         const enough = ocrMerged && ocrMerged.cccd && ocrMerged.nameVN && ocrMerged.dob && (s.qr || ocrMerged.issueDate);
         if (enough) {
+          bgJobs++;
           aiP.then(async () => {
             if (sides[side] !== s) return;
             mergeSides(); renderOcrResult(); setStatus("AI đã đối chiếu xong kết quả.", "ok");
             if (await aiRecheckConflicts().catch(() => false)) { if (sides[side] === s) { mergeSides(); renderOcrResult(); setStatus("AI đã đọc lại kỹ chỗ lệch — kiểm tra các mục đánh dấu.", "ok"); } }
-          }).catch(() => {});
+          }).catch(() => {}).finally(() => { bgJobs--; bgDone(); });
           return;
         }
-        setStatus("Đang chờ AI đọc ảnh…", "info"); await aiP;
+        setStatus("Đang chờ AI đọc ảnh…", "info");
+        const got = await aiP;
+        // AI lỗi / không trả lời: đọc lại kỹ bằng bộ đọc trên máy (lượt nhanh lúc nãy có thể chưa đủ)
+        if (!got && sides[side] === s) {
+          s.res = await CardReader.analyze(s.canvas, (msg) => { if (sides[side] === s) setStatus(`${side === "front" ? "Mặt trước" : "Mặt sau"}: ${msg}`, "info"); }, { side, qrTried: true, rect: keep.rect || undefined });
+          s.qr = s.res && s.res.qr ? "qr" : "";
+        }
         await aiRecheckConflicts().catch(() => false);
       }
     }
@@ -7450,9 +8179,10 @@
       const token = ++sideAITok[side], all = sideAIToken, s = sides[side];
       if (!s || !s.canvas) return null;
       const r = await aiReadCanvas(s.canvas, side);
-      if (token !== sideAITok[side] || all !== sideAIToken) return null;   // đã chụp lại / thẻ mới
+      if (token !== sideAITok[side] || all !== sideAIToken || sides[side] !== s) return null;   // đã chụp lại / thẻ mới
       sideAIRes[side] = r;
-      sideAI = mergeAI(sideAIRes.front, sideAIRes.back);
+      const ok = (x) => x && !x.multi ? x : null;
+      sideAI = mergeAI(ok(sideAIRes.front), ok(sideAIRes.back));
       return r;
     }
 
@@ -7474,18 +8204,19 @@
     }
     // Ảnh vừa chụp được cất ngay (trước khi đọc chữ). Nếu iPhone tải lại trang vì thiếu bộ nhớ
     // trong lúc đọc, lần mở sau tự khôi phục ảnh và đọc lại ở chế độ nhẹ hơn.
+    // ảnh tạm chỉ giữ trong PHIÊN đang mở (sessionStorage), đóng app là xoá
     const sidePending = {
       key: (side) => "sidePending_" + side,
       save(side, canvas, lib, tries) {
         try {
           const c = makeCanvasFrom(canvas, canvas.width, canvas.height, 1600);
-          localStorage.setItem(this.key(side), JSON.stringify({ t: Date.now(), lib: !!lib, tries, data: c.toDataURL("image/jpeg", 0.85) }));
+          sessionStorage.setItem(this.key(side), JSON.stringify({ t: Date.now(), lib: !!lib, tries, data: c.toDataURL("image/jpeg", 0.85) }));
         } catch (e) {}
       },
-      clear(side) { try { localStorage.removeItem(this.key(side)); } catch (e) {} },
+      clear(side) { try { sessionStorage.removeItem(this.key(side)); } catch (e) {} },
       async resume() {
         for (const side of ["front", "back"]) {
-          let p = null; try { p = JSON.parse(localStorage.getItem(this.key(side)) || "null"); } catch (e) {}
+          let p = null; try { p = JSON.parse(sessionStorage.getItem(this.key(side)) || "null"); } catch (e) {}
           if (!p || !p.data || Date.now() - p.t > 30 * 60e3) { this.clear(side); continue; }
           const img = new Image(); img.src = p.data;
           try { await img.decode(); } catch (e) { this.clear(side); continue; }
@@ -7507,18 +8238,23 @@
     // Nhận 1 ảnh (từ tệp hoặc từ Camera đọc chữ) cho mặt trước / mặt sau rồi đọc chữ
     async function ingestSideCanvas(side, canvas, fileName, what, qrText, lib) {
       const file = { name: fileName || "" };
-      sides[side] = {
+      if (!sides.front && !sides.back && !AF.liveQR) afNewCard();   // ảnh đầu tiên của thẻ mới (không xoá dữ liệu mã QR vừa quét của cùng thẻ)
+      const s = sides[side] = {
         canvas,
         thumb: makeThumbFromSource(canvas, canvas.width, canvas.height),
         view: makeCanvasFrom(canvas, canvas.width, canvas.height, 1100).toDataURL("image/jpeg", 0.82),
-        res: null, qr: "", reading: true, fileName: file.name || "", qrText: qrText || "", lib: !!lib
+        res: null, qr: "", reading: true, fileName: file.name || "", qrText: qrText || "", lib: !!lib,
+        sig: imgSig(canvas), quality: imgQuality(canvas)
       };
+      // ảnh mới cho 1 mặt: bỏ lựa chọn / xác nhận cũ và kết quả AI cũ của mặt đó
+      userPick = {}; sideConfirmed = false; sideAIRes[side] = null; sideAITok[side]++;
       renderSideBox(side);
       setStatus(`Đang đọc chữ trên ${what || (side === "front" ? "mặt trước" : "mặt sau")}…`, "info");
       await sleep(40);
       const t0 = performance.now(); aiLastErr = "";
-      try { await readSide(side); } catch (e) { sides[side].error = String(e && e.message || e); }
-      sides[side].reading = false;
+      try { await readSide(side); } catch (e) { s.error = String(e && e.message || e); }
+      s.reading = false;
+      if (sides[side] !== s) return;   // trong lúc đọc đã bấm "Thẻ mới" / chụp lại: không ghi kết quả cũ
       renderSideBox(side);
       mergeSides();
       if (side === "front") originFromFront();
@@ -7526,11 +8262,18 @@
       renderRefImages();
       saveDraft();
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
-      if (ocrMerged && ocrMerged.cccd) {
+      if (sideState.state === "mismatch") {
+        setStatus("Hai ảnh không phải cùng một thẻ — đã dừng ghép. Xem bên dưới và chụp lại mặt bị nhầm.", "warn");
+      } else if (sideState.state === "same_image") {
+        setStatus("Ảnh mặt sau trùng ảnh mặt trước — chụp lại mặt sau.", "warn");
+      } else if (ocrMerged && !ocrMerged.cccd && (ocrMerged.alts || {}).cccd) {
+        setStatus(`Đã đọc xong (${secs} giây) — số CCCD 2 mặt đọc ra khác nhau, chọn số đúng ở bảng bên dưới.`, "warn");
+      } else if (ocrMerged && ocrMerged.cccd) {
         feedback();
         setStatus(`Đã đọc xong (${secs} giây)${aiLastErr ? " bằng bộ đọc offline — " + aiLastErr : ""}. Kiểm tra kết quả bên dưới.`, aiLastErr ? "warn" : "ok");
       } else {
-        setStatus(`Chưa đọc được dữ liệu từ ảnh (${secs} giây). Hãy chụp lại gần hơn, thẳng, đủ sáng.`, "warn");
+        const qh = qualityHint(side);
+        setStatus(`Chưa đọc được dữ liệu từ ảnh (${secs} giây). ${qh ? "Cụ thể: " + qh + "." : "Hãy chụp lại gần hơn, thẳng, đủ sáng."}`, "warn");
       }
     }
 
@@ -7541,17 +8284,25 @@
       if (!s || !s.res || !s.res.fast || !ocrMerged || ocrMerged.origin) return;
       originPending = true;
       const canvas = s.canvas, qrText = s.qrText || (s.res.qr && s.res.qr.raw) || "";
+      bgJobs++;
       try {
         const full = await CardReader.analyze(canvas, () => {}, { qrText: qrText || undefined, side: "front", fullOcr: true });
         if (sides.front !== s) return;           // đã chuyển sang thẻ khác
         if (full) { if (!full.qr && s.res.qr) full.qr = s.res.qr; s.res = full; }
+        // đối chiếu ĐỘC LẬP mã QR với chữ in trên chính ảnh đó (số thẻ, họ tên)
+        const q = s.res && s.res.qr, f = (full && full.fields) || {};
+        if (q) {
+          const num = /^\d{12}$/.test(f.number || "") ? f.number : "";
+          s.qrVerify = { cccd: num ? (num === q.number ? "khop" : "lech") : "", cccdText: num,
+            name: f.name ? (toUpperNoAccent(f.name).replace(/\s+/g, " ").trim() === toUpperNoAccent(q.name || "").replace(/\s+/g, " ").trim() ? "khop" : "lech") : "", nameText: f.name || "" };
+        }
         mergeSides();
         const o = ocrMerged && ocrMerged.origin;
         if (o) {
           const inp = document.getElementById("inpOrigin"); if (inp && !inp.value) inp.value = o;
           await originToSaved(ocrMerged.cccd, o);
         }
-      } catch (e) {} finally { originPending = false; renderOcrResult(); }
+      } catch (e) {} finally { bgJobs--; originPending = false; if (sides.front === s) renderOcrResult(); bgDone(); }
     }
     // nếu hồ sơ đã lưu trước khi đọc xong quê quán -> bổ sung vào hồ sơ đã lưu
     async function originToSaved(cccd, origin) {
@@ -7568,6 +8319,8 @@
       if (s.reading) return ["Đang đọc…", ""];
       if (s.error) return ["Lỗi đọc ảnh", "warn"];
       if (s.restored && !s.res) return ["Đã khôi phục", "ok"];
+      if (side === "back" && sideState.state === "same_image") return ["Trùng ảnh mặt trước — chụp lại", "warn"];
+      if (sideState.state === "mismatch") return ["Không cùng thẻ với mặt kia", "warn"];
       const r = s.res;
       if (s.qr) return ["✓ Đọc được QR", "ok"];
       if (r && r.mrz && r.mrz.conf > 0.3) return [r.mrz.compOK ? "✓ Đọc được MRZ" : "MRZ: cần kiểm tra", r.mrz.compOK ? "ok" : "warn"];
@@ -7578,6 +8331,8 @@
       if (other && (other.qr || (other.res && other.res.fast))) return ["Không bắt buộc — đã có QR", "ok"];
       if (side === "back" && !other) return ["Chưa đọc được 3 dòng mã — chụp mặt trước (có QR) là đủ", ""];
       if (side === "back" && ocrMerged && ocrMerged.cccd && ocrMerged.dob && ocrMerged.nameVN) return ["Đã có đủ số thẻ, họ tên, ngày sinh từ mặt trước", "ok"];
+      const qh = qualityHint(side);
+      if (qh) return ["⚠ " + qh, "warn"];
       return [side === "back" ? "⚠ Chưa đọc được 3 dòng mã — chụp lại thẳng, đủ 4 mép thẻ, hoặc bật AI" : "⚠ Chưa đọc được — chụp lại trọn thẻ, hoặc bật AI", "warn"];
     }
 
@@ -7611,6 +8366,8 @@
     function resetSides() {
       sideAI = null; sideAIToken++; sideAIRes = { front: null, back: null };
       sides.front = null; sides.back = null; ocrMerged = null;
+      sideState = { state: "one" }; sideConfirmed = false; userPick = {};
+      afNewCard();
       renderSideBox("front"); renderSideBox("back");
       document.getElementById("ocrResult").innerHTML = "";
       renderRefImages();
@@ -8025,6 +8782,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
       try { if (c.height > c.width * 1.15) return a4Upright(c, side); } catch (e) {}
       return c;
     }
+    const IC = { file: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>`, edit: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>`, search: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.6-4.6"/></svg>`, download: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg>`, cloud: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5a4 4 0 0 1-.7-7.9A6 6 0 0 1 17.8 9 4.6 4.6 0 0 1 17.5 18.5z"/></svg>`, clock: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>`, unlock: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.2"/><path d="M8 11V7.5a4 4 0 0 1 7.6-1.8"/></svg>` };
     let aiLastErr = "";   // lỗi AI gần nhất (để báo kèm khi đọc xong, không bị dòng trạng thái khác che mất)
     async function aiReadCanvas(canvasOrList, side) {
       if (!aiActive()) return null;
@@ -8463,11 +9221,11 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
         let html = "", cls = "";
         if (!netRuntime()) { cls = "warn"; html = "Kho mã hoá trên mây chỉ dùng được khi mở ứng dụng bằng <b>đường link Claude</b>. "; act.innerHTML = ""; }
         else if (vault.err) { cls = "warn"; html = vault.err; act.innerHTML = '<button type="button" class="btn btn-sm" onclick="vaultConnect()">Thử lại</button>'; }
-        else if (!vaultUnlocked()) { html = "☁ Kho mã hoá đang <b>khoá</b>. Mở khoá để sao lưu & đồng bộ hồ sơ."; act.innerHTML = '<button type="button" class="btn btn-sm btn-accent" onclick="vaultConnect()">Mở khoá kho</button>'; }
+        else if (!vaultUnlocked()) { html = IC.cloud + " Kho mã hoá đang <b>khoá</b>. Mở khoá để sao lưu & đồng bộ hồ sơ."; act.innerHTML = '<button type="button" class="btn btn-sm btn-accent" onclick="vaultConnect()">Mở khoá kho</button>'; }
         else {
           cls = "ok";
           const t = vault.syncedAt ? new Date(vault.syncedAt) : null;
-          html = `☁ Kho mã hoá <b>đã mở</b> • ${vault.cloudCount} hồ sơ trên mây${t ? ` • đồng bộ lúc ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}` : ""}`;
+          html = `${IC.cloud} Kho mã hoá <b>đã mở</b> • ${vault.cloudCount} hồ sơ trên mây${t ? ` • đồng bộ lúc ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}` : ""}`;
           act.innerHTML = '<button type="button" class="btn btn-sm" onclick="vaultSyncAll()">Đồng bộ ngay</button><button type="button" class="btn btn-sm" onclick="vaultLock(true)">Khoá</button><button type="button" class="btn btn-sm btn-danger" onclick="vaultWipe()">Xoá trên mây</button>';
         }
         p.className = "vault-panel " + cls; st.innerHTML = html;
@@ -9694,11 +10452,31 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
 
     // Gộp kết quả 2 mặt thành 1 hồ sơ, ghi rõ nguồn và mức kiểm chứng của từng trường
     function mergeSides() {
-      const all = ["front", "back"].map(k => sides[k]).filter(s => s && s.res);
+      sideState = sideCheck();
+      // 2 ảnh của 2 người khác nhau: DỪNG, không ghép gì vào hồ sơ
+      if (sideState.state === "mismatch") { ocrMerged = null; return; }
+      let all = ["front", "back"].map(k => sides[k]).filter(s => s && s.res);
+      if (sideState.state === "same_image") all = all.slice(0, 1);   // cùng 1 ảnh: chỉ tính 1 lần
       if (!all.length) { ocrMerged = null; return; }
       const off = CardReader.merge(all.map(s => s.res));
       const out = sideAI ? AIReader.combine([sideAI], off) : off;
       if (!out) { ocrMerged = null; return; }
+      out.alts = out.alts || {};
+      // 2 mặt đọc ra 2 số khác nhau 1–2 chữ số (có thể đọc nhầm): không tự chọn, cho người dùng chọn
+      if (sideState.state === "id_conflict") {
+        const pick = sideState.b.strong && !sideState.a.strong ? sideState.b : sideState.a.strong && !sideState.b.strong ? sideState.a : sideState.b;
+        out.cccd = pick.cccd; out.ok.cccd = false; out.src.cccd = `theo ${pick === sideState.a ? "mặt trước" : "mặt sau"} (${pick.src}) — 2 mặt đọc lệch, kiểm tra lại`;
+        out.alts.cccd = [{ v: sideState.a.cccd, src: "mặt trước • " + sideState.a.src }, { v: sideState.b.cccd, src: "mặt sau • " + sideState.b.src }];
+      }
+      // mã QR được đối chiếu độc lập với chữ in trên ảnh
+      const qv = sides.front && sides.front.qrVerify;
+      if (qv && /^mã QR/.test(out.src.cccd || "")) {
+        if (qv.cccd === "khop") out.src.cccd += " + chữ in khớp";
+        else if (qv.cccd === "lech") { out.ok.cccd = false; out.src.cccd = "mã QR — chữ in trên ảnh đọc ra số khác, cần kiểm tra"; out.alts.cccd = [{ v: out.cccd, src: "mã QR" }, { v: qv.cccdText, src: "chữ in" }]; }
+      }
+      if (qv && /^mã QR/.test(out.src.nameVN || "") && qv.name === "khop") out.src.nameVN += " + chữ in khớp";
+      // người dùng đã chọn 1 phương án: giữ lựa chọn, kết quả chạy nền về sau không ghi đè
+      for (const k of Object.keys(userPick)) { out[k] = userPick[k]; out.ok[k] = true; out.src[k] = "bạn đã chọn"; delete out.alts[k]; }
       const info = cardInfo(out.cardType || "CĂN CƯỚC CÔNG DÂN");
       Object.assign(out, { cardType: info.cardType, maCCCD: info.maCCCD, placeOfIssue: info.placeOfIssue });
       out.nameNoAccent = toNameNoAccent(out.nameVN || "");
@@ -9719,18 +10497,31 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
     function renderOcrResult() {
       const box = document.getElementById("ocrResult");
       const r = ocrMerged;
+      if (sideState.state === "mismatch") {
+        const one = (lbl, x) => x ? `<div class="mm-side"><b>${lbl}</b><span class="mono">${escapeHTML(x.cccd || "—")}</span><small>${escapeHTML(x.src || "")}${x.name ? " • " + escapeHTML(x.name) : ""}</small></div>` : "";
+        box.innerHTML = `<div class="check-panel err" data-mismatch="1" style="margin-top:12px;">
+          <div class="ck-head">✖ Hai ảnh không phải cùng một thẻ — đã dừng, chưa đưa dữ liệu vào hồ sơ</div>
+          ${sideState.multi ? `<div class="ck-row error"><span>AI thấy trong ảnh ${sideState.multi === "front" ? "mặt trước" : "mặt sau"} có thẻ của nhiều người: ${sideState.ids.map(escapeHTML).join(" / ")}</span></div>` : one("Mặt trước", sideState.a) + one("Mặt sau", sideState.b)}
+          <div class="ck-row error"><span>Chạm vào ô Mặt trước hoặc Mặt sau ở trên để chụp lại mặt bị nhầm, hoặc bấm Thẻ mới.</span></div>
+        </div>
+        <div class="ocr-actions"><button type="button" class="btn" onclick="resetSides()">Thẻ mới</button></div>`;
+        autoFillFromScan();
+        return;
+      }
       if (!r) {
         const any = sides.front || sides.back;
         box.innerHTML = any ? `<div class="status-bar warn" style="margin-top:12px;">Chưa đọc được dữ liệu. Mẹo: chụp gần, thẳng, đủ sáng; mặt sau phải thấy rõ 3 dòng mã ở đáy thẻ.</div>` : "";
         return;
       }
+      const fd = (s) => /^\d{8}$/.test(s || "") ? `${s.slice(6, 8)}/${s.slice(4, 6)}/${s.slice(0, 4)}` : s;
+      const alts = r.alts || {};
       const row = (label, key, val) => {
         const has = val !== undefined && val !== null && val !== "";
         const cls = !has ? "warn" : (r.ok[key] ? "ok" : "warn");
-        const srcTxt = !has ? (key === "origin" && originPending ? "⏳ đang đọc thêm từ chữ in trên thẻ…" : key === "origin" ? originHint(r) : "chưa đọc được — nhập tay") : (r.ok[key] ? "✓ " : "⚠ kiểm tra • ") + (r.src[key] || "");
-        return `<tr><td>${label}</td><td><span class="val">${has ? escapeHTML(val) : "—"}</span><span class="src ${cls}">${escapeHTML(srcTxt)}</span></td></tr>`;
+        const srcTxt = !has ? (key === "origin" && originPending ? "đang đọc thêm từ chữ in trên thẻ…" : "Cần kiểm tra • " + (alts[key] ? (r.src[key] || "chọn 1 phương án") + " hoặc nhập tay" : key === "origin" ? originHint(r) : (r.src[key] ? r.src[key] + " — nhập tay" : "chưa đọc được — nhập tay"))) : (r.ok[key] ? "✓ " : "⚠ Cần kiểm tra • ") + (r.src[key] || "");
+        const chips = (alts[key] || []).map((a, i) => `<button type="button" class="alt-chip" data-k="${key}" data-i="${i}">${escapeHTML(key === "expiryDate" && isKTH(a.v) ? "KHÔNG THỜI HẠN" : fd(a.v))}<small>${escapeHTML(a.src || "")}</small></button>`).join("");
+        return `<tr><td>${label}</td><td><span class="val">${has ? escapeHTML(val) : "—"}</span><span class="src ${cls}">${escapeHTML(srcTxt)}</span>${chips ? `<div class="alt-row">${chips}</div>` : ""}</td></tr>`;
       };
-      const fd = (s) => /^\d{8}$/.test(s || "") ? `${s.slice(6, 8)}/${s.slice(4, 6)}/${s.slice(0, 4)}` : s;
       box.innerHTML = `
         <table class="ocr-table">
           ${row("Số CCCD", "cccd", r.cccd)}
@@ -9745,12 +10536,35 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
         </table>
         ${ocrCheckHtml(r)}
         ${r.needAccent ? `<div class="notice">Họ tên đọc từ 3 dòng MRZ nên chưa có dấu — bấm <b>Kiểm tra &amp; bổ sung</b> để thêm dấu (có ảnh thẻ để đối chiếu).</div>` : ""}
+        ${sideState.state === "same_image" ? `<div class="check-panel warn"><div class="ck-head">⚠ Ảnh mặt sau trùng ảnh mặt trước — chỉ tính 1 lần. Chụp lại mặt sau để đối chiếu.</div></div>` : ""}
+        ${needConfirm() ? `<div class="check-panel warn" data-confirm="1"><div class="ck-head">⚠ Chưa đủ căn cứ để biết 2 ảnh là cùng một thẻ (không đọc được số thẻ / họ tên ở cả 2 mặt).</div><div class="ck-row warn"><span>Nhìn 2 ảnh ở trên: đúng của cùng một người thì bấm xác nhận.</span><button type="button" class="btn btn-sm" onclick="confirmSides()">Đúng, cùng một thẻ</button></div></div>` : ""}
         <div class="ocr-actions">
-          <button type="button" class="btn btn-accent wide" onclick="useOcrResult(false)">Kiểm tra &amp; bổ sung rồi lưu</button>
-          <button type="button" class="btn btn-primary" onclick="useOcrResult(true)">Lưu ngay</button>
+          <button type="button" class="btn btn-accent wide" onclick="useOcrResult(false)" ${needConfirm() ? "disabled" : ""}>Kiểm tra &amp; bổ sung rồi lưu</button>
+          <button type="button" class="btn btn-primary" onclick="useOcrResult(true)" ${saveBlockReason() ? `disabled title="${escapeHTML(saveBlockReason())}"` : ""}>Lưu ngay</button>
           <button type="button" class="btn" onclick="resetSides()">Thẻ mới</button>
-        </div>`;
+        </div>
+        ${saveBlockReason() && !needConfirm() ? `<div class="hint-line">Chưa lưu ngay được: ${escapeHTML(saveBlockReason())}. Chọn phương án ở các ô "Cần kiểm tra" hoặc bấm Kiểm tra &amp; bổ sung để nhập tay.</div>` : ""}`;
+      autoFillFromScan();
     }
+    // tự đọc, tự điền: không bắt xác nhận 2 ảnh cùng thẻ (chỉ dừng khi chắc chắn là 2 người khác nhau)
+    const needConfirm = () => false;
+    function confirmSides() { sideConfirmed = true; renderOcrResult(); }
+    // còn mâu thuẫn / thiếu số thẻ / chưa xác nhận cùng thẻ -> không cho "Lưu ngay"
+    function saveBlockReason() {
+      const r = ocrMerged; if (!r) return "chưa có dữ liệu";
+      if (sideState.state === "mismatch") return "hai ảnh không cùng một thẻ";
+      if (needConfirm()) return "chưa xác nhận 2 ảnh cùng một thẻ";
+      const open = Object.keys(r.alts || {}).filter(k => (r.alts[k] || []).length && !r[k]);
+      if (open.length) return `còn ${open.length} ô trống có nhiều cách đọc`;
+      if (!/^\d{12}$/.test(r.cccd || "")) return "chưa có số CCCD hợp lệ";
+      return "";
+    }
+    // chọn 1 phương án ngay trên bảng kết quả
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest(".alt-chip"); if (!b || !ocrMerged) return;
+      const k = b.dataset.k, a = ((ocrMerged.alts || {})[k] || [])[+b.dataset.i]; if (!a) return;
+      userPick[k] = a.v; mergeSides(); renderOcrResult(); saveDraft();
+    });
 
     // kiểm tra chéo ngay trên kết quả đọc (trước khi điền form / lưu)
     function ocrCheckHtml(r) {
@@ -9764,13 +10578,15 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
 
     async function useOcrResult(saveNow) {
       const r = ocrMerged;
-      if (!r) return;
-      setEditingState(null);
-      fillForm(r);
-      formThumb = r.thumb || "";
-      formThumbBack = r.thumbBack || "";
+      if (!r || sideState.state === "mismatch") return;
+      if (needConfirm()) { toast("Xác nhận 2 ảnh là cùng một thẻ trước", "warn"); return; }
+      if (editingId !== null) { setEditingState(null); afReset(); }
+      autoFillFromScan();   // điền theo luật tự điền (giữ ô người dùng đã sửa), không đè bằng fillForm
+      formThumb = r.thumb || formThumb || "";
+      formThumbBack = r.thumbBack || formThumbBack || "";
       if (saveNow) {
-        if (!/^\d{12}$/.test(r.cccd || "")) { toast("Chưa có số CCCD hợp lệ — hãy kiểm tra", "warn"); showTab("form"); return; }
+        const why = saveBlockReason();
+        if (why) { toast("Chưa lưu: " + why + " — kiểm tra và chọn / nhập tay", "warn"); showTab("form"); return; }
         await saveCurrentRecord();
         resetSides();
         return;
