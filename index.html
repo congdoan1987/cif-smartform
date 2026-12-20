@@ -374,9 +374,12 @@
     .src.warn { color: var(--amber-fg); }
     .ocr-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
     .ocr-actions .wide { grid-column: 1 / -1; }
-    .ref-imgs { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
-    .ref-imgs img { width: 100%; border-radius: 10px; border: 1px solid var(--border); display: block; }
-    @media (min-width: 520px) { .ref-imgs { grid-template-columns: 1fr 1fr; } }
+    .ref-imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .ref-imgs:empty { display: none; }
+    .ref-imgs.one { grid-template-columns: minmax(0, 220px); justify-content: center; }
+    .ref-card { margin: 0; min-width: 0; }
+    .ref-card img { width: 100%; aspect-ratio: 85.6 / 54; object-fit: contain; border-radius: 8px; border: 1px solid var(--border); display: block; background: #f4f4f6; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .ref-card figcaption { margin-top: 4px; text-align: center; font-size: 12px; font-weight: 600; color: var(--text-muted); }
 
     .modal { position: fixed; inset: 0; z-index: 80; background: rgba(15,23,42,0.5); display: none; align-items: flex-end; justify-content: center; padding: 16px; padding-bottom: calc(16px + var(--safe-b)); }
     .modal.show { display: flex; }
@@ -10681,11 +10684,26 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
       if (r.needAccent) setTimeout(() => { const el = document.getElementById("inpNameVN"); try { el.focus(); el.select(); } catch (e) {} }, 300);
     }
 
+    function refCardView(k) {
+      const s = sides[k];
+      if (!s) return "";
+      if (s.cardView && s.cardViewOf === s.canvas) return s.cardView;
+      let url = s.view;
+      try {
+        const d = s.canvas && CardFind.detectCard(s.canvas);
+        const c = d && d.areaFrac > 0.08 ? a4Upright(CardFind.warp(s.canvas, CardFind.order(d.pts), 1200, 1.02, 1.03), k) : null;
+        if (c) url = makeCanvasFrom(c, c.width, c.height, 720).toDataURL("image/jpeg", 0.82);
+      } catch (e) {}
+      s.cardView = url; s.cardViewOf = s.canvas;
+      return url;
+    }
     function renderRefImages() {
       const box = document.getElementById("refImgs");
       if (!box) return;
-      const imgs = ["front", "back"].filter(k => sides[k]).map(k => `<img src="${sides[k].view}" alt="${k === "front" ? "Mặt trước" : "Mặt sau"}">`);
+      // ảnh tham chiếu: cắt vừa khít thẻ (dò mép thẻ, nắn thẳng) — chỉ để xem; không đổi ảnh gốc dùng cho A4 / đọc dữ liệu
+      const imgs = ["front", "back"].filter(k => sides[k]).map(k => `<figure class="ref-card"><img src="${refCardView(k)}" alt="${k === "front" ? "Mặt trước" : "Mặt sau"}"><figcaption>${k === "front" ? "Mặt trước" : "Mặt sau"}</figcaption></figure>`);
       box.innerHTML = imgs.join("");
+      box.classList.toggle("one", imgs.length === 1);
     }
 
     /* =========================================================================
