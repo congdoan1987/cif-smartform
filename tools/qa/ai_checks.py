@@ -31,6 +31,29 @@ CASES = r"""
   resetSides(); await ingestSideCanvas("front", shoot(front(p, true), 321, "tot"), "f.jpg"); await ingestSideCanvas("back", shoot(back(p), 821, "tot"), "b.jpg");
   for (let i = 0; i < 300 && readingNow() > 0; i++) await sleep(50);
   T("AI04", "Thẻ có mã QR -> dùng mã QR, không gọi AI, không gửi ảnh ra ngoài", calls === 0 && net === 0, `gọi AI ${calls} lần, mạng ${net}`);
+  // ---- bổ sung: kiểm tra từng ô, đọc lại không gợi ý, tự phân xử ----
+  let n2 = N({ cardType: "CĂN CƯỚC", fullName: "H'BÉL ÊBAN", idNumber: "064195012345", birthDate: "15/08/1995", sex: "Nữ", birthRegistration: "Xã Đông, Kbang, Gia Lai", residence: "Thôn 3, Xã Sơn Lang, Gia Lai", issueDate: "20240801", expiryDate: "Không thời hạn" });
+  const n3 = N(Object.assign({}, base, { loai_the: "CĂN CƯỚC" }));
+  T("AI07", "Khóa JSON mới và khóa bản gốc đều nhận; thẻ Căn cước lấy Nơi ĐKKS; khóa cũ que_quan_hoac_noi_dkks vẫn ra quê quán", n2 && n2.cccd === "064195012345" && n2.nameVN === "H'BÉL ÊBAN" && n2.origin === "Xã Đông, Kbang, Gia Lai" && n2.cardType === "CĂN CƯỚC" && n3 && n3.origin, JSON.stringify([n2 && n2.origin, n3 && n3.origin]));
+  n2 = N({ loai_the: "CĂN", ho_ten: "TRẦN VĂN BA", so_cccd: "O64195012345", ngay_sinh: "31/02/1995", gioi_tinh: "Không rõ", ngay_cap: "20/07/2021" });
+  T("AI08", "Ô sai định dạng bị bỏ RIÊNG (O trong số, 31/02, giới tính lạ, tiêu đề cắt), ô hợp lệ vẫn giữ", n2 && n2.cccd === "" && n2.dob === "" && n2.gender === "" && n2.cardType === "" && n2.nameVN === "TRẦN VĂN BA" && n2.issueDate === "20210720", JSON.stringify(n2 && [n2.cccd, n2.dob, n2.gender, n2.cardType, n2.issueDate]));
+  let seen = ""; const of2 = window.fetch;
+  window.fetch = async (u, o) => { if (String(u).includes("anthropic.com")) { const bd = JSON.parse(o.body); seen = bd.messages[0].content.filter(c => c.type === "text").map(c => c.text).join(""); return new Response(JSON.stringify({ content: [{ type: "text", text: '{"ho_ten":"TRẦN VĂN BA"}' }] }), { status: 200 }); } return of2(u, o); };
+  const rr = await AIReader.recheck([document.createElement("canvas")], [{ k: "nameVN", a: "TRẦN VĂN BẢ", o: "TRAN VAN BA" }]);
+  window.fetch = of2;
+  T("AI09", "Claude đọc lại ô lệch: chỉ hỏi đúng ô đó, KHÔNG gửi kèm các cách đọc trước", seen && !/BẢ|TRAN VAN BA/.test(seen) && /"ho_ten":""/.test(seen) && !/noi_thuong_tru/.test(seen) && rr && rr.nameVN === "TRẦN VĂN BA", JSON.stringify(rr));
+  const S = { cccd: "052088017904", strong: true, src: "3 dòng mã (số kiểm tra ✓)" }, W = { cccd: "082088017904", strong: false, src: "chữ in" };
+  const r1 = resolveIdConflict(W, S, { ids: ["052088017904"], dob: "19880122", sex: "Nam" }), r2 = resolveIdConflict(W, S, { ids: ["082088017904"], dob: "19880122" }), r3 = resolveIdConflict(W, S, { ids: [] }), r4 = resolveIdConflict(W, S, { ids: ["052088017904"], dob: "19890122" });
+  T("AI10", "Chữ in 082… vs MRZ ✓ 052…, Claude đọc 052 -> tự chốt 052 không hỏi; Claude ủng hộ chữ in / không có bằng chứng / lệch năm sinh -> không tự chốt", r1.pick === S && !r2.pick && !r3.pick && !r4.pick, JSON.stringify([r1.why, !!r2.pick, !!r3.pick, !!r4.pick]));
+  const OF = (o) => Object.assign({ src: {}, ok: {} }, o);
+  let c2 = AIReader.combine([Object.assign(N(base), { cccd: "064195012345" })], OF({ cccd: "064185012345", dob: "19950815", gender: "Nữ", src: { cccd: "chữ in", dob: "chữ in", gender: "chữ in" }, ok: { dob: true, gender: true } }));
+  T("AI11", "Số CCCD Claude ≠ chữ in, chỉ số của Claude khớp năm sinh 1995 -> tự điền số Claude, ✓, ghi 'đọc nhầm'", c2 && c2.cccd === "064195012345" && c2.ok.cccd && /đọc nhầm: 064185012345/.test(c2.src.cccd) && !(c2.alts && c2.alts.cccd), c2 && c2.src.cccd);
+  c2 = AIReader.combine([Object.assign(N(base), { expiryDate: "20350815" })], OF({ dob: "19950815", expiryDate: "20350615", src: { dob: "chữ in", expiryDate: "chữ in" }, ok: { dob: true } }));
+  T("AI12", "Hạn thẻ lệch: chỉ 1 cách đọc đúng sinh nhật tuổi 40 -> tự chọn cách đó", c2 && c2.expiryDate === "20350815" && c2.ok.expiryDate, c2 && c2.src.expiryDate);
+  c2 = AIReader.combine([Object.assign(N(base), { issueDate: "20210720" })], OF({ dob: "19950815", issueDate: "20210729", src: { dob: "chữ in", issueDate: "chữ in" }, ok: { dob: true } }));
+  T("AI13", "Ngày cấp lệch mà cả 2 đều hợp lệ -> vẫn điền giá trị Claude, nhãn vàng, để sẵn phương án kia (không bỏ trống)", c2 && c2.issueDate === "20210720" && !c2.ok.issueDate && c2.alts && c2.alts.issueDate && c2.alts.issueDate.length === 2, JSON.stringify(c2 && [c2.issueDate, c2.src.issueDate]));
+  c2 = AIReader.combine([N(base)], OF({ address: "Thon 3, Xa Son Lang, Huyen Kbang, Gia Lai", src: { address: "chữ in" } }));
+  T("AI14", "Địa chỉ: máy chỉ lệch chữ có dấu, cùng các con số -> điền theo Claude, ✓", c2 && c2.address === N(base).address && c2.ok.address, c2 && c2.src.address);
   // không QR: AI đọc SONG SONG với bộ đọc trên máy và tự điền vào ô, không hỏi xác nhận
   const q = person(654); calls = 0;
   AIReader.read = async () => { calls++; await sleep(300); return { so_cccd: q.cccd, ho_ten: q.nameVN.toUpperCase(), gioi_tinh: q.gender, ngay_sinh: q.dob.slice(6) + "/" + q.dob.slice(4, 6) + "/" + q.dob.slice(0, 4),
