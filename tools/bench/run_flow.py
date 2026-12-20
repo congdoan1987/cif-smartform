@@ -11,6 +11,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 arg = {a.split("=")[0][2:]: a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--") and "=" in a}
 FILE = next((a for a in sys.argv[1:] if not a.startswith("--")), "index.html")
 N, COLD, BATCH = int(arg.get("n", 5)), int(arg.get("cold", 5)), int(arg.get("batch", 0))
+AI = arg.get("ai", "")   # "mock" = Claude giả (mô phỏng)
+KINDS = arg.get("kinds", "")
 OUT = arg.get("out", os.path.join(ROOT, "tools/bench/ket-qua-luong-doc.json"))
 DIR = os.path.dirname(os.path.abspath(FILE)) if os.path.isabs(FILE) else ROOT
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -37,7 +39,8 @@ async def main():
         res["lan_dau"] = cold
         pg = await page(b)
         await pg.evaluate("flowBenchFirst('khong_qr', 31999)")   # khởi động, không tính
-        res["chinh"] = json.loads(await pg.evaluate(f"flowBench({{n:{N}}}).then(r=>JSON.stringify(r))"))
+        kk = json.dumps(KINDS.split(",")) if KINDS else "undefined"
+        res["chinh"] = json.loads(await pg.evaluate(f"flowBench({{n:{N}, ai:'{AI}', kinds:{kk}}}).then(r=>JSON.stringify(r))"))
         if BATCH:
             res["lo"] = json.loads(await pg.evaluate(f"flowBenchBatch({BATCH}, 'khong_qr').then(r=>JSON.stringify(r))"))
         await b.close()

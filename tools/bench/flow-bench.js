@@ -37,6 +37,30 @@
     }
     return f;
   }
+  // CLAUDE GIẢ (mô phỏng): trả đúng dữ liệu của thẻ đang chụp sau ~0,9 giây, theo cả khóa V15 mới lẫn khóa cũ.
+  // Chỉ để đo luồng tự điền / số lần gọi / số lần bấm — KHÔNG đo độ chính xác thật của Claude.
+  let aiCur = null; const AIC = { calls: 0 };
+  const dmy = (y) => y && /^\d{8}$/.test(y) ? `${y.slice(6)}/${y.slice(4, 6)}/${y.slice(0, 4)}` : (y || "");
+  function aiAnswer(t, side) {
+    if (!t) return {};
+    const fr = side !== "back", bk = side !== "front";
+    return { cardType: "CĂN CƯỚC CÔNG DÂN", fullName: fr ? t.nameVN.toUpperCase() : "", idNumber: fr ? t.cccd : "", oldId: "", sex: fr ? t.gender : "", birthDate: fr ? t.dob : "",
+      issueDate: bk ? t.issueDate : "", expiryDate: fr ? t.expiryDate : "", residence: fr ? t.address : "", hometown: fr ? t.origin : "", birthRegistration: "", issuer: "",
+      so_cccd: fr ? t.cccd : null, ho_ten: fr ? t.nameVN.toUpperCase() : null, gioi_tinh: fr ? t.gender : null, ngay_sinh: fr ? dmy(t.dob) : null, ngay_cap: bk ? dmy(t.issueDate) : null,
+      ngay_het_han: fr ? dmy(t.expiryDate) : null, loai_the: "CĂN CƯỚC CÔNG DÂN", que_quan_hoac_noi_dkks: fr ? t.origin : null, noi_thuong_tru_hoac_cu_tru: fr ? t.address : null, mrz: null, so_cmnd_cu: null };
+  }
+  function aiMockOn() {
+    try { localStorage.setItem("cccdAiOn", "1"); localStorage.setItem("cccdAiConsent", "1"); sessionStorage.setItem("cccdAiKeyS", "khoa-gia-de-do"); } catch (e) {}
+    AIReader.read = async () => { AIC.calls++; const c = aiCur; await sleep(900); return aiAnswer(c.t, c.side); };
+    const of = window.fetch;
+    window.fetch = async (u, o) => {
+      if (!String(u).includes("anthropic.com")) return of(u, o);
+      AIC.calls++; const c = aiCur; await sleep(900);
+      const a = aiAnswer(c.t, "both"), b = JSON.parse(o.body), txt = b.messages[0].content.filter(x => x.type === "text").map(x => x.text).join("");
+      const keys = (txt.match(/"(\w+)":""/g) || []).map(x => x.slice(1, x.indexOf('"', 1))), j = {}; for (const k of keys) j[k] = a[k] || "";
+      return new Response(JSON.stringify({ content: [{ type: "text", text: JSON.stringify(Object.keys(j).length ? j : a) }] }), { status: 200 });
+    };
+  }
   // ô trên tab Thông tin (giá trị người dùng nhìn thấy để lưu)
   const FORM = { cccd: "inpCCCD", nameVN: "inpNameVN", dob: "inpDOB", gender: "inpGender", issueDate: "inpIssueDate", expiryDate: "inpExpiryDate", origin: "inpOrigin", address: "inpAddress" };
   function gradeForm(p) {
@@ -51,14 +75,19 @@
 
     const { p, F, B, other } = photos(kind, seed);
     const box = document.getElementById("ocrResult");
-    let tShow = 0, tField = 0; const t0 = performance.now();
-    const poll = setInterval(() => { if (!tField && document.getElementById("inpCCCD").value || !tField && document.getElementById("inpNameVN").value) tField = performance.now() - t0; }, 10);
+    let tShow = 0, tField = 0, tGood = 0; const t0 = performance.now(); const c0 = AIC.calls;
+    const poll = setInterval(() => {
+      if (!tField && document.getElementById("inpCCCD").value || !tField && document.getElementById("inpNameVN").value) tField = performance.now() - t0;
+      if (!tGood && Object.entries(FORM).some(([k, id]) => { const v = document.getElementById(id).value; return k !== "gender" && v && same(k, v, p[k]); })) tGood = performance.now() - t0;   // ô ĐÚNG đầu tiên
+    }, 10);
     const ob = new MutationObserver(() => { if (!tShow && /(?<!\d)\d{12}(?!\d)/.test(box.textContent || "")) tShow = performance.now() - t0; });
     ob.observe(box, { childList: true, subtree: true, characterData: true });
     let err = "";
     try {
+      aiCur = { t: p, side: "front" };
       await ingestSideCanvas("front", F, "f.jpg");
       if (!tShow && /(?<!\d)\d{12}(?!\d)/.test(box.textContent || "")) tShow = performance.now() - t0;
+      aiCur = { t: other || p, side: "back" };
       await ingestSideCanvas("back", B, "b.jpg");
       await idle(60000);
     } catch (e) { err = String(e && e.message || e); }
@@ -66,7 +95,7 @@
     // bản cũ không tự điền: người dùng phải bấm "Kiểm tra & bổ sung rồi lưu" -> mô phỏng 1 lần bấm đó
     let tap = 0;
     if (!tField && typeof useOcrResult === "function" && ocrMerged && !(typeof autoFillFromScan === "function")) { await useOcrResult(false); tap = 1; }
-    const row = { kind, seed, tShow: Math.round(tShow), tField: Math.round(tField), tDone: Math.round(tDone), err, f: grade(p, kind), form: gradeForm(other ? p : p), tap,
+    const row = { kind, seed, tShow: Math.round(tShow), tField: Math.round(tField), tGood: Math.round(tGood), tDone: Math.round(tDone), err, f: grade(p, kind), form: gradeForm(other ? p : p), tap, aiCalls: AIC.calls - c0,
       confirm: !!document.querySelector("#ocrResult [data-confirm]") };
     if (typeof showTab === "function") showTab("scan");
     if (other) {
@@ -127,12 +156,13 @@
       if (r.leakedA !== undefined) { b.roRiThe = (b.roRiThe || 0) + (r.leakedA ? 1 : 0); b.dungTheMoi = (b.dungTheMoi || 0) + (r.gotB ? 1 : 0); }
     }
     for (const r of rows) { const b = by[r.kind]; if (!b || !r.form) continue; b.tField = b.tField || []; if (r.tField) b.tField.push(r.tField); b.tap = (b.tap || 0) + (r.tap || 0);
+      b.tGood = b.tGood || []; if (r.tGood) b.tGood.push(r.tGood); b.aiCalls = (b.aiCalls || 0) + (r.aiCalls || 0);
       const fm = b.form = b.form || { dung: 0, sai: 0, trong: 0, sua: 0 }; for (const k of FIELDS) { const st = r.form[k]; if (!st) continue; fm[st]++; if (st !== "dung") fm.sua++; } }
-    for (const b of Object.values(by)) { b.tShow = stats(b.tShow); b.tDone = stats(b.tDone); b.tField = stats(b.tField || []); }
+    for (const b of Object.values(by)) { b.tShow = stats(b.tShow); b.tDone = stats(b.tDone); b.tField = stats(b.tField || []); b.tGood = stats(b.tGood || []); }
     return by;
   }
   window.flowBench = async function (opts) {
-    opts = opts || {}; const n = opts.n || 5, kinds = opts.kinds || ["qr_ro", "qr_hong", "khong_qr", "nghieng", "mo", "loa", "toi", "anh_trung", "ghep_nham", "ghep_nham_qr"];
+    opts = opts || {}; if (opts.ai === "mock") aiMockOn(); const n = opts.n || 5, kinds = opts.kinds || ["qr_ro", "qr_hong", "khong_qr", "nghieng", "mo", "loa", "toi", "anh_trung", "ghep_nham", "ghep_nham_qr"];
     const rows = [];
     for (const kind of kinds) for (let i = 0; i < n; i++) rows.push(await runCard(kind, 12000 + i * 13));
     for (let i = 0; i < (opts.nSwitch || 3); i++) rows.push(await runSwitch(15000 + i * 17));
