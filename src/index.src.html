@@ -323,6 +323,7 @@
     .ai-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; cursor: pointer; color: var(--indigo-fg); }
     .ai-switch input { width: 18px; height: 18px; accent-color: var(--indigo-fg); }
     .ai-status { flex-basis: 100%; font-size: 12px; color: var(--text-muted); }
+    .ai-set-link { display: inline-block; margin-top: 4px; padding: 2px 0; border: 0; background: none; color: var(--indigo-fg); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
     .ai-settings { margin-top: 8px; padding: 10px; border: 1px solid #c7d2fe; border-radius: 8px; background: #fff; display: grid; gap: 8px; }
     .ai-settings[hidden], .ai-settings [hidden] { display: none !important; }
     .ai-warn { font-size: 12.5px; line-height: 1.45; color: var(--amber-fg); background: var(--amber-bg); border-radius: 6px; padding: 8px 10px; }
@@ -1270,20 +1271,11 @@
             <div class="lbl">Lưu ảnh thu nhỏ để đối chiếu<small>Chỉ lưu trên máy, không đưa vào Excel</small></div>
             <label class="switch"><input type="checkbox" id="optThumb" checked onchange="saveOptions()"><span></span></label>
           </div>
-          <div class="switch-row">
-            <div class="lbl">Xem lại 4 góc trước khi chốt bản A4<small>Mặc định TẮT: máy tự căn góc. Bật nếu muốn tự kiểm tra từng thẻ</small></div>
-            <label class="switch"><input type="checkbox" id="optA4Review" onchange="saveOptions()"><span></span></label>
+          <div class="switch-row ai-row">
+            <div class="lbl">Đọc bằng AI (Claude)<small id="aiStatus">Đang tắt — chỉ đọc offline trên máy.</small><button type="button" class="ai-set-link" onclick="openAISettings()">Cài đặt AI ›</button></div>
+            <label class="switch"><input type="checkbox" id="aiToggle" onchange="toggleAI(this)"><span></span></label>
           </div>
-          <div class="switch-row">
-            <div class="lbl">Phiên bản app<small id="appVer">20/12/2026 (bản 18)</small></div>
-          </div>
-        <div class="opt-sec">Đọc bằng AI</div>
-        <div class="ai-bar">
-          <label class="ai-switch"><input type="checkbox" id="aiToggle" onchange="toggleAI(this)" /> <b>Đọc bằng AI (Claude)</b></label>
-          <button type="button" class="btn btn-sm" onclick="openAISettings()">Cài đặt AI</button>
-          <div id="aiStatus" class="ai-status"></div>
-        </div>
-        <div id="aiSettings" class="ai-settings" hidden>
+          <div id="aiSettings" class="ai-settings" hidden>
           <div id="aiConsentBox" class="ai-warn" hidden>
             <b>Lưu ý trước khi bật:</b> chế độ AI <b>gửi ảnh thẻ CCCD</b> lên máy chủ AI (Anthropic Claude) để đọc — dữ liệu rời khỏi máy này. Chỉ bật khi đơn vị cho phép theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân và quy chế nội bộ. Khi tắt, trang vẫn đọc 100% offline như cũ.
             <div style="margin-top:8px;"><button type="button" class="btn btn-primary btn-sm" onclick="acceptAIConsent()">Tôi đã hiểu, bật AI</button></div>
@@ -1308,6 +1300,9 @@
           <div class="field-hint">Khóa API chỉ lưu trong trình duyệt của máy này. Kết quả AI được kiểm tra chéo với 3 dòng MRZ và kết quả đọc offline; trường lệch sẽ đánh dấu ⚠.</div>
           <div class="ai-btns"><button type="button" class="btn btn-primary btn-sm" onclick="saveAISettings()">Lưu cài đặt</button><button type="button" class="btn btn-sm" onclick="document.getElementById('aiSettings').hidden = true">Đóng</button></div>
         </div>
+          <div class="switch-row">
+            <div class="lbl">Phiên bản app<small id="appVer">20/12/2026 (bản 19)</small></div>
+          </div>
         </div>
       </div>
     <div class="crop-ed" id="cropEd" hidden>
@@ -5556,7 +5551,7 @@
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "20/12/2026 (bản 18)";
+    const APP_VER = "20/12/2026 (bản 19)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
@@ -6439,10 +6434,10 @@
       const on = a4Enabled(), box = document.getElementById("a4Master"), t = document.getElementById("a4MasterTxt");
       if (box) box.classList.toggle("off", !on);
       if (t) t.textContent = on ? "ĐANG BẬT — tự cắt thẻ & tạo A4 sau mỗi lần lưu" : "ĐANG TẮT — chỉ đọc & lưu dữ liệu, không tạo A4 (nhanh hơn)";
-      const r = document.getElementById("optA4Review"); if (r) { r.disabled = !on; const row = r.closest(".switch-row"); if (row) row.style.opacity = on ? "" : ".45"; }
+
       if (changed) toast(on ? "Đã BẬT tạo bản A4" : "Đã TẮT tạo bản A4 — quét nhanh hơn", on ? "ok" : "info");
     }
-    function a4ReviewOn() { const o = document.getElementById("optA4Review"); return !!(o && o.checked); }
+    function a4ReviewOn() { return false; }   // bỏ tuỳ chọn xem lại 4 góc: máy tự căn; khung chỉnh góc chỉ mở khi không tìm được thẻ
     async function a4SaveSrc(id, f, b, qr, fq, bq) {
       try {
         const fb = await canvasToBlob(f, 0.9), bb = b ? await canvasToBlob(b, 0.9) : null;
@@ -10963,7 +10958,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
           beep: document.getElementById("optBeep").checked,
           thumb: document.getElementById("optThumb").checked,
           a4: document.getElementById("optA4").checked,
-          a4Review: document.getElementById("optA4Review").checked, a4RevV: 2
+          a4RevV: 2
         }));
       } catch (e) {}
     }
@@ -10975,7 +10970,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
         document.getElementById("optBeep").checked = o.beep !== false;
         document.getElementById("optThumb").checked = o.thumb !== false;
         document.getElementById("optA4").checked = o.a4 !== false;
-        document.getElementById("optA4Review").checked = o.a4Review === true && o.a4RevV === 2;
+
       } catch (e) {}
       finally { try { a4MasterUI(false); } catch (e) {} try { QCam.syncOpts(); } catch (e) {} }
     }
