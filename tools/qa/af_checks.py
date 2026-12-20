@@ -86,28 +86,6 @@ JS = r"""
   }
   await Promise.race([sv, sleep(1500)]);
   T("AF07", "Thẻ đã có trong danh sách -> hỏi trùng, không tự thêm", dupAsked && recordsList.length === n1, `toast=${toasts.join(" | ")} ô cần chọn trước khi lưu=${blockedFirst}; hỏi trùng=${dupAsked} (${steps.join(", ")}) số hồ sơ ${n1}->${recordsList.length}`);
-  // AF09 bật "Tự lưu khi đọc được QR": hồ sơ đủ điều kiện chỉ lưu 1 lần (quét lại -> hỏi trùng, không tự thêm)
-  const pq = person(5301), dmy = (y) => y.slice(6) + y.slice(4, 6) + y.slice(0, 4);
-  const qrt = `${pq.cccd}||${pq.nameVN}|${dmy(pq.dob)}|${pq.gender}|${pq.address}|${dmy(pq.issueDate)}`;
-  document.getElementById("optAutoSave").checked = true;
-  const nA = recordsList.length; const r1 = await handleQRResult(qrt, "");
-  const p2 = handleQRResult(qrt, ""); let asked2 = false;
-  for (let i = 0; i < 30; i++) { await sleep(100); const d = document.querySelector(".dup-box"); if (d) { asked2 = true; [...d.querySelectorAll(".net-btns .btn")].find(x => x.textContent === "Huỷ").click(); break; } }
-  await Promise.race([p2, sleep(1500)]);
-  T("AF09", "Tự lưu QR bật: lưu đúng 1 lần; quét lại cùng thẻ -> hỏi trùng, không tạo dòng thứ 2", r1 === "saved" && recordsList.length === nA + 1 && asked2, `lần 1=${r1}, hỏi trùng lần 2=${asked2}, thêm ${recordsList.length - nA} dòng`);
-  // AF10 ảnh mặt sau KHÔNG có căn cứ nối với mặt trước (3 dòng mã bị che): giữ riêng, không lấy ô nào của ảnh đó
-  const pf = person(5401), pbk = person(5499); resetSides(); clearForm(true); showTab("scan");
-  await ingestSideCanvas("front", shoot(front(pf, false), 5401, "tot"), "f.jpg"); await idle();
-  const bk = shoot(back(pbk), 5999, "tot"), bx = bk.getContext("2d"); bx.fillStyle = "#fff"; bx.fillRect(0, bk.height * 0.55, bk.width, bk.height * 0.45);
-  await ingestSideCanvas("back", bk, "b.jpg"); await idle();
-  T("AF10", "Mặt sau không đọc được 3 dòng mã (không có căn cứ đối chiếu) -> vẫn tự điền ngày cấp như bản gốc, đánh dấu Cần kiểm tra, không hộp thoại", sideState.unlinked === "back" && v("inpIssueDate") === pbk.issueDate && ocrMerged && ocrMerged.ok.issueDate === false && v("inpCCCD") === pf.cccd && !document.querySelector(".net-modal"), `trạng thái=${sideState.state} ngày cấp='${v("inpIssueDate")}' nguồn=${ocrMerged && ocrMerged.src.issueDate}`);
-  // AF11 lượt đọc nhanh không ra 3 dòng mã ở mặt sau (như ảnh thật) -> máy tự đọc lại kỹ ở nền, tự ghép, tự điền ngày cấp
-  const pz = person(5501), an0 = CardReader.analyze; let first = true;
-  CardReader.analyze = async (c, prog, o) => { if (first && o && o.side === "back") { first = false; return { fields: {}, numbers: [], dates: [], rows: [], lines: [], mrz: null }; } return an0(c, prog, o); };
-  resetSides(); clearForm(true); showTab("scan");
-  await ingestSideCanvas("front", shoot(front(pz, false), 5501, "tot"), "f.jpg"); await ingestSideCanvas("back", shoot(back(pz), 6001, "tot"), "b.jpg"); await idle(); await idle();
-  CardReader.analyze = an0;
-  T("AF11", "Lượt đầu không đọc được 3 dòng mã mặt sau -> tự đọc lại kỹ ở nền, tự ghép, ngày cấp tự điền (0 lần bấm)", sideState.state === "same" && v("inpIssueDate") === pz.issueDate, `trạng thái=${sideState.state} ngày cấp='${v("inpIssueDate")}' cần ${pz.issueDate}`);
   return { out, recs: recs.map(r => ({ cccd: r.cccd, nameVN: r.nameVN, batch: r.batch })) };
 })()
 """
