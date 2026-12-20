@@ -101,6 +101,13 @@ JS = r"""
   const bk = shoot(back(pbk), 5999, "tot"), bx = bk.getContext("2d"); bx.fillStyle = "#fff"; bx.fillRect(0, bk.height * 0.55, bk.width, bk.height * 0.45);
   await ingestSideCanvas("back", bk, "b.jpg"); await idle();
   T("AF10", "Mặt sau chưa đủ căn cứ ghép (che 3 dòng mã) -> giữ riêng, không lấy ngày cấp của ảnh đó, không hộp thoại chặn", sideState.held === "back" && v("inpIssueDate") !== pbk.issueDate && v("inpCCCD") === pf.cccd && !document.querySelector(".net-modal"), `trạng thái=${sideState.state}/${sideState.held} ngày cấp='${v("inpIssueDate")}' (ảnh sau: ${pbk.issueDate})`);
+  // AF11 lượt đọc nhanh không ra 3 dòng mã ở mặt sau (như ảnh thật) -> máy tự đọc lại kỹ ở nền, tự ghép, tự điền ngày cấp
+  const pz = person(5501), an0 = CardReader.analyze; let first = true;
+  CardReader.analyze = async (c, prog, o) => { if (first && o && o.side === "back") { first = false; return { fields: {}, numbers: [], dates: [], rows: [], lines: [], mrz: null }; } return an0(c, prog, o); };
+  resetSides(); clearForm(true); showTab("scan");
+  await ingestSideCanvas("front", shoot(front(pz, false), 5501, "tot"), "f.jpg"); await ingestSideCanvas("back", shoot(back(pz), 6001, "tot"), "b.jpg"); await idle(); await idle();
+  CardReader.analyze = an0;
+  T("AF11", "Lượt đầu không đọc được 3 dòng mã mặt sau -> tự đọc lại kỹ ở nền, tự ghép, ngày cấp tự điền (0 lần bấm)", sideState.state === "same" && v("inpIssueDate") === pz.issueDate, `trạng thái=${sideState.state} ngày cấp='${v("inpIssueDate")}' cần ${pz.issueDate}`);
   return { out, recs: recs.map(r => ({ cccd: r.cccd, nameVN: r.nameVN, batch: r.batch })) };
 })()
 """

@@ -1241,7 +1241,7 @@
             <label class="switch"><input type="checkbox" id="optA4Review" onchange="saveOptions()"><span></span></label>
           </div>
           <div class="switch-row">
-            <div class="lbl">Phiên bản app<small id="appVer">20/12/2026 (bản 16)</small></div>
+            <div class="lbl">Phiên bản app<small id="appVer">20/12/2026 (bản 17)</small></div>
           </div>
         <div class="opt-sec">Đọc bằng AI</div>
         <div class="ai-bar">
@@ -5523,7 +5523,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "20/12/2026 (bản 16)";
+    const APP_VER = "20/12/2026 (bản 17)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
@@ -7972,7 +7972,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     function sideIdentity(res, ai, side) {
       if (!res && !ai) return null;
       const o = { cccd: "", strong: false, name: "", src: "" };
-      if (res && res.qr && res.qr.number) { o.cccd = res.qr.number; o.strong = true; o.src = "mã QR"; o.name = toUpperNoAccent(res.qr.name || ""); return o; }
+      if (res && res.qr && res.qr.number) { o.cccd = res.qr.number; o.strong = true; o.src = "mã QR"; o.name = toUpperNoAccent(res.qr.name || ""); const qd = res.qr.dob || ""; if (/^\d{8}$/.test(qd) && isValidYMD(qd)) o.dob6 = qd.slice(2); return o; }
       const m = res && res.mrz;
       if (m && /^\d{12}$/.test(m.cccd || "") && m.conf > 0.3 && (m.compOK || (m.checks || 0) >= 4)) { o.cccd = m.cccd; o.strong = true; o.src = "3 dòng mã (số kiểm tra ✓)"; o.name = m.name || ""; }
       const f = (res && res.fields) || {};
@@ -7981,7 +7981,12 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       if (!o.name && f.name) o.name = toUpperNoAccent(f.name);
       if (!o.cccd && ai && ai.cccd) { o.cccd = ai.cccd; o.src = "AI"; }
       if (!o.name && ai && ai.nameVN) o.name = toUpperNoAccent(ai.nameVN);
-      return o.cccd || o.name ? o : null;
+      // thêm căn cứ nối 2 mặt: số trong 3 dòng mã (kể cả khi số kiểm tra chưa đủ) và ngày sinh trong 3 dòng mã đã qua số kiểm tra
+      if (m && /^\d{12}$/.test(m.cccd || "")) o.mrzNum = m.cccd;
+      if (m && m.dobOK && /^\d{6}$/.test(m.dobYYMMDD || "")) o.dob6 = m.dobYYMMDD;
+      const d8 = (res && res.qr && res.qr.dob) || (f.dob) || (ai && ai.dob) || "";
+      if (!o.dob6 && /^\d{8}$/.test(d8) && isValidYMD(d8)) o.dob6 = d8.slice(2);
+      return o.cccd || o.name || o.mrzNum || o.dob6 ? o : null;
     }
     function sideCheck() {
       const F = sides.front, B = sides.back;
@@ -7995,6 +8000,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       const nm = a.name && b.name ? (() => { const x = a.name.replace(/ /g, ""), y = b.name.replace(/ /g, ""); return ed(x, y) <= Math.max(2, Math.floor(x.length / 6)) ? "same" : "diff"; })() : "";
       if (a.cccd && b.cccd) {
         if (a.cccd === b.cccd) return { state: "same", a, b };
+        if (a.mrzNum && a.mrzNum === b.cccd || b.mrzNum && b.mrzNum === a.cccd) return { state: "same", a, b };
         // 2 nguồn đều kiểm chứng được (mã QR / số kiểm tra MRZ) mà khác số -> chắc chắn 2 thẻ
         if (a.strong && b.strong) return { state: "mismatch", a, b };
         // 1 bên là chữ in (có thể đọc sót / lệch chữ số): họ tên khớp -> chỉ là đọc nhầm số, cho chọn;
@@ -8005,6 +8011,11 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
         return ed(a.cccd, b.cccd) > 2 ? { state: "unknown", a, b } : { state: "id_conflict", a, b };
       }
       if (nm) return nm === "same" ? { state: "same", a, b } : { state: "mismatch", a, b };
+      // số trong 3 dòng mã trùng đúng số mặt kia, hoặc ngày sinh in / đọc ở mặt kia trùng ngày sinh trong 3 dòng mã (đã qua số kiểm tra)
+      const num = (x) => x.cccd || x.mrzNum || "";
+      if (num(a) && num(b) && num(a) === num(b)) return { state: "same", a, b, how: "số trong 3 dòng mã" };
+      if (num(a) && num(b) && num(a) !== num(b) && (a.mrzNum || b.mrzNum)) return { state: "unknown", a, b };
+      if (a.dob6 && b.dob6) return a.dob6 === b.dob6 ? { state: "same", a, b, how: "ngày sinh trong 3 dòng mã" } : { state: "mismatch", a, b };
       return { state: "unknown", a, b };
     }
 
@@ -10394,12 +10405,24 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
       if (ai && sideAI && sideAI.recheck) ai.recheck = sideAI.recheck;
       return { all, held, ai };
     }
+    // ảnh đang giữ riêng: đọc lại kỹ bằng bộ đọc trên máy (đủ các cách xử lý ảnh) 1 lần để tìm 3 dòng mã / số định danh
+    function relinkHeld(side) {
+      const s = sides[side]; if (!s || s.relinkTried || s.reading) return;
+      s.relinkTried = true;
+      bgJob(async () => {
+        const full = await CardReader.analyze(s.canvas, () => {}, { side, qrTried: true });
+        if (sides[side] !== s || !full) return;
+        if (full.mrz || (full.fields && Object.keys(full.fields).length) || full.qr) s.res = full;
+        mergeSides(); renderOcrResult();
+      });
+    }
     function mergeSides() {
       sideState = sideCheck();
       // 2 ảnh của 2 người khác nhau: DỪNG, không ghép gì vào hồ sơ
       if (sideState.state === "mismatch") { ocrMerged = null; return; }
       const M = mergeInputs(), all = M.all;
       sideState.held = M.held;
+      if (M.held) relinkHeld(M.held);
       if (!all.length) { ocrMerged = null; return; }
       const off = CardReader.merge(all.map(s => s.res));
       const out = M.ai ? AIReader.combine([M.ai], off) : off;
@@ -10479,6 +10502,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
         </table>
         ${ocrCheckHtml(r)}
         ${r.needAccent ? `<div class="notice">Họ tên đọc từ 3 dòng MRZ nên chưa có dấu — bấm <b>Kiểm tra &amp; bổ sung</b> để thêm dấu (có ảnh thẻ để đối chiếu).</div>` : ""}
+        ${sideState.held ? `<div class="check-panel warn"><div class="ck-head">⚠ Ảnh ${sideState.held === "back" ? "mặt sau" : "mặt trước"} chưa ghép vào hồ sơ: ${readingNow() > 0 ? "đang đọc lại kỹ 3 dòng mã để đối chiếu…" : "chưa đọc được 3 dòng mã / số định danh để chắc là cùng thẻ. Chụp lại rõ, thẳng phần 3 dòng mã ở đáy mặt sau."}</div></div>` : ""}
         ${sideState.state === "same_image" ? `<div class="check-panel warn"><div class="ck-head">⚠ Ảnh mặt sau trùng ảnh mặt trước — chỉ tính 1 lần. Chụp lại mặt sau để đối chiếu.</div></div>` : ""}
         ${needConfirm() ? `<div class="check-panel warn" data-confirm="1"><div class="ck-head">⚠ Chưa đủ căn cứ để biết 2 ảnh là cùng một thẻ (không đọc được số thẻ / họ tên ở cả 2 mặt).</div><div class="ck-row warn"><span>Nhìn 2 ảnh ở trên: đúng của cùng một người thì bấm xác nhận.</span><button type="button" class="btn btn-sm" onclick="confirmSides()">Đúng, cùng một thẻ</button></div></div>` : ""}
         <div class="ocr-actions">
