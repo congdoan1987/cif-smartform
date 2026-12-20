@@ -57,6 +57,24 @@ CASES = r"""
   for (let i = 0; i < 300 && readingNow() > 0; i++) await sleep(50);
   const src = (ocrMerged && ocrMerged.src && ocrMerged.src.cccd) || "";
   T("AI09", "Claude lỗi / quá giờ -> vẫn tự điền bằng bộ đọc trên máy, nguồn không ghi Claude", v("inpCCCD") === q.cccd && !/AI|Claude/.test(src), `cccd=${v("inpCCCD") === q.cccd} nguồn=${src}`);
+  // V15.1 đối chiếu chéo: Claude đọc lại cùng ảnh không phải nguồn độc lập
+  const C = AIReader.combine, A0 = N(base);
+  const offOf = (o) => Object.assign({ src: {}, ok: {} }, o);
+  let c = C([Object.assign({}, A0, { recheck: { _asked: ["issueDate"], issueDate: "20210720" } })], offOf({ cccd: A0.cccd, dob: A0.dob, issueDate: "20210729", ok: { cccd: true, dob: true }, src: { cccd: "chữ in", dob: "chữ in" } }));
+  T("AI11", "Ngày cấp: Claude đọc 2 lần giống nhau nhưng bộ đọc trên máy khác -> để trống, giữ 2 phương án, trạng thái CONFLICT", c && c.issueDate === "" && c.alts && c.alts.issueDate && c.alts.issueDate.length === 2 && c.status.issueDate === "CONFLICT", JSON.stringify(c && [c.issueDate, c.src.issueDate, c.status && c.status.issueDate]));
+  c = C([Object.assign({}, A0, { recheck: { _asked: ["cccd"], cccd: A0.cccd } })], offOf({ cccd: "064195012845", dob: A0.dob, gender: "Nữ", ok: { dob: true, gender: true }, src: { cccd: "chữ in", dob: "chữ in", gender: "chữ in" } }));
+  T("AI12", "Số CCCD: Claude 2 lần khác bộ đọc trên máy, nhưng khớp năm sinh + giới tính đã xác minh -> điền, VERIFIED", c && c.cccd === A0.cccd && c.ok.cccd && c.status.cccd === "VERIFIED", JSON.stringify(c && [c.cccd, c.src.cccd, c.status && c.status.cccd]));
+  c = C([Object.assign({}, A0, { cccd: "064185012345" })], offOf({ dob: A0.dob, ok: { dob: true }, src: { dob: "chữ in" } }));
+  T("AI13", "Số CCCD lệch năm sinh đã khớp 2 nguồn (85 ≠ 95) -> không điền số, giữ phương án, không suy ra giới tính", c && c.cccd === "" && c.alts && c.alts.cccd && c.dob === A0.dob && c.status.cccd === "CONFLICT", JSON.stringify(c && [c.cccd, c.src.cccd, c.gender, c.src.gender]));
+  c = C([Object.assign({}, A0, { issueDate: "19900101" })], offOf({}));
+  T("AI14", "Ngày cấp trước ngày sinh -> không điền (không nhầm ngày sinh / ngày hết hạn)", c && c.issueDate === "", JSON.stringify(c && [c.issueDate, c.src.issueDate]));
+  c = C([Object.assign({}, A0, { recheck: { _asked: ["address"], address: A0.address } })], offOf({ address: "Thôn 8, Xã Sơn Lang, Huyện Kbang, Gia Lai", src: { address: "chữ in" } }));
+  T("AI15", "Địa chỉ: chỉ Claude đọc ra (2 lần), trên máy khác số thôn -> vẫn điền nhưng đánh dấu kiểm tra (SINGLE_SOURCE, không ✓)", c && c.address === A0.address && c.ok.address === false && c.status.address === "SINGLE_SOURCE", JSON.stringify(c && [c.src.address, c.status && c.status.address]));
+  const c1 = C([Object.assign({}, A0, { expiryDate: "20350815" })], offOf({ dob: A0.dob, ok: { dob: true }, src: { dob: "chữ in" } }));
+  const c2 = C([Object.assign({}, A0, { expiryDate: "20350816" })], offOf({ dob: A0.dob, ok: { dob: true }, src: { dob: "chữ in" } }));
+  T("AI16", "Ngày hết hạn: đúng sinh nhật tuổi 40 -> ✓; lệch 1 ngày -> vẫn giữ chữ đã đọc nhưng đánh dấu kiểm tra (không tự tính lại)", c1 && c1.ok.expiryDate && c2 && c2.expiryDate === "20350816" && !c2.ok.expiryDate, JSON.stringify([c1 && c1.src.expiryDate, c2 && c2.src.expiryDate]));
+  const c3 = C([Object.assign({}, A0, { cccd: "052088017904", dob: "19880122", gender: "Nam", expiryDate: "20280122", issueDate: "20210815" })], offOf({ cccd: "052088017904", dob: "19880122", gender: "Nam", ok: { cccd: true, dob: true, gender: true }, src: { cccd: "chữ in", dob: "chữ in", gender: "chữ in" } }));
+  T("AI17", "Số 0 đầu giữ nguyên, chuỗi 12 ký tự; hồ sơ hợp lệ đủ trường -> không bị gỡ ô nào", c3 && c3.cccd === "052088017904" && typeof c3.cccd === "string" && ["cccd", "dob", "gender", "issueDate", "expiryDate"].every(k => c3[k]), JSON.stringify(c3 && c3.status));
   // AI tắt: không phát sinh yêu cầu gửi thẻ đến Claude
   AIReader.settings.enabled = false; calls = 0; net = 0;
   resetSides(); clearForm(true); await ingestSideCanvas("front", shoot(front(q, false), 656, "mo"), "f.jpg");

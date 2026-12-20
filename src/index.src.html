@@ -1301,7 +1301,7 @@
           <div class="ai-btns"><button type="button" class="btn btn-primary btn-sm" onclick="saveAISettings()">Lưu cài đặt</button><button type="button" class="btn btn-sm" onclick="document.getElementById('aiSettings').hidden = true">Đóng</button></div>
         </div>
           <div class="switch-row">
-            <div class="lbl">Phiên bản app<small id="appVer">20/12/2026 (bản 19)</small></div>
+            <div class="lbl">Phiên bản app<small id="appVer">20/12/2026 (bản 20)</small></div>
           </div>
         </div>
       </div>
@@ -5551,7 +5551,7 @@
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "20/12/2026 (bản 19)";
+    const APP_VER = "20/12/2026 (bản 20)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
@@ -8559,14 +8559,25 @@ cardType lấy đúng tiêu đề thẻ. Giữ đủ dấu tiếng Việt, kể 
       }
 
       const today = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; };
+      // Quy tắc cấu trúc số định danh 12 số: chữ số thứ 4 = thế kỷ sinh + giới tính (0/1: 19xx Nam/Nữ, 2/3: 20xx, 4/5: 21xx…),
+      // chữ số 5–6 = 2 số cuối năm sinh. Dùng để ĐỐI CHIẾU, không dùng để tự sửa chữ số.
+      const idDobOK = (c, d) => /^\d{12}$/.test(c || "") && /^\d{8}$/.test(d || "") && c.slice(4, 6) === d.slice(2, 4) && String(19 + Math.floor(+c[3] / 2)) === d.slice(0, 2);
+      const idSexOK = (c, g) => /^\d{12}$/.test(c || "") && (+c[3] % 2 ? "Nữ" : "Nam") === g;
+      // hạn thẻ CCCD / Căn cước rơi đúng ngày sinh nhật tuổi 14, 25, 40 hoặc 60 (sau 60 tuổi: không thời hạn) — chỉ để đối chiếu, không tự tính hạn
+      const expMilestoneOK = (dob, exp) => {
+        if (!/^\d{8}$/.test(dob || "") || !/^\d{8}$/.test(exp || "")) return false;
+        const md = dob.slice(4), emd = exp.slice(4);
+        const sameDay = md === emd || (md === "0229" && (emd === "0228" || emd === "0301"));
+        return sameDay && [14, 25, 40, 60].includes(+exp.slice(0, 4) - +dob.slice(0, 4));
+      };
       function valid(k, v, r) {
         if (!v) return false;
         switch (k) {
-          case "cccd": return /^0\d{11}$/.test(v);
-          case "gender": return !r.cccd || ((parseInt(r.cccd[3], 10) % 2 ? "Nữ" : "Nam") === v);
-          case "dob": return isValidYMD(v) && (!r.cccd || v.slice(2, 4) === r.cccd.slice(4, 6));
-          case "issueDate": return isValidYMD(v) && v <= today() && (!r.dob || v > r.dob);
-          case "expiryDate": return isKTH(v) || (isValidYMD(v) && (!r.dob || v > r.dob));
+          case "cccd": return /^0\d{11}$/.test(v) && (!r.dob || idDobOK(v, r.dob)) && (!r.gender || idSexOK(v, r.gender));
+          case "gender": return !r.cccd || idSexOK(r.cccd, v);
+          case "dob": return isValidYMD(v) && (!r.cccd || idDobOK(r.cccd, v));
+          case "issueDate": return isValidYMD(v) && v <= today() && (!r.dob || v > r.dob) && (!r.expiryDate || isKTH(r.expiryDate) || !/^\d{8}$/.test(r.expiryDate) || v < r.expiryDate);
+          case "expiryDate": return isKTH(v) || (isValidYMD(v) && (!r.dob || (v > r.dob && expMilestoneOK(r.dob, v))) && (!r.issueDate || !/^\d{8}$/.test(r.issueDate) || v > r.issueDate));
           case "cardType": return !r.issueDate || (r.issueDate >= "20240701") === (v === "CĂN CƯỚC");
           default: return true;
         }
@@ -8596,7 +8607,10 @@ cardType lấy đúng tiêu đề thẻ. Giữ đủ dấu tiếng Việt, kể 
         const diff = CHK_K.filter(k => ai[k] && off && off[k] && !verified(k) && !sameField(k, ai[k], off[k])).map(k => ({ k, a: ai[k], o: off[k] }));
         // ô quan trọng cả 2 nguồn đều chưa đọc được -> đọc lại riêng ô đó 1 lần
         const miss = ["nameVN", "dob", "address"].filter(k => !ai[k] && !(off && off[k])).map(k => ({ k, miss: true }));
-        return diff.concat(miss);
+        // số định danh mâu thuẫn với năm sinh (chữ số 4–6) mà chưa có QR / MRZ phân xử -> đọc lại riêng 2 ô này
+        const id = ai.cccd || (off && off.cccd), db = ai.dob || (off && off.dob);
+        const idx = id && db && !idDobOK(id, db) && !verified("cccd") && !verified("dob") ? ["cccd", "dob"].filter(k => !diff.some(d => d.k === k)).map(k => ({ k, a: ai[k] || "", o: (off && off[k]) || "", idCheck: true })) : [];
+        return diff.concat(miss, idx);
       }
 
       // Đọc lại 1 lần riêng các ô đang lệch / còn thiếu: cùng lời nhắc nhận dạng, mẫu JSON chỉ gồm các ô cần đọc.
@@ -8667,7 +8681,8 @@ cardType lấy đúng tiêu đề thẻ. Giữ đủ dấu tiếng Việt, kể 
         // họ tên: khớp tên trong MRZ (không dấu) -> ✓
         const mrzName = ai.mrz && ai.mrz[2] ? ai.mrz[2].replace(/<+$/, "").replace(/</g, " ").replace(/\s+/g, " ").trim() : "";
         if (out.nameVN && mrzName && toUpperNoAccent(out.nameVN) === mrzName) out.ok.nameVN = true;
-        if (!out.gender && out.cccd) { out.gender = parseInt(out.cccd[3], 10) % 2 ? "Nữ" : "Nam"; out.src.gender = "theo số CCCD"; out.ok.gender = true; }
+        crossCheck(out, ai, off);
+        if (!out.gender && out.cccd && out.ok.cccd) { out.gender = parseInt(out.cccd[3], 10) % 2 ? "Nữ" : "Nam"; out.src.gender = "theo số CCCD"; out.ok.gender = true; }
         if (out.cardType && out.issueDate && !valid("cardType", out.cardType, out)) { out.cardType = out.issueDate >= "20240701" ? "CĂN CƯỚC" : "CĂN CƯỚC CÔNG DÂN"; out.src.cardType = "theo ngày cấp"; out.ok.cardType = true; }
         if (!out.cardType && out.issueDate) { out.cardType = out.issueDate >= "20240701" ? "CĂN CƯỚC" : "CĂN CƯỚC CÔNG DÂN"; out.src.cardType = "theo ngày cấp"; out.ok.cardType = true; }   // thiếu ngày cấp: không tự chọn loại thẻ
         out.oldID = ai.oldID || (off && off.oldID) || "";
@@ -8675,6 +8690,53 @@ cardType lấy đúng tiêu đề thẻ. Giữ đủ dấu tiếng Việt, kể 
         if (ai.issuer && !out.placeOfIssueAI) out.placeOfIssueAI = ai.issuer;
         if (off && off.alts) out.alts = Object.assign({}, off.alts, out.alts || {});
         return out.cccd || out.nameVN || (out.alts && (out.alts.cccd || out.alts.nameVN)) ? out : null;
+      }
+
+      // ---- Đối chiếu chéo sau khi gộp ----
+      // Claude đọc lại cùng ảnh KHÔNG phải nguồn độc lập: "Claude (đọc lại khớp)" chỉ được ✓ khi có bằng chứng ngoài Claude
+      // (QR, MRZ đã qua số kiểm tra, ô khác đã khớp giữa Claude và bộ đọc trên máy). Thiếu bằng chứng: số / ngày -> để trống,
+      // giữ các phương án; chữ (họ tên, địa chỉ, quê quán) -> giữ nhưng đánh dấu kiểm tra.
+      const aiOnly = (src) => /^AI$|^Claude \(|theo số CCCD|theo ngày cấp/.test(src || "");
+      const indep = (o, k) => !!(o[k] && o.ok[k] && !aiOnly(o.src[k]));
+      function dropConflict(o, k, why, extra) {
+        if (!o[k]) return;
+        o.alts = o.alts || {};
+        o.alts[k] = [{ v: o[k], src: "Claude (2 lần)" }].concat(extra || []).filter((x, i, a) => x.v && a.findIndex(y => y.v === x.v) === i);
+        o[k] = ""; o.ok[k] = false; o.src[k] = why;
+      }
+      function crossCheck(o, ai, off) {
+        const offAlt = (k) => off && off[k] && off[k] !== o[k] ? [{ v: off[k], src: (off.src && off.src[k]) || "trên máy" }] : [];
+        for (const k of ["cccd", "dob", "issueDate", "expiryDate", "nameVN", "address", "origin"]) {
+          if (!o[k] || o.src[k] !== "Claude (đọc lại khớp)") continue;
+          let proof = "";
+          if (k === "cccd" && indep(o, "dob") && idDobOK(o.cccd, o.dob) && (!indep(o, "gender") || idSexOK(o.cccd, o.gender))) proof = "khớp năm sinh / giới tính trong số định danh";
+          if (k === "dob" && indep(o, "cccd") && idDobOK(o.cccd, o.dob)) proof = "khớp số định danh";
+          if (k === "expiryDate" && indep(o, "dob") && (isKTH(o.expiryDate) || expMilestoneOK(o.dob, o.expiryDate))) proof = "đúng mốc tuổi đổi thẻ theo ngày sinh";
+          if (proof) { o.ok[k] = true; o.src[k] += " • " + proof; continue; }
+          if (TEXT_K.includes(k)) { o.ok[k] = false; o.src[k] = "chỉ Claude đọc ra (2 lần), bộ đọc trên máy khác — kiểm tra"; continue; }
+          dropConflict(o, k, "Claude và bộ đọc trên máy vẫn khác nhau, chưa có nguồn thứ 3 — kiểm tra", offAlt(k));
+        }
+        // số định danh với năm sinh / giới tính
+        if (o.cccd && o.dob && !idDobOK(o.cccd, o.dob)) {
+          const idHard = /mã QR|MRZ/.test(o.src.cccd || "") && o.ok.cccd, dobHard = /mã QR|MRZ/.test(o.src.dob || "") && o.ok.dob;
+          if (idHard && !dobHard) dropConflict(o, "dob", "ngày sinh không khớp số định danh (QR / MRZ) — kiểm tra", offAlt("dob"));
+          else if (!idHard && (dobHard || indep(o, "dob"))) dropConflict(o, "cccd", "số định danh không khớp năm sinh — kiểm tra", offAlt("cccd"));
+          else { o.ok.cccd = false; o.ok.dob = false; o.src.cccd += " • lệch năm sinh"; o.src.dob += " • lệch số định danh"; }
+        }
+        if (o.cccd && o.gender && !idSexOK(o.cccd, o.gender) && o.src.gender !== "theo số CCCD") { o.ok.cccd = false; o.ok.gender = false; o.src.gender += " • lệch chữ số giới tính trong số định danh"; }
+        if (o.issueDate && /^\d{8}$/.test(o.issueDate) && ((o.dob && o.issueDate <= o.dob) || o.issueDate > today() || (o.expiryDate && /^\d{8}$/.test(o.expiryDate) && o.issueDate >= o.expiryDate)))
+          dropConflict(o, "issueDate", "ngày cấp không hợp lệ so với ngày sinh / ngày hết hạn — kiểm tra", offAlt("issueDate"));
+        if (o.expiryDate && /^\d{8}$/.test(o.expiryDate) && indep(o, "dob") && !expMilestoneOK(o.dob, o.expiryDate) && !/mã QR|MRZ/.test(o.src.expiryDate || "")) {
+          o.ok.expiryDate = false; o.src.expiryDate += " • không đúng mốc tuổi đổi thẻ — kiểm tra";
+        }
+        // trạng thái từng ô (dùng nội bộ và để báo cáo)
+        o.status = {};
+        for (const k of ["cccd", "nameVN", "gender", "dob", "issueDate", "expiryDate", "cardType", "origin", "address"]) {
+          const src = o.src[k] || "";
+          o.status[k] = !o[k] ? (o.alts && o.alts[k] ? "CONFLICT" : "MISSING")
+            : !o.ok[k] ? (o.alts && o.alts[k] ? "CONFLICT" : "SINGLE_SOURCE")
+            : /khớp|mã QR|MRZ|số kiểm tra/.test(src) && !/^Claude \(đọc lại khớp\)$/.test(src) ? "VERIFIED" : "SINGLE_SOURCE";
+        }
       }
 
       function errText(e) {
