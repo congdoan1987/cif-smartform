@@ -21,6 +21,10 @@
       x.font = "20px Arial"; ["Nơi cư trú: Thôn 3, Xã Sơn Lang, Kbang, Gia Lai", "Ngày cấp: 20/07/2024"].forEach((t, i) => x.fillText(t, 240, 100 + i * 40));
       x.font = "bold 40px monospace"; ["IDVNM0950123456064195012345<<1", "9508151F3508151VNM<<<<<<<<<<<6", "NGUYEN<<THI<HONG<NHUNG<<<<<<<<"].forEach((t, i) => x.fillText(t, 30, 420 + i * 44, 796));   // MRZ thật chạy gần hết bề ngang thẻ
     }
+    // vạch mốc mảnh (0,3 mm) cách mép trên / trái / phải đúng 3 mm (+ mép dưới ở mặt trước): để đo trên PDF
+    // độ nghiêng còn lại và độ lệch nội dung so với khung thẻ in ra
+    x.fillStyle = "#000"; x.fillRect(150, 28.5, 470, 3); x.fillRect(28.5, 210, 3, 160); x.fillRect(CW - 31.5, 210, 3, 160);
+    if (!back) x.fillRect(150, CH - 31.5, 470, 3);
     return c;
   }
   function solveH(src, dst) {   // H: src -> dst
@@ -41,12 +45,16 @@
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d", { willReadFrequently: true });
     if (sc.bg === "wood") { for (let y = 0; y < H; y += 6) { x.fillStyle = `hsl(28,35%,${30 + 8 * Math.sin(y / 37) + r() * 6}%)`; x.fillRect(0, y, W, 6); } }
     else { x.fillStyle = sc.bg; x.fillRect(0, 0, W, H); }
-    const bg = x.getImageData(0, 0, W, H), D = bg.data;
     const cw = W * sc.size, ch = cw / 1.5852, cx = W / 2 + sc.dx * W, cy = H / 2 + sc.dy * H, a = sc.rot * Math.PI / 180;
     const base = [[-cw / 2, -ch / 2], [cw / 2, -ch / 2], [cw / 2, ch / 2], [-cw / 2, ch / 2]].map(([px, py], i) => {
       const k = 1 + sc.persp * (i < 2 ? -1 : 1);   // phối cảnh: cạnh trên ngắn hơn
       return [cx + (px * k) * Math.cos(a) - py * Math.sin(a), cy + (px * k) * Math.sin(a) + py * Math.cos(a)];
     });
+    if (sc.shadow) {   // bóng đổ mềm lệch xuống - phải
+      x.save(); x.filter = `blur(${Math.round(cw * 0.02)}px)`; x.fillStyle = "rgba(0,0,0,0.55)"; x.beginPath();
+      base.forEach(([px, py], i) => { const X = px + cw * 0.03, Y = py + cw * 0.035; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); x.fill(); x.restore();
+    }
+    const bg = x.getImageData(0, 0, W, H), D = bg.data;
     const Hi = solveH(base, [[0, 0], [CW, 0], [CW, CH], [0, CH]]);
     const F = face.getContext("2d").getImageData(0, 0, CW, CH).data, R = 31.8;
     const xs = base.map(p => p[0]), ys = base.map(p => p[1]);
@@ -139,5 +147,6 @@
     QREnc.draw(x, text, CW - q - 28, 28, q);
     return photo(sc, face).img;
   };
+  window.__a4b = { photo, rng, BGS, CW, CH, cardFace, solveH, ap };   // dùng lại cho bộ đo độ chính xác
   window.a4BenchPhoto = (i) => { const sc = scenarios(i + 1)[i]; return photo(sc, cardFace(rng(sc.seed), sc.back)).img; };
 })();
