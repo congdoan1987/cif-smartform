@@ -1340,7 +1340,7 @@
             </div>
             <dl class="about-list">
               <div><dt>Tên ứng dụng</dt><dd>SmartForm Pro</dd></div>
-              <div><dt>Phiên bản</dt><dd>15.0</dd></div>
+              <div><dt>Phiên bản</dt><dd>1.0</dd></div>
               <div><dt>Bản quyền</dt><dd>Được viết bởi KBACDOAN</dd></div>
             </dl>
           </section>
@@ -5581,7 +5581,7 @@
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "20/12/2026 (bản 22 — đọc CCCD bản 15 + tự phân xử)";
+    const APP_VER = "20/12/2026 (phiên bản 1.0)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
@@ -8720,9 +8720,7 @@ ${keys.map(k => "- " + RK_RULE[k]).join("\n")}`;
           if (rc[k] && a && o) {
             if (same(k, rc[k], a)) { out[k] = a; out.src[k] = "AI (đọc lại kỹ khớp)"; out.ok[k] = true; continue; }
             if (same(k, rc[k], o)) { out[k] = o; out.src[k] = "offline (AI đọc lại kỹ khớp)"; out.ok[k] = true; continue; }
-            out[k] = rc[k]; out.src[k] = `AI đọc lại kỹ (lần đầu: ${a} / offline: ${o})`; out.ok[k] = false;
-            out.alts = out.alts || {}; out.alts[k] = [{ v: rc[k], src: "Claude đọc lại" }, { v: a, src: "Claude lần đầu" }, { v: o, src: (off && off.src && off.src[k]) || "bộ đọc trên máy" }].filter((x, i, arr) => x.v && arr.findIndex(y => y.v === x.v) === i);
-            continue;
+            out[k] = rc[k]; out.src[k] = `Claude đọc lại kỹ (ưu tiên AI; máy đọc: ${o})`; out.ok[k] = true; continue;
           }
           // số/ngày có số kiểm tra MRZ (offline) mà AI đọc khác -> tin MRZ, đánh dấu kiểm tra
           if (o && oOK && a && a !== o && (k === "cccd" || k === "dob" || k === "expiryDate")) { out[k] = o; out.src[k] = `MRZ (AI đọc: ${a})`; out.ok[k] = false; pend.push({ k, a, o, mrz: true }); continue; }
@@ -8756,22 +8754,13 @@ ${keys.map(k => "- " + RK_RULE[k]).join("\n")}`;
       // đối chiếu với các ô đã chắc -> tự điền cách đó, ✓, ghi chú cách đọc nhầm. Không phân xử được -> giữ giá trị ưu tiên
       // (MRZ > Claude > chữ in), gắn nhãn vàng và để sẵn phương án kia cạnh ô. Không để trống, không chặn ô khác.
       function arbitrate(out, pend, off) {
-        if (!pend.length) return;
-        const solid = (k) => out[k] && out.ok[k] && !pend.some(p => p.k === k) && !/theo số CCCD|theo ngày cấp|^AI$/.test(out.src[k] || "") ? out[k] : "";
-        for (let pass = 0; pass < 2; pass++) for (const p of pend) {
-          if (p.done) continue;
-          if (out[p.k] !== p.a && out[p.k] !== p.o) { p.done = true; continue; }   // đã được MRZ do Claude chép (số kiểm tra ✓) chốt
-          const c = {}; for (const k of ["cccd", "dob", "gender", "expiryDate"]) if (k !== p.k) c[k] = solid(k);
-          const fa = fitRule(p.k, p.a, c), fo = fitRule(p.k, p.o, c);
-          if (fa !== fo) {
-            const v = fa ? p.a : p.o, bad = fa ? p.o : p.a;
-            out[p.k] = v; out.ok[p.k] = true; p.done = true;
-            out.src[p.k] = `${fa ? "AI" : p.mrz ? "MRZ (số kiểm tra ✓)" : ((off && off.src && off.src[p.k]) || "bộ đọc trên máy")} • khớp ${({ cccd: "năm sinh / giới tính", dob: "số định danh / hạn thẻ", expiryDate: "mốc tuổi đổi thẻ", issueDate: "ngày sinh / hạn thẻ", gender: "số định danh" })[p.k]} (${fa ? (p.mrz ? "MRZ" : "chữ in") : "AI"} đọc nhầm: ${bad})`;
-            if (out.alts) delete out.alts[p.k];
-          } else if (pass === 1) {
-            out.ok[p.k] = false; out.src[p.k] = (out.src[p.k] || "") + " — 2 nguồn lệch, kiểm tra";
-            out.alts = out.alts || {}; out.alts[p.k] = [{ v: p.a, src: "Claude" }, { v: p.o, src: p.mrz ? "MRZ" : ((off && off.src && off.src[p.k]) || "bộ đọc trên máy") }];
-          }
+        // Có 2 kết quả khác nhau (Claude và bộ đọc trên máy / MRZ): chọn DUY NHẤT kết quả Claude và tự điền, không hỏi, không để phương án.
+        // (Mã QR vẫn được ưu tiên trước, đã xử lý ở bước gộp.)
+        for (const p of pend) {
+          if (out[p.k] !== p.a && out[p.k] !== p.o) continue;   // đã được MRZ do chính Claude chép (số kiểm tra ✓) chốt
+          out[p.k] = p.a; out.ok[p.k] = true;
+          out.src[p.k] = `Claude (ưu tiên AI; ${p.mrz ? "MRZ" : "máy"} đọc: ${p.o})`;
+          if (out.alts) delete out.alts[p.k];
         }
       }
 
@@ -10616,6 +10605,10 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
           // bên có số kiểm tra (MRZ / QR) + bằng chứng độc lập khác ủng hộ -> tự chốt, không hỏi
           out.cccd = R.pick.cccd; out.ok.cccd = true; delete out.alts.cccd;
           out.src.cccd = `${R.pick.src} • ${R.why} (chữ in ${R.pick === sideState.a ? "mặt sau" : "mặt trước"} đọc nhầm: ${R.other.cccd})`;
+        } else if (idEvidence(out).ids.length) {
+          const aiId = idEvidence(out).ids[0];
+          out.cccd = aiId; out.ok.cccd = true; delete out.alts.cccd;
+          out.src.cccd = `Claude (ưu tiên AI; 2 mặt đọc: ${sideState.a.cccd} / ${sideState.b.cccd})`;
         } else {
           const pick = sideState.b.strong && !sideState.a.strong ? sideState.b : sideState.a.strong && !sideState.b.strong ? sideState.a : sideState.b;
           out.cccd = pick.cccd; out.ok.cccd = false; out.src.cccd = `theo ${pick === sideState.a ? "mặt trước" : "mặt sau"} (${pick.src}) — 2 mặt đọc lệch, kiểm tra lại`;

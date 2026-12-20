@@ -47,11 +47,14 @@ CASES = r"""
   T("AI10", "Chữ in 082… vs MRZ ✓ 052…, Claude đọc 052 -> tự chốt 052 không hỏi; Claude ủng hộ chữ in / không có bằng chứng / lệch năm sinh -> không tự chốt", r1.pick === S && !r2.pick && !r3.pick && !r4.pick, JSON.stringify([r1.why, !!r2.pick, !!r3.pick, !!r4.pick]));
   const OF = (o) => Object.assign({ src: {}, ok: {} }, o);
   let c2 = AIReader.combine([Object.assign(N(base), { cccd: "064195012345" })], OF({ cccd: "064185012345", dob: "19950815", gender: "Nữ", src: { cccd: "chữ in", dob: "chữ in", gender: "chữ in" }, ok: { dob: true, gender: true } }));
-  T("AI11", "Số CCCD Claude ≠ chữ in, chỉ số của Claude khớp năm sinh 1995 -> tự điền số Claude, ✓, ghi 'đọc nhầm'", c2 && c2.cccd === "064195012345" && c2.ok.cccd && /đọc nhầm: 064185012345/.test(c2.src.cccd) && !(c2.alts && c2.alts.cccd), c2 && c2.src.cccd);
+  T("AI11", "Số CCCD Claude ≠ chữ in -> chọn duy nhất số Claude, ✓, không để phương án", c2 && c2.cccd === "064195012345" && c2.ok.cccd && !(c2.alts && c2.alts.cccd), c2 && c2.src.cccd);
   c2 = AIReader.combine([Object.assign(N(base), { expiryDate: "20350815" })], OF({ dob: "19950815", expiryDate: "20350615", src: { dob: "chữ in", expiryDate: "chữ in" }, ok: { dob: true } }));
-  T("AI12", "Hạn thẻ lệch: chỉ 1 cách đọc đúng sinh nhật tuổi 40 -> tự chọn cách đó", c2 && c2.expiryDate === "20350815" && c2.ok.expiryDate, c2 && c2.src.expiryDate);
+  T("AI12", "Hạn thẻ lệch -> chọn kết quả Claude, ✓", c2 && c2.expiryDate === "20350815" && c2.ok.expiryDate, c2 && c2.src.expiryDate);
   c2 = AIReader.combine([Object.assign(N(base), { issueDate: "20210720" })], OF({ dob: "19950815", issueDate: "20210729", src: { dob: "chữ in", issueDate: "chữ in" }, ok: { dob: true } }));
-  T("AI13", "Ngày cấp lệch mà cả 2 đều hợp lệ -> vẫn điền giá trị Claude, nhãn vàng, để sẵn phương án kia (không bỏ trống)", c2 && c2.issueDate === "20210720" && !c2.ok.issueDate && c2.alts && c2.alts.issueDate && c2.alts.issueDate.length === 2, JSON.stringify(c2 && [c2.issueDate, c2.src.issueDate]));
+  T("AI13", "Ngày cấp: Claude 26/05 vs chữ in 28/05 -> tự điền DUY NHẤT kết quả Claude, ✓, không nhãn vàng, không 2 phương án", c2 && c2.issueDate === "20210720" && c2.ok.issueDate && !(c2.alts && c2.alts.issueDate), JSON.stringify(c2 && [c2.issueDate, c2.src.issueDate]));
+  const c5 = AIReader.combine([Object.assign(N(base), { dob: "19950815" })], OF({ dob: "19950816", src: { dob: "MRZ (số kiểm tra ✓)" }, ok: { dob: true } }));
+  const c6 = AIReader.combine([Object.assign(N(base), { recheck: { nameVN: "NGUYỄN THỊ MỸ DUYÊN" } , nameVN: "TRẦN THỊ LAN ANH" })], OF({ nameVN: "NGUYEN THI HA", src: { nameVN: "chữ in" } }));
+  T("AI15", "MRZ trên máy lệch Claude -> chọn Claude; Claude đọc lại ra khác cả 2 -> lấy lần đọc lại của Claude, ✓, không phương án", c5 && c5.dob === "19950815" && c5.ok.dob && c6 && c6.nameVN === "NGUYỄN THỊ MỸ DUYÊN" && c6.ok.nameVN && !(c6.alts && c6.alts.nameVN), JSON.stringify([c5 && c5.src.dob, c6 && c6.src.nameVN]));
   c2 = AIReader.combine([N(base)], OF({ address: "Thon 3, Xa Son Lang, Huyen Kbang, Gia Lai", src: { address: "chữ in" } }));
   T("AI14", "Địa chỉ: máy chỉ lệch chữ có dấu, cùng các con số -> điền theo Claude, ✓", c2 && c2.address === N(base).address && c2.ok.address, c2 && c2.src.address);
   // không QR: AI đọc SONG SONG với bộ đọc trên máy và tự điền vào ô, không hỏi xác nhận
