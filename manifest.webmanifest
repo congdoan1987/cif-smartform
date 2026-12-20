@@ -1,7 +1,7 @@
 {
-  "name": "KBACDOAN- SMARTFORM",
-  "short_name": "KBACDOAN- SMARTFORM",
-  "description": "Quét QR CCCD, chụp 2 mặt thẻ, tạo bản A4, xuất Excel mẫu CIF — KBACDOAN",
+  "name": "SmartForm Pro",
+  "short_name": "SmartForm",
+  "description": "SmartForm Pro — đọc CCCD, quét QR, tạo bản A4, xuất Excel mẫu CIF — KBACDOAN",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",
@@ -10,8 +10,20 @@
   "background_color": "#ffffff",
   "theme_color": "#7A1124",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
   ]
 }

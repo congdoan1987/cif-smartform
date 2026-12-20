@@ -15,13 +15,13 @@
   <meta name="theme-color" content="#7A1124" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="KBACDOAN- SMARTFORM" />
+  <meta name="apple-mobile-web-app-title" content="SmartForm Pro" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
-  <title>KBACDOAN- SMARTFORM</title>
+  <title>SmartForm Pro</title>
   <meta name="claude:search" content="Ứng dụng đọc thẻ căn cước công dân Việt Nam bằng ảnh chụp hoặc mã QR, rồi điền sẵn mẫu mở hồ sơ khách hàng và xuất ra Excel hoặc PDF. Người dùng chụp hai mặt thẻ, kiểm tra các trường đã đọc, sửa nếu cần và lưu vào danh sách. Giao diện di động gọn, nút lớn, nền sáng. Còn gọi là công cụ nhập liệu CCCD, đọc QR căn cước, smart form.">
   <style>
     :root {
@@ -859,6 +859,37 @@
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
     /* màn hình ngang (932 × 430): giữ lề an toàn hai bên tai thỏ */
     @media (orientation: landscape) and (max-height: 500px) { .topbar { padding-top: calc(6px + var(--safe-t)); padding-bottom: 6px; } }
+    /* ===== SmartForm Pro — nhận diện thương hiệu (chỉ giao diện) ===== */
+    .topbar { background: linear-gradient(118deg, #690B25 0%, #A71935 100%); border-bottom: 1px solid #E9C77B; box-shadow: 0 4px 14px rgba(105,11,37,.16);
+      padding: calc(9px + var(--safe-t)) max(16px, env(safe-area-inset-right)) 9px max(16px, env(safe-area-inset-left)); gap: 12px; align-items: center; }
+    .topbar .brand-logo { height: 46px; min-width: 46px; padding: 4px 6px; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.16), 0 2px 8px rgba(0,0,0,.10); }
+    .topbar .brand-logo img { max-height: 38px; object-fit: contain; }
+    .topbar .tb-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+    .topbar h1 { display: flex; align-items: center; gap: 7px; min-width: 0; margin: 0; overflow: visible;
+      font-family: -apple-system, "SF Pro Display", BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-size: clamp(20px, 6vw, 25px); font-weight: 700; line-height: 1.1; letter-spacing: -.015em; color: #FFFFFF; white-space: nowrap; }
+    .topbar .tb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .pro-badge { flex-shrink: 0; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 5px; background: #E9C77B; color: #750B29;
+      font: 700 11px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase;
+      box-shadow: inset 0 0 0 .5px rgba(117,11,41,.18); }
+    .topbar p { margin: 5px 0 0; font-size: 13px; font-weight: 500; color: rgba(255,255,255,.88); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar .set-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.32); background: rgba(255,255,255,.12); color: #fff; align-self: center; }
+    .topbar .set-btn.net-on::after { border-color: #8E1430; }
+    @media (max-width: 359px) { .topbar { gap: 10px; } .topbar .brand-logo { height: 44px; min-width: 44px; } .topbar p { font-size: 12px; white-space: normal; line-height: 1.3; overflow: visible; } }
+    /* Giới thiệu ứng dụng — kiểu iOS Settings */
+    .about-sec { margin-top: 18px; }
+    .about-card { margin: 8px 0 12px; background: #F7F7F9; border: 1px solid rgba(17,17,26,.06); border-radius: 14px; overflow: hidden; }
+    .about-head { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 18px 16px 14px; }
+    .about-logo { width: 60px; height: 60px; border-radius: 14px; background: #fff; display: grid; place-items: center; box-shadow: 0 1px 2px rgba(0,0,0,.10), 0 4px 12px rgba(0,0,0,.06); }
+    .about-logo:empty { display: none; }
+    .about-logo img { max-width: 48px; max-height: 48px; object-fit: contain; display: block; }
+    .about-name { margin-top: 10px; display: inline-flex; align-items: center; gap: 7px; font: 700 20px/1.2 -apple-system, "SF Pro Display", BlinkMacSystemFont, system-ui, sans-serif; color: var(--text); letter-spacing: -.01em; }
+    .about-desc { margin: 6px 0 0; max-width: 32ch; font-size: 13.5px; line-height: 1.45; color: var(--text-muted); }
+    .about-list { margin: 0; background: #fff; border-top: 1px solid rgba(17,17,26,.06); }
+    .about-list > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 44px; padding: 11px 16px; }
+    .about-list > div + div { border-top: .5px solid rgba(17,17,26,.10); }
+    .about-list dt { font-size: 15px; color: var(--text); }
+    .about-list dd { margin: 0; font-size: 15px; color: var(--text-muted); text-align: right; overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
@@ -866,8 +897,8 @@
   <header class="topbar">
     <div class="brand-logo" role="button" tabindex="0"></div>
     <div class="tb-text">
-      <h1>KBACDOAN- SMARTFORM</h1>
-      <p>Đọc CCCD &bull; QR &bull; Xuất Excel</p>
+      <h1 aria-label="SmartForm Pro"><span class="tb-name">SmartForm</span><span class="pro-badge" aria-hidden="true">PRO</span></h1>
+      <p>Đọc CCCD &bull; Quét QR &bull; Xuất Excel</p>
     </div>
     <div class="tb-btns"><button type="button" class="set-btn" onclick="openSettings()" aria-label="Cài đặt" title="Cài đặt quét &amp; AI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </header>
@@ -1266,6 +1297,21 @@
           <div class="field-hint">Khóa API chỉ lưu trong trình duyệt của máy này. Kết quả AI được kiểm tra chéo với 3 dòng MRZ và kết quả đọc offline; trường lệch sẽ đánh dấu ⚠.</div>
           <div class="ai-btns"><button type="button" class="btn btn-primary btn-sm" onclick="saveAISettings()">Lưu cài đặt</button><button type="button" class="btn btn-sm" onclick="document.getElementById('aiSettings').hidden = true">Đóng</button></div>
         </div>
+          <div class="opt-sec about-sec">Giới thiệu ứng dụng</div>
+          <section class="about-card" aria-label="Giới thiệu ứng dụng">
+            <div class="about-head">
+              <div class="about-logo"></div>
+              <div class="about-name">SmartForm <span class="pro-badge">PRO</span></div>
+              <p class="about-desc">Giải pháp hỗ trợ nhận diện thông tin căn cước, tự động hóa nhập liệu và quản lý hồ sơ khách hàng.</p>
+            </div>
+            <dl class="about-list">
+              <div><dt>Tên ứng dụng</dt><dd>SmartForm Pro</dd></div>
+              <div><dt>Phiên bản</dt><dd>15.0</dd></div>
+              <div><dt>Nhà phát triển</dt><dd>Đinh Công Đoàn</dd></div>
+              <div><dt>Thương hiệu</dt><dd>KBACDOAN</dd></div>
+              <div><dt>Bản quyền</dt><dd>© 2026 KBACDOAN</dd></div>
+            </dl>
+          </section>
           <div class="switch-row">
             <div class="lbl">Phiên bản app<small id="appVer">20/12/2026 (bản 21 — đọc CCCD như bản 15)</small></div>
           </div>
@@ -9012,6 +9058,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
         el.innerHTML = src ? `<img src="${src}" alt="Logo đơn vị">` : '<span>Chọn<br>logo</span>';
         el.title = src ? "Bấm để đổi logo • nhấn giữ / chuột phải để gỡ" : "Bấm để chọn tệp logo của đơn vị (PNG, JPG, SVG)";
       });
+      document.querySelectorAll(".about-logo").forEach(el => { el.innerHTML = src ? `<img src="${src}" alt="">` : ""; });
     }
     function pickBrandLogo() {
       const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/png,image/jpeg,image/svg+xml,image/webp";
