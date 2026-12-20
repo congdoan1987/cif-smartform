@@ -100,7 +100,7 @@ JS = r"""
   await ingestSideCanvas("front", shoot(front(pf, false), 5401, "tot"), "f.jpg"); await idle();
   const bk = shoot(back(pbk), 5999, "tot"), bx = bk.getContext("2d"); bx.fillStyle = "#fff"; bx.fillRect(0, bk.height * 0.55, bk.width, bk.height * 0.45);
   await ingestSideCanvas("back", bk, "b.jpg"); await idle();
-  T("AF10", "Mặt sau chưa đủ căn cứ ghép (che 3 dòng mã) -> giữ riêng, không lấy ngày cấp của ảnh đó, không hộp thoại chặn", sideState.held === "back" && v("inpIssueDate") !== pbk.issueDate && v("inpCCCD") === pf.cccd && !document.querySelector(".net-modal"), `trạng thái=${sideState.state}/${sideState.held} ngày cấp='${v("inpIssueDate")}' (ảnh sau: ${pbk.issueDate})`);
+  T("AF10", "Mặt sau không đọc được 3 dòng mã (không có căn cứ đối chiếu) -> vẫn tự điền ngày cấp như bản gốc, đánh dấu Cần kiểm tra, không hộp thoại", sideState.unlinked === "back" && v("inpIssueDate") === pbk.issueDate && ocrMerged && ocrMerged.ok.issueDate === false && v("inpCCCD") === pf.cccd && !document.querySelector(".net-modal"), `trạng thái=${sideState.state} ngày cấp='${v("inpIssueDate")}' nguồn=${ocrMerged && ocrMerged.src.issueDate}`);
   // AF11 lượt đọc nhanh không ra 3 dòng mã ở mặt sau (như ảnh thật) -> máy tự đọc lại kỹ ở nền, tự ghép, tự điền ngày cấp
   const pz = person(5501), an0 = CardReader.analyze; let first = true;
   CardReader.analyze = async (c, prog, o) => { if (first && o && o.side === "back") { first = false; return { fields: {}, numbers: [], dates: [], rows: [], lines: [], mrz: null }; } return an0(c, prog, o); };
