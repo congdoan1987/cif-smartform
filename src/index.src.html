@@ -5601,7 +5601,7 @@
     let qrSupported = true;
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-    const APP_VER = "20/12/2026 (phiên bản 1.0)";
+    const APP_VER = "20/12/2026 (phiên bản 1.0 • A4 căn góc bằng AI)";
     async function initQR() {
       ZXQR.init().then(ok => {
         const e = document.getElementById("appVer");
@@ -6061,6 +6061,8 @@
       if (!src) return null;
       let quad = quad0, conf = null, fitted = false;
       if (!quad) { const d = a4Detect(src); if (d) { let qq = CardFind.refineQuad(src, d.pts, 0.04); qq = CardFind.refineQuad(src, qq, 0.015); quad = CardFind.order(CardFind.refineQuad(src, qq, 0.006)); } }
+      // khung dò được nhưng không qua kiểm tra (thường là bắt nhầm hoa văn / đường may trên nền) -> coi như chưa tìm được thẻ
+      if (quad && !quad0 && !manual && !a4QuadCheck(src, quad).ok) quad = null;
       if (!quad) { const c = a4Upright(src, side); c._rect = false; return c; }   // không thấy thẻ: dùng nguyên ảnh (sẽ mở khung chỉnh tay)
       if (!manual) { const f = a4FitQuad(src, quad); conf = f.conf; fitted = f.ok; quad = f.quad; }
       quad = CardFind.order(quad);
@@ -6457,7 +6459,23 @@
       if (!a4Enabled() || !rec || rec.id === undefined || !frontSrc) return false;
       try {
         const R = await a4Pipeline(frontSrc, backSrc, rec, fromQR);   // dùng lại ảnh đã căn sẵn khi chụp
-        const front = R.front, back = R.back;
+        let front = R.front, back = R.back;
+        // mặt nào máy chưa tìm được thẻ đạt yêu cầu -> nhờ Claude chỉ 4 góc (đã gọi sớm lúc chụp nếu có thể)
+        if (!R.split) {
+          const needF = !front || !front._rect, needB = backSrc && (!back || !back._rect);
+          if (needF || needB) {
+            if (needF || needB) setStatus("Đang nhờ AI căn góc thẻ cho bản A4…", "info");
+            const [aF, aB] = await Promise.all([needF ? a4AiCard(frontSrc, "front") : null, needB ? a4AiCard(backSrc, "back") : null]);
+            if (aF && aF._rect) front = aF;
+            if (aB && aB._rect) back = aB;
+            // Claude nhận ra 2 ảnh bị đặt ngược ô (ảnh mặt sau ở ô mặt trước) -> đổi lại cho đúng
+            if (front && back && front._aiSide === "back" && back._aiSide === "front") { [front, back] = [back, front]; [frontSrc, backSrc] = [backSrc, frontSrc]; }
+            if (front !== R.front || back !== R.back) R.sheet = buildA4Sheet(front, back, rec, fromQR);
+            // vẫn chưa được: khung chỉnh góc đặt sẵn theo kết quả tốt nhất của Claude, không dùng hình chữ nhật mặc định
+            if (aF && !aF._rect && aF._raw) front._hint = aF._raw;
+            if (aB && !aB._rect && aB._raw && back) back._hint = aB._raw;
+          }
+        }
         frontSrc = a4Prep(frontSrc); backSrc = R.split ? null : a4Prep(backSrc);
         const looksCopy = !a4IsOriginal(front) || (back && !a4IsOriginal(back));
         if (looksCopy && !(opts && opts.lib)) { setStatus("Ảnh từ bản phô tô — không tạo bản A4 lưu hồ sơ.", "info"); return false; }
@@ -6476,7 +6494,7 @@
         const unsure = (front._flags || []).some(Boolean) || (back && (back._flags || []).some(Boolean));
         const nm = ["trên", "phải", "dưới", "trái"], which = (c, t) => c && c._flags && c._flags.some(Boolean) ? `${t}: cạnh ${c._flags.map((f, i) => f ? nm[i] : "").filter(Boolean).join(", ")}` : "";
         if (review && (lost || unsure) && !a4ReviewOn()) toast(lost ? "Chưa tìm được mép thẻ — kéo 4 góc cho khớp thẻ rồi bấm Xong" : "Bản A4 có cạnh chưa chắc (" + [which(front, "mặt trước"), which(back, "mặt sau")].filter(Boolean).join("; ") + ") — có thể chỉnh ở tab Bản A4", "info");
-        if (review && (a4ReviewOn() || lost)) CropEd.open(rec.id, { front: frontSrc, back: backSrc, fq: front._quad || null, bq: back ? (back._quad || null) : null, fflags: front._flags, bflags: back ? back._flags : null, fromQR });
+        if (review && (a4ReviewOn() || lost)) CropEd.open(rec.id, { front: frontSrc, back: backSrc, fq: front._quad || front._hint || null, bq: back ? (back._quad || back._hint || null) : null, fflags: front._flags, bflags: back ? back._flags : null, fromQR });
         return true;
       } catch (e) { return false; }
     }
@@ -6494,6 +6512,102 @@
         await A4Src.put(id, { f: fb, b: bb, qr: !!qr, fq, bq });
       } catch (e) {}
     }
+    // ===== KIỂM TRA 4 GÓC TRƯỚC KHI NHẬN (tránh bắt nhầm hoa văn / đường may trên nền) =====
+    function a4QuadCheck(src, quad) {
+      try {
+        if (!src || !quad || quad.length !== 4) return { ok: false, why: "thiếu góc" };
+        const W = src.width, H = src.height, q = quad;
+        // thẻ lố ra ngoài ảnh nhiều (bị cắt mất 1 phần) vẫn nhận, nhưng ghi lại để báo; khung lố quá 15% là khung sai
+        if (q.some(p => p.x < -0.15 * W || p.y < -0.15 * H || p.x > 1.15 * W || p.y > 1.15 * H)) return { ok: false, why: "góc ra ngoài ảnh" };
+        // lồi + góc 70°–110°
+        let sgn = 0;
+        for (let i = 0; i < 4; i++) {
+          const a = q[(i + 3) % 4], b = q[i], c = q[(i + 1) % 4];
+          const v1 = { x: a.x - b.x, y: a.y - b.y }, v2 = { x: c.x - b.x, y: c.y - b.y };
+          const cr = v1.x * v2.y - v1.y * v2.x; if (!sgn) sgn = Math.sign(cr); else if (Math.sign(cr) !== sgn) return { ok: false, why: "không lồi" };
+          const ang = Math.acos(Math.max(-1, Math.min(1, (v1.x * v2.x + v1.y * v2.y) / (Math.hypot(v1.x, v1.y) * Math.hypot(v2.x, v2.y))))) * 180 / Math.PI;
+          if (ang < 70 || ang > 110) return { ok: false, why: "góc lệch" };
+        }
+        const L = (a, b) => Math.hypot(b.x - a.x, b.y - a.y), s1 = (L(q[0], q[1]) + L(q[3], q[2])) / 2, s2 = (L(q[0], q[3]) + L(q[1], q[2])) / 2;
+        const asp = Math.max(s1, s2) / Math.min(s1, s2);
+        if (asp < 1.50 || asp > 1.68) return { ok: false, why: "sai tỉ lệ thẻ" };
+        let area = 0; for (let i = 0; i < 4; i++) area += q[i].x * q[(i + 1) % 4].y - q[(i + 1) % 4].x * q[i].y;
+        if (Math.abs(area) / 2 < 0.08 * W * H) return { ok: false, why: "thẻ quá nhỏ" };
+        // viền ngoài phải khác phần trong (thẻ nhựa khác nền) ở ít nhất 2 cạnh; thẻ sáng trên giấy trắng chênh ít nên ngưỡng thấp
+        const P = a4Pix(src), cx = q.reduce((a, p) => a + p.x, 0) / 4, cy = q.reduce((a, p) => a + p.y, 0) / 4;
+        let good = 0, tot = 0;
+        for (let i = 0; i < 4; i++) {
+          const a = q[i], b = q[(i + 1) % 4], Ln = L(a, b); let nx = -(b.y - a.y) / Ln, ny = (b.x - a.x) / Ln;
+          if (((a.x + b.x) / 2 - cx) * nx + ((a.y + b.y) / 2 - cy) * ny < 0) { nx = -nx; ny = -ny; }
+          const o = Math.max(3 / P.S, Ln * 0.025); let din = [0, 0, 0], dout = [0, 0, 0], n = 0;
+          if (((a.x + b.x) / 2 + nx * o * 2 < 0) || ((a.x + b.x) / 2 + nx * o * 2 > W) || ((a.y + b.y) / 2 + ny * o * 2 < 0) || ((a.y + b.y) / 2 + ny * o * 2 > H)) { good++; continue; }   // cạnh sát / ngoài mép ảnh: không đo được nền
+          for (let k = 2; k < 19; k++) { const t = k / 20, px = a.x + (b.x - a.x) * t, py = a.y + (b.y - a.y) * t;
+            const I = a4At(P, px - nx * o, py - ny * o), O = a4At(P, px + nx * o, py + ny * o); if (!I || !O) continue;
+            for (let j = 0; j < 3; j++) { din[j] += I[j]; dout[j] += O[j]; } n++; }
+          if (n < 5) continue;
+          const dd = Math.hypot(din[0] / n - dout[0] / n, din[1] / n - dout[1] / n, din[2] / n - dout[2] / n); tot += dd; if (dd > 8) good++;
+        }
+        if (good < 2 || tot < 30) return { ok: false, why: "mép không rõ (có thể là hoa văn nền)", score: tot };
+        return { ok: true, score: tot + a4EdgeScore(src, quad) };
+      } catch (e) { return { ok: false, why: "lỗi" }; }
+    }
+    // giữ thứ tự góc theo hướng đọc chữ (Claude) sau khi dò lại mép thật (refineQuad trả về theo vị trí hình học)
+    function a4KeepOrder(ref, q) { return ref.map(r => q.reduce((best, p) => Math.hypot(p.x - r.x, p.y - r.y) < Math.hypot(best.x - r.x, best.y - r.y) ? p : best, q[0])); }
+    // Claude chỉ ra 4 góc -> máy dò lại mép thật trong dải ±3% -> kiểm tra -> nắn đúng chiều đọc. Thử tối đa 2 lần.
+    const a4AiCache = new WeakMap();
+    function a4AiCard(src, side) {
+      if (!src) return Promise.resolve(null);
+      const k = a4AiCache.get(src); if (k) return k;
+      const job = (async () => {
+        if (typeof AIReader === "undefined" || !AIReader.settings.enabled || !(await AIReader.cornersAvailable().catch(() => false))) return null;
+        const S0 = a4Prep(src); let best = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          // lần 2: gửi vùng quanh kết quả lần 1 (phóng to) để Claude chỉ góc chính xác hơn
+          let base = S0, ox = 0, oy = 0;
+          if (attempt === 1 && best && best.raw) {
+            const xs = best.raw.map(p => p.x), ys = best.raw.map(p => p.y), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+            ox = Math.max(0, Math.round(Math.min(...xs) - w * 0.15)); oy = Math.max(0, Math.round(Math.min(...ys) - h * 0.15));
+            const x1 = Math.min(S0.width, Math.round(Math.max(...xs) + w * 0.15)), y1 = Math.min(S0.height, Math.round(Math.max(...ys) + h * 0.15));
+            base = document.createElement("canvas"); base.width = x1 - ox; base.height = y1 - oy; base.getContext("2d").drawImage(S0, -ox, -oy);
+          } else if (attempt === 1) break;
+          const q0 = await AIReader.corners(base).catch(() => null);
+          if (!q0) continue;
+          const raw = q0.map(p => ({ x: p.x + ox, y: p.y + oy }));
+          // dò lại mép thật quanh góc Claude chỉ ra (dải rộng ±3% và dải hẹp ±1,5%), chọn khung qua kiểm tra có mép rõ nhất;
+          // khung dò lại lệch hình (2 cạnh đối không song song) thì giữ khung của Claude
+          const ref = (b0) => { let q = CardFind.refineQuad(S0, raw, b0); q = CardFind.refineQuad(S0, q, Math.min(b0, 0.012)); q = CardFind.refineQuad(S0, q, 0.006); return a4KeepOrder(raw, q); };
+          const par = (q) => { const L = (a, b) => Math.hypot(b.x - a.x, b.y - a.y); return Math.max(Math.abs(L(q[0], q[1]) - L(q[3], q[2])) / L(q[0], q[1]), Math.abs(L(q[0], q[3]) - L(q[1], q[2])) / L(q[0], q[3])); };
+          const cands = [ref(0.03), ref(0.015), raw].map(q => { const c = a4QuadCheck(S0, q); return { q, ok: c.ok && par(q) < 0.06, score: c.score || 0 }; });
+          const okc = cands.filter(c => c.ok).sort((x, y) => y.score - x.score)[0];
+          const cand = { raw, quad: okc ? okc.q : raw, ok: !!okc, side: q0.side || "", score: okc ? okc.score : 0 };
+          if (!best || (cand.ok && (!best.ok || cand.score > best.score))) best = cand;
+          if (best.ok) break;
+        }
+        if (!best) return null;
+        // thứ tự góc của Claude là hướng đọc chữ: cạnh tl→tr phải là cạnh dài; nếu không, xoay vòng 1 góc
+        let qd = best.quad;
+        const L = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+        if (L(qd[0], qd[1]) < L(qd[0], qd[3])) qd = [qd[3], qd[0], qd[1], qd[2]];
+        let card = a4WarpExact(S0, qd, CARD_W, CARD_H);
+        const sd = side || best.side;
+        if (sd && a4UpScore(card, sd) < -0.25) { qd = [qd[2], qd[3], qd[0], qd[1]]; card = a4WarpExact(S0, qd, CARD_W, CARD_H); }
+        card._rect = best.ok; card._quad = qd; card._fitted = best.ok; card._ai = true; card._aiSide = best.side; card._flags = [false, false, false, false];
+        card._raw = best.raw;
+        return card;
+      })().catch(() => null);
+      a4AiCache.set(src, job);
+      return job;
+    }
+    // gọi sớm (song song với việc đọc dữ liệu) khi bộ dò trên máy không tìm được thẻ đạt yêu cầu
+    function a4AiPrefetch(src, side) {
+      try {
+        if (!src || !a4Enabled() || typeof aiActive !== "function" || !aiActive()) return;
+        const c = a4CardFor(src, side);
+        if (c && c._rect && c._quad && a4QuadCheck(a4Prep(src), c._quad).ok) return;
+        a4AiCard(src, side);
+      } catch (e) {}
+    }
+
     // AI xác định 4 góc thẻ -> dò lại mép thật quanh góc AI chỉ ra -> cắt lại -> thay bản A4 (chạy nền)
     async function a4AiPolish(rec, frontSrc, backSrc, fromQR, front0, back0) {
       try {
@@ -8174,6 +8288,8 @@
       const aiP = useAI ? startAIForSide(side) : null;
       s.res = await CardReader.analyze(s.canvas, (msg) => setStatus(`${useAI ? "AI + offline • " : ""}${side === "front" ? "Mặt trước" : "Mặt sau"}: ${msg}`, "info"), s.qrText ? { qrText: s.qrText, side } : { side, qrTried: qrTried || otherQR, rect: keep.rect || undefined, quick: useAI });
       s.qr = s.res && s.res.qr ? "qr" : "";
+      // bản A4: nếu máy không tìm được mép thẻ đạt yêu cầu, nhờ Claude chỉ góc ngay từ bây giờ (chạy song song, dùng lại khi lưu)
+      setTimeout(() => { if (sides[side] === s) a4AiPrefetch(s.canvas, side); }, 0);
       if (aiP) {
         // bộ đọc offline đã đủ dữ liệu (có QR, hoặc đủ số/ngày/họ tên) -> hiện kết quả ngay, AI về sau sẽ tự bổ sung/đối chiếu
         mergeSides();
@@ -8797,9 +8913,7 @@ ${keys.map(k => "- " + RK_RULE[k]).join("\n")}`;
       }
 
       // ---- AI xác định 4 góc thẻ (để cắt thẳng bản A4) ----
-      const CORNER_PROMPT = `Ảnh có một thẻ Căn cước công dân Việt Nam (mặt trước hoặc mặt sau) đặt trên nền bất kỳ (bàn gỗ, vải, giấy...). Hãy xác định CHÍNH XÁC 4 GÓC MÉP NGOÀI của tấm thẻ nhựa sao cho khung ôm KHÍT thẻ: không lấn ra nền, không cắt vào thẻ. Góc bo tròn thì lấy giao điểm 2 cạnh kéo dài. Bỏ qua bóng đổ, ngón tay, thẻ khác lấp ló ở mép ảnh.
-Toạ độ tính theo phần nghìn: x = 0..1000 theo chiều ngang ảnh (trái sang phải), y = 0..1000 theo chiều dọc ảnh (trên xuống dưới).
-Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} theo hướng đọc chữ trên thẻ. Không thấy trọn thẻ thì trả {"tl":null}.`;
+      const CORNER_PROMPT = `Ảnh có một thẻ căn cước Việt Nam đặt trên nền bất kỳ (vải hoa văn, bàn gỗ, giấy). Hãy xác định CHÍNH XÁC 4 góc mép ngoài của tấm thẻ nhựa sao cho khung ôm khít thẻ: không lấn ra nền, không cắt vào thẻ. Bỏ qua hoa văn, đường may, bóng đổ, ngón tay và vật khác trên nền. Góc bo tròn thì lấy giao điểm của 2 cạnh kéo dài. Toạ độ theo phần nghìn: x từ 0 đến 1000 (trái sang phải), y từ 0 đến 1000 (trên xuống dưới). Đặt tên góc theo hướng ĐỌC CHỮ trên thẻ (tl là góc trên-trái khi chữ đứng thẳng), kể cả khi thẻ đang xoay trong ảnh. Cho biết mặt thẻ: "front" nếu có ảnh chân dung / mã QR / tiêu đề CĂN CƯỚC, "back" nếu có vân tay / chip / 3 dòng mã. Chỉ trả JSON: {"side":"front|back","tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]}. Không thấy trọn thẻ thì trả {"tl":null}.`;
       async function cornersAvailable() { await init(); return !!provider(); }
       async function corners(canvas) {
         await init();
@@ -8817,6 +8931,7 @@ Chỉ trả về DUY NHẤT JSON: {"tl":[x,y],"tr":[x,y],"br":[x,y],"bl":[x,y]} 
         const W = canvas.width, H = canvas.height;
         const pts = [j.tl, j.tr, j.br, j.bl].map(p => ({ x: Number(p[0]) / 1000 * W, y: Number(p[1]) / 1000 * H }));
         if (pts.some(p => !isFinite(p.x) || !isFinite(p.y))) return null;
+        pts.side = j.side === "front" || j.side === "back" ? j.side : "";   // 4 góc theo hướng đọc chữ + mặt thẻ Claude nhận ra
         return pts;
       }
 
