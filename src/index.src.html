@@ -275,7 +275,7 @@
 
     /* Toast */
     .toast {
-      position: fixed; left: 50%; bottom: calc(var(--nav-h) + var(--safe-b) + 16px); transform: translateX(-50%) translateY(20px);
+      position: fixed; left: 50%; bottom: calc(var(--nav-h) + max(var(--safe-b), 6px) + 16px); transform: translateX(-50%) translateY(20px);
       background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600;
       opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 60; max-width: calc(100% - 32px); text-align: center;
     }
@@ -894,6 +894,22 @@
     .about-list > div + div { border-top: .5px solid rgba(17,17,26,.10); }
     .about-list dt { font-size: 15px; color: var(--text); }
     .about-list dd { margin: 0; font-size: 15px; color: var(--text-muted); text-align: right; overflow-wrap: anywhere; }
+
+    /* ===== Khung ứng dụng cố định (iPhone): trang không cuộn, chỉ vùng nội dung cuộn ->
+       thanh tiêu đề và thanh điều hướng + KBACDOAN luôn hiện, không bị đẩy khuất khi thanh công cụ của Claude hiện / ẩn ===== */
+    :root { --nav-h: 70px; }
+    html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+    body { display: flex; flex-direction: column; height: 100%; height: 100dvh; padding-bottom: 0; }
+    .topbar { flex: none; position: relative; }
+    main#appMain { flex: 1 1 auto; min-height: 0; width: 100%; max-width: none; margin: 0; overflow-y: auto; overflow-x: hidden;
+      -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain;
+      padding: 12px max(16px, env(safe-area-inset-right), calc((100% - 640px) / 2)) 20px max(16px, env(safe-area-inset-left), calc((100% - 640px) / 2)); }
+    .bottom-nav { position: relative; flex: none; left: auto; right: auto; bottom: auto;
+      height: calc(var(--nav-h) + max(var(--safe-b), 6px)); padding-bottom: max(var(--safe-b), 6px); grid-template-rows: 52px 18px; align-content: start; }
+    .bottom-nav .nav-btn { height: 52px; padding-top: 4px; }
+    .nav-brand { grid-column: 1 / -1; align-self: center; text-align: center; font: 700 10.5px/14px -apple-system, "SF Pro Text", BlinkMacSystemFont, system-ui, sans-serif;
+      letter-spacing: .16em; color: #7A1124; opacity: .82; pointer-events: none; user-select: none; }
+    .save-bar { bottom: 8px; }
   </style>
 </head>
 <body>
@@ -907,7 +923,7 @@
     <div class="tb-btns"><button type="button" class="set-btn" onclick="openSettings()" aria-label="Cài đặt" title="Cài đặt quét &amp; AI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </header>
 
-  <main>
+  <main id="appMain">
     <!-- ============ TAB 1: QUÉT ============ -->
     <section class="tab active" id="tabScan">
       <div class="lot-bar"></div>
@@ -1264,7 +1280,6 @@
         </div>
       </div>
     </section>
-    <div class="app-footer"><span class="cr-main">KBACDOAN</span></div>
 
   </main>
 
@@ -1384,6 +1399,7 @@
       Bản A4
       <span class="nav-badge" id="navA4Badge" style="display:none;">0</span>
     </button>
+    <div class="nav-brand" aria-hidden="true">KBACDOAN</div>
   </nav>
 
   <div class="toast" id="toast"></div>
@@ -2090,7 +2106,8 @@
       if (name !== "scan") stopLiveScan();
       if (name === "list") renderList();
       if (name === "a4") renderA4Tab();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const scroller = document.getElementById("appMain");
+      if (scroller && scroller.scrollHeight > scroller.clientHeight) scroller.scrollTo({ top: 0, behavior: "smooth" }); else window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     // Hộp xác nhận trong trang (thay cho confirm() bị chặn ở một số nơi)
