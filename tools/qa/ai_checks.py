@@ -25,12 +25,30 @@ CASES = r"""
   const c = AIReader.combine([N(base)], off);
   T("AI03", "AI và bộ đọc trên máy khác nhau -> tự điền 1 giá trị (không bỏ trống chờ chọn)", c && c.nameVN && c.cccd === "064195012345", c && (c.nameVN + " • " + c.src.nameVN));
   try { localStorage.setItem("cccdAiOn", "1"); localStorage.setItem("cccdAiConsent", "1"); sessionStorage.setItem("cccdAiKeyS", "khoa-gia-de-thu"); } catch (e) {}
-  let calls = 0, net = 0; const of = window.fetch; window.fetch = async (...a) => { net++; return of(...a); };
+  let calls = 0, net = 0; const of = window.fetch, hoi = [];
+  let traLoi = "Xã Đông Mẫu, Huyện Thử, Quảng Nam";
+  window.fetch = async (u, o) => { net++; if (!String(u).includes("anthropic.com")) return of(u, o);
+    hoi.push(JSON.parse(o.body).messages[0].content.filter(c => c.type === "text").map(c => c.text).join("")); await sleep(300);
+    if (!traLoi) return new Response("{}", { status: 500 });
+    return new Response(JSON.stringify({ content: [{ type: "text", text: JSON.stringify({ que_quan_hoac_noi_dkks: traLoi, loai_the: "CĂN CƯỚC CÔNG DÂN" }) }] }), { status: 200 }); };
   const { person, front, back, shoot } = __accb, p = person(321);
   AIReader.read = async () => { calls++; return base; };
+  const doi = async () => { for (let i = 0; i < 600 && readingNow() > 0; i++) await sleep(50); };
   resetSides(); await ingestSideCanvas("front", shoot(front(p, true), 321, "tot"), "f.jpg"); await ingestSideCanvas("back", shoot(back(p), 821, "tot"), "b.jpg");
-  for (let i = 0; i < 300 && readingNow() > 0; i++) await sleep(50);
-  T("AI04", "Thẻ có mã QR -> dùng mã QR, không gọi AI, không gửi ảnh ra ngoài", calls === 0 && net === 0, `gọi AI ${calls} lần, mạng ${net}`);
+  await doi();
+  const chiQue = hoi.length === 1 && /que_quan_hoac_noi_dkks/.test(hoi[0]) && !/so_cccd|"ho_ten"|ngay_sinh|noi_thuong_tru/.test(hoi[0]) && !hoi[0].includes(p.cccd);
+  T("AI04", "Thẻ có mã QR -> các mục trong QR lấy theo QR; Claude chỉ được hỏi 1 lần, đúng mục quê quán", calls === 0 && net === 1 && chiQue && document.getElementById("inpCCCD").value === p.cccd, `đọc cả thẻ ${calls} lần, mạng ${net}`);
+  T("AI20", "Quê quán do Claude đọc được tự điền, ✓, không dùng chữ của bộ đọc trên máy", document.getElementById("inpOrigin").value === traLoi && ocrMerged.ok.origin && /^Claude/.test(ocrMerged.src.origin), ocrMerged.src.origin);
+  T("AI21", "Lọc chữ rác: bỏ chữ đọc hỏng, giữ địa danh thật (kể cả tên dân tộc, viết tắt)", !placeReadable("aĐông Mẫu, Ẩ N L Ả -Tnử pnó cuảng Nàm QGuảng Naom") && ["Xã Đông, KBang, Gia Lai", "KRông Pa, Gia Lai", "Đăk Tơ Lung, Kon Rẫy, Kon Tum", "Thôn 3, TT. KBang, Gia Lai", "P. 5, TP. Tuy Hòa, Phú Yên", "H'Ra, Mang Yang, Gia Lai", "Ia O, Ia Grai, Gia Lai", "Kông Lơng Khơng, Kbang, Gia Lai", "Ea H'Leo, Đắk Lắk", "Hoài Châu Bắc, Thị xã Hoài Nhơn, Bình Định", "Ý Yên, Nam Định"].every(placeReadable), "");
+  { const n0 = net, giu = traLoi; traLoi = "";
+    resetSides(); clearForm(true); await ingestSideCanvas("front", shoot(front(p, true), 321, "tot"), "f.jpg"); await doi();
+    const o = document.getElementById("inpOrigin").value;
+    T("AI22", "Claude lỗi mạng -> không treo, vẫn điền theo QR; quê quán lấy bộ đọc trên máy nếu đọc được", document.getElementById("inpCCCD").value === p.cccd && (!o || placeReadable(o)) && net === n0 + 1, o ? "có quê quán" : "trống");
+    traLoi = giu; localStorage.setItem("cccdAiConsent", "0"); const n1 = net;
+    resetSides(); clearForm(true); await ingestSideCanvas("front", shoot(front(p, true), 321, "tot"), "f.jpg"); await doi();
+    T("AI23", "Chưa đồng ý gửi ảnh cho AI -> thẻ có QR không gửi gì ra ngoài", net === n1, `mạng +${net - n1}`);
+    localStorage.setItem("cccdAiConsent", "1");
+    resetSides(); clearForm(true); await ingestSideCanvas("front", shoot(front(p, true), 321, "tot"), "f.jpg"); await ingestSideCanvas("back", shoot(back(p), 821, "tot"), "b.jpg"); await doi(); }
   // ---- mã QR đứng trước Claude và chữ in ----
   {
     const vv = (id) => document.getElementById(id).value, flip = (n, idx) => n.split("").map((c, i) => idx.includes(i) ? String((+c + 1) % 10) : c).join("");

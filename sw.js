@@ -4,7 +4,7 @@
    - Nếu bản mới khác bản cũ → báo trang hiện "Có bản cập nhật".
    Chỉ lưu các tệp của app; không lưu dữ liệu khách hàng và không chặn
    các yêu cầu tới máy chủ khác (vd. AI). */
-const CACHE = "cif-smartform-v35";
+const CACHE = "cif-smartform-v36";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png", "./favicon.png"];
 
 self.addEventListener("install", (e) => {

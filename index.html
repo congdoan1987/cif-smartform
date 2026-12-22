@@ -5486,9 +5486,9 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
         if (qr && qr.address) set("address", qr.address, "mã QR", true);
         else if (F("address")) set("address", F("address"), "chữ in", false);
 
-        // Quê quán (CCCD) / Nơi đăng ký khai sinh (Căn cước)
-        if (F("origin")) set("origin", F("origin"), "chữ in (Quê quán)", false);
-        else if (F("birthReg")) set("origin", F("birthReg"), "chữ in (Nơi ĐKKS)", false);
+        // Quê quán (CCCD) / Nơi đăng ký khai sinh (Căn cước); chữ đọc hỏng thì bỏ, không điền chữ rác
+        if (placeReadable(F("origin"))) set("origin", F("origin"), "chữ in (Quê quán)", false);
+        else if (placeReadable(F("birthReg"))) set("origin", F("birthReg"), "chữ in (Nơi ĐKKS)", false);
 
         // Loại thẻ
         const title = F("title");
@@ -7377,7 +7377,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
           try {
             const full = await CardReader.analyze(j.canvas, () => {}, { qrText: j.qrText, side: "front", fullOcr: true });
             const f = full && full.fields || {};
-            const o = (f.origin && f.origin.length >= 4 ? f.origin : "") || (f.birthReg && f.birthReg.length >= 4 ? f.birthReg : "");
+            const o = (await aiOriginText(j.canvas, "")) || (placeReadable(f.origin) ? f.origin : "") || (placeReadable(f.birthReg) ? f.birthReg : "");
             if (o) await originToSaved(j.cccd, o);
             else if ((j.n || 0) < 3 && stream) {     // chưa đọc được -> lấy khung hình khác (thẻ còn trong khung) thử lại
               const v = $("qcVideo"), W = v.videoWidth, H = v.videoHeight;
@@ -8379,6 +8379,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       if (sides[side] !== s) return;   // trong lúc đọc đã bấm "Thẻ mới" / chụp lại: không ghi kết quả cũ
       renderSideBox(side);
       mergeSides();
+      aiOriginForQR();
       if (side === "front") originFromFront();
       renderOcrResult();
       renderRefImages();
@@ -8399,6 +8400,44 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       }
     }
 
+    // Địa danh do bộ đọc trên máy trả về có đọc được không: chữ rác thường có chữ cái đứng lẻ (Ẩ N L Ả), chữ hoa giữa từ (aĐông, QGuảng),
+    // hoặc cụm không có nguyên âm. Giữ nguyên tên riêng địa phương: KBang, KRông, H'Ra, Đăk…
+    function placeReadable(t) {
+      t = String(t || "").trim(); if (t.length < 4) return false;
+      let bad = 0, n = 0;
+      for (const w0 of t.split(/[\s,;]+/)) {
+        const w = w0.replace(/^[-–.]+|[-–]+$/g, ""); if (!w || /^\d/.test(w) || /^[A-ZĐ]\.$/.test(w) || /^(TP|TT|TX|TDP|KP)\.?$/i.test(w)) continue;
+        n++;
+        const p = toUpperNoAccent(w).replace(/[^A-Z]/g, "");
+        if (p.length < 2) bad++;
+        else if (/^\p{Ll}+\p{Lu}/u.test(w) || (/^\p{Lu}{2,}\p{Ll}/u.test(w) && !/^(K|Đ|H|I|Y|Ch)/.test(w))) bad++;
+        else if (!/[AEIOUY]/.test(p)) bad++;
+      }
+      return n > 0 && !(bad >= 2 || bad / n > 0.34);
+    }
+    // Thẻ có mã QR: các mục trong QR lấy theo QR; riêng Quê quán / Nơi ĐKKS (QR không có) nhờ Claude đọc đúng 1 mục đó trên ảnh.
+    // Chỉ chạy khi AI đang bật và đã đồng ý gửi ảnh.
+    async function aiOriginText(canvas, side) {
+      try {
+        if (!canvas || !aiActive()) return "";
+        const r = await AIReader.recheck([aiCardCrop(canvas, side)], [{ k: "origin" }]);
+        return (r && r.origin) || "";
+      } catch (e) { return ""; }
+    }
+    function aiOriginForQR() {
+      const r = ocrMerged;
+      if (!aiActive() || !r || !/^mã QR/.test((r.src || {}).cccd || "") || sideAI || userPick.origin || AF.user.has("origin")) return null;
+      const side = r.cardType === "CĂN CƯỚC" ? "back" : "front", s = sides[side];
+      if (!s || !s.canvas || sideState.state === "mismatch") return null;
+      if (s.aiOriginP) return s.aiOriginP;
+      bgJobs++;
+      return s.aiOriginP = aiOriginText(s.canvas, side).then(async (t) => {
+        if (!t || sides[side] !== s) return;          // đã chụp lại / sang thẻ khác
+        s.aiOrigin = t; mergeSides(); renderOcrResult();
+        if (ocrMerged && ocrMerged.origin === t) await originToSaved(ocrMerged.cccd, t);
+      }).catch(() => {}).finally(() => { bgJobs--; if (sides[side] === s) renderOcrResult(); bgDone(); });
+    }
+
     // Mã QR trên thẻ KHÔNG chứa Quê quán / Nơi ĐKKS -> đọc thêm chữ in trên ảnh (chạy nền, không bắt chờ)
     let originPending = false;
     async function originFromFront() {
@@ -8406,9 +8445,11 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       if (!s || !s.res || !s.res.fast || !ocrMerged || ocrMerged.origin) return;
       originPending = true;
       const canvas = s.canvas, qrText = s.qrText || (s.res.qr && s.res.qr.raw) || "";
+      const aiO = aiOriginForQR();
       bgJobs++;
       try {
         const full = await CardReader.analyze(canvas, () => {}, { qrText: qrText || undefined, side: "front", fullOcr: true });
+        if (aiO) await Promise.race([aiO, sleep(20000)]);   // Claude đọc chính xác hơn: chờ, khỏi hiện chữ đọc tạm rồi đổi
         if (sides.front !== s) return;           // đã chuyển sang thẻ khác
         if (full) { if (!full.qr && s.res.qr) full.qr = s.res.qr; s.res = full; }
         // đối chiếu ĐỘC LẬP mã QR với chữ in trên chính ảnh đó (số thẻ, họ tên)
@@ -10703,6 +10744,9 @@ ${keys.map(k => "- " + RK_RULE[k]).join("\n")}`;
         }
       }
       if (qv && /^mã QR/.test(out.src.nameVN || "") && qv.name === "khop") out.src.nameVN += " + chữ in khớp";
+      // quê quán / nơi ĐKKS do Claude đọc riêng (thẻ có mã QR) -> ưu tiên hơn bộ đọc trên máy
+      const aiOr = (sides.front && sides.front.aiOrigin) || (sides.back && sides.back.aiOrigin) || "";
+      if (aiOr) { out.origin = aiOr; out.ok.origin = true; out.src.origin = "Claude (mã QR không có mục này)"; delete out.alts.origin; }
       // người dùng đã chọn 1 phương án: giữ lựa chọn, kết quả chạy nền về sau không ghi đè
       for (const k of Object.keys(userPick)) { out[k] = userPick[k]; out.ok[k] = true; out.src[k] = "bạn đã chọn"; delete out.alts[k]; }
       const info = cardInfo(out.cardType || "CĂN CƯỚC CÔNG DÂN");
