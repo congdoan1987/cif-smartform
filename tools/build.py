@@ -2,11 +2,11 @@
 """Tạo 2 bản Smartform từ một nguồn chung: src/index.src.html
 
   python3 tools/build.py web                      -> index.html (GitHub Pages, mẫu CIF mã hoá)
-  python3 tools/build.py claude TPL.b64 OUT.html  -> bản chạy trong Claude (nhúng mẫu CIF)
+  python3 tools/build.py claude OUT.html          -> bản chạy trong Claude (mẫu CIF mã hoá, như bản web)
 
 Khối chỉ dành cho một bản nằm giữa các dòng đánh dấu:
   #@claude ... #@end   |   #@web ... #@end
-Tệp mẫu CIF gốc (TPL.b64) KHÔNG được đưa lên GitHub.
+Tệp mẫu CIF gốc KHÔNG được nhúng vào bản nào và KHÔNG được đưa lên GitHub.
 
 Bộ đọc mã QR zxing-cpp (gói zxing-wasm, vendor/zxing-wasm) được nhúng thẳng vào trang
 (@@ZXING_JS@@, @@ZXING_WASM_GZ@@) để chạy offline, không tải gì từ mạng.
@@ -33,7 +33,7 @@ def zxing():
     gz = gzip.compress(wasm, compresslevel=9, mtime=0)
     return js, base64.b64encode(gz).decode()
 
-def build(target, tpl=None):
+def build(target):
     out, mode = [], None
     for n, line in enumerate((ROOT / "src/index.src.html").read_text(encoding="utf-8").split("\n"), 1):
         s = line.strip()
@@ -49,11 +49,8 @@ def build(target, tpl=None):
     zjs, zgz = zxing()
     if html.count("@@ZXING_JS@@") != 1 or html.count("@@ZXING_WASM_GZ@@") != 1: sys.exit("thiếu chỗ nhúng zxing")
     html = html.replace("@@ZXING_JS@@", zjs).replace("@@ZXING_WASM_GZ@@", zgz)
-    if target == "claude":
-        if not tpl: sys.exit("bản claude cần tệp mẫu .b64")
-        html = html.replace("@@TPL_B64@@", pathlib.Path(tpl).read_text().strip())
-    elif "@@TPL_B64@@" in html:
-        sys.exit("bản web không được chứa mẫu CIF gốc")
+    # chặn nhúng nhầm mẫu gốc: tệp .xlsx dạng base64 bắt đầu bằng "UEsDB"
+    if "@@TPL_B64@@" in html or "UEsDB" in html.replace(zjs, "").replace(zgz, ""): sys.exit("bản dựng không được chứa mẫu CIF gốc")
     return html
 
 if __name__ == "__main__":
@@ -61,5 +58,5 @@ if __name__ == "__main__":
     if t == "web":
         (ROOT / "index.html").write_text(build("web"), encoding="utf-8"); print("-> index.html")
     elif t == "claude":
-        pathlib.Path(sys.argv[3]).write_text(build("claude", sys.argv[2]), encoding="utf-8"); print("->", sys.argv[3])
+        pathlib.Path(sys.argv[2]).write_text(build("claude"), encoding="utf-8"); print("->", sys.argv[2])
     else: sys.exit(__doc__)
