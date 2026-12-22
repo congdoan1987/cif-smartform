@@ -913,6 +913,9 @@
     .nav-brand { grid-column: 1 / -1; align-self: center; text-align: center; font: 700 10.5px/14px -apple-system, "SF Pro Text", BlinkMacSystemFont, system-ui, sans-serif;
       letter-spacing: .16em; color: #7A1124; opacity: .82; pointer-events: none; user-select: none; }
     .save-bar { bottom: 8px; }
+    /* App Claude trên iPhone đôi lúc cho trang cao quá màn hình (xem fitFrame): thu khung lại; transform để mọi lớp nổi (fixed) cũng nằm trong khung đã thu */
+    html.cut { background: #fff; }
+    html.cut body { height: calc(100dvh - var(--cut)); transform: translateZ(0); }
     /* màn hẹp (iPhone SE / mini): nút có chữ dài được xuống dòng thay vì tràn ra ngoài và bị cắt */
     main .btn { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
     main .a4-split, main .a4-org { max-width: 100%; min-width: 0; box-sizing: border-box; }
@@ -2105,6 +2108,26 @@
     /* =========================================================================
        4. GIAO DIỆN: TAB, TOAST, RUNG / BÍP
        ========================================================================= */
+    /* App Claude trên iPhone có lúc báo sai chiều cao khung: = màn hình − thanh công cụ (48), QUÊN trừ thanh trạng thái (59–68)
+       -> đáy trang (thanh điều hướng) nằm ngoài màn hình. Khung nhúng không bao giờ được cao hơn "màn hình − thanh trạng thái",
+       nên thấy cao hơn mức đó là biết sai và thu lại đúng phần thừa. Chỉ xét iPhone có Dynamic Island, dọc máy, trang nhúng. */
+    function frameCut(H, W, S, SW, ua, embedded) {
+      if (!embedded || !/iPhone/.test(ua) || W !== SW || S <= SW) return 0;
+      const bar = { 932: 59, 852: 59, 956: 62, 874: 62, 912: 68 }[S]; if (!bar) return 0;
+      const d = S - H;
+      return d > 20 && d < bar - 2 ? bar : 0;
+    }
+    function fitFrame() {
+      let emb = false; try { emb = window.self !== window.top; } catch (e) { emb = true; }
+      const cut = frameCut(Math.round(window.innerHeight), Math.round(window.innerWidth), screen.height, screen.width, navigator.userAgent, emb), R = document.documentElement;
+      if ((R.dataset.cut || "0") === String(cut)) return;
+      R.dataset.cut = cut; R.style.setProperty("--cut", cut + "px"); R.classList.toggle("cut", cut > 0);
+    }
+    fitFrame();
+    ["resize", "orientationchange", "pageshow", "focusout"].forEach(e => window.addEventListener(e, () => { fitFrame(); setTimeout(fitFrame, 350); }));
+    document.addEventListener("visibilitychange", fitFrame);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", fitFrame);
+    if (window.ResizeObserver) new ResizeObserver(fitFrame).observe(document.documentElement);
     function showTab(name) {
       if (name !== "scan" && typeof QCam !== "undefined" && QCam.isOn()) QCam.stop();
       ["scan", "form", "list", "a4"].forEach(t => {
