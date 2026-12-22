@@ -31,6 +31,24 @@ CASES = r"""
   resetSides(); await ingestSideCanvas("front", shoot(front(p, true), 321, "tot"), "f.jpg"); await ingestSideCanvas("back", shoot(back(p), 821, "tot"), "b.jpg");
   for (let i = 0; i < 300 && readingNow() > 0; i++) await sleep(50);
   T("AI04", "Thẻ có mã QR -> dùng mã QR, không gọi AI, không gửi ảnh ra ngoài", calls === 0 && net === 0, `gọi AI ${calls} lần, mạng ${net}`);
+  // ---- mã QR đứng trước Claude và chữ in ----
+  {
+    const vv = (id) => document.getElementById(id).value, flip = (n, idx) => n.split("").map((c, i) => idx.includes(i) ? String((+c + 1) % 10) : c).join("");
+    const chips = () => document.querySelectorAll('.af-alt[data-for="cccd"] .alt-chip, #ocrResult .alt-chip[data-k="cccd"]').length;
+    const again = () => { mergeSides(); renderOcrResult(); };
+    sides.front.qrVerify = { cccd: "lech", cccdText: flip(p.cccd, [1]), name: "khop", nameText: "" }; again();
+    T("AI16", "Mã QR lệch chữ in 1 chữ số (AI không đọc) -> chốt duy nhất số mã QR, không nhãn vàng, không hiện 2 số", vv("inpCCCD") === p.cccd && ocrMerged.ok.cccd && !(ocrMerged.alts || {}).cccd && chips() === 0, `ok=${ocrMerged.ok.cccd} phương án=${chips()}`);
+    const ra = sideAIRes.front, oi = sideIdentity; sideAIRes.front = { cccd: flip(p.cccd, [1]) };
+    again();
+    T("AI17", "Claude đọc giống chữ in, khác mã QR -> vẫn lấy mã QR", vv("inpCCCD") === p.cccd && ocrMerged.ok.cccd && chips() === 0, ocrMerged.src.cccd.replace(/\d{12}/g, "#"));
+    const F0 = sides.front.res, B0 = sides.back.res;
+    sides.back.res = Object.assign({}, B0, { mrz: null, qr: null, fields: { name: F0.qr.name } }); sideAIRes.back = { cccd: flip(p.cccd, [1]) }; again();
+    T("AI18", "Mã QR mặt trước, Claude đọc mặt sau lệch 1 chữ số -> vẫn lấy mã QR, không hỏi", sideState.state === "id_conflict" && vv("inpCCCD") === p.cccd && ocrMerged.ok.cccd && chips() === 0, sideState.state);
+    sides.back.res = B0; sideAIRes.back = null; sideAIRes.front = ra;
+    sides.front.qrVerify = { cccd: "lech", cccdText: flip(p.cccd, [4, 6, 7, 8, 9]), name: "lech", nameText: "" }; again();
+    T("AI19", "Số in VÀ họ tên in khác hẳn mã QR -> vẫn điền mã QR nhưng nhắc xem lại thẻ, không hiện 2 số", vv("inpCCCD") === p.cccd && !ocrMerged.ok.cccd && chips() === 0, `ok=${ocrMerged.ok.cccd}`);
+    sides.front.qrVerify = null; again();
+  }
   // ---- bổ sung: kiểm tra từng ô, đọc lại không gợi ý, tự phân xử ----
   let n2 = N({ cardType: "CĂN CƯỚC", fullName: "H'BÉL ÊBAN", idNumber: "064195012345", birthDate: "15/08/1995", sex: "Nữ", birthRegistration: "Xã Đông, Kbang, Gia Lai", residence: "Thôn 3, Xã Sơn Lang, Gia Lai", issueDate: "20240801", expiryDate: "Không thời hạn" });
   const n3 = N(Object.assign({}, base, { loai_the: "CĂN CƯỚC" }));
