@@ -10667,7 +10667,12 @@ ${keys.map(k => "- " + RK_RULE[k]).join("\n")}`;
       // 2 mặt đọc ra 2 số khác nhau 1–2 chữ số (có thể đọc nhầm): không tự chọn, cho người dùng chọn
       if (sideState.state === "id_conflict") {
         const R = resolveIdConflict(sideState.a, sideState.b, idEvidence(out));
-        if (R.pick) {
+        const qs = [sideState.a, sideState.b].find(x => x && x.strong && x.src === "mã QR"), qo = qs === sideState.a ? sideState.b : sideState.a;
+        if (qs) {
+          // thứ tự ưu tiên: mã QR > Claude > chữ in. Có mã QR thì chốt luôn theo mã QR
+          out.cccd = qs.cccd; out.ok.cccd = true; delete out.alts.cccd;
+          out.src.cccd = `mã QR (${qo.src || "chữ in"} đọc: ${qo.cccd})`;
+        } else if (R.pick) {
           // bên có số kiểm tra (MRZ / QR) + bằng chứng độc lập khác ủng hộ -> tự chốt, không hỏi
           out.cccd = R.pick.cccd; out.ok.cccd = true; delete out.alts.cccd;
           out.src.cccd = `${R.pick.src} • ${R.why} (chữ in ${R.pick === sideState.a ? "mặt sau" : "mặt trước"} đọc nhầm: ${R.other.cccd})`;
@@ -10685,8 +10690,14 @@ ${keys.map(k => "- " + RK_RULE[k]).join("\n")}`;
       const qv = sides.front && sides.front.qrVerify;
       if (qv && /^mã QR/.test(out.src.cccd || "")) {
         if (qv.cccd === "khop") out.src.cccd += " + chữ in khớp";
-        else if (qv.cccd === "lech" && qv.cccdText && resolveIdConflict({ cccd: out.cccd, strong: true, src: "mã QR" }, { cccd: qv.cccdText, strong: false, src: "chữ in" }, idEvidence(out)).pick) out.src.cccd += ` • chữ in đọc nhầm (${qv.cccdText}), Claude / năm sinh khớp mã QR`;
-        else if (qv.cccd === "lech") { out.ok.cccd = false; out.src.cccd = "mã QR — chữ in trên ảnh đọc ra số khác, cần kiểm tra"; out.alts.cccd = [{ v: out.cccd, src: "mã QR" }, { v: qv.cccdText, src: "chữ in" }]; }
+        else if (qv.cccd === "lech") {
+          // mã QR là dữ liệu số của chính thẻ -> chốt DUY NHẤT số theo mã QR, không hỏi, không để phương án chữ in.
+          // Chỉ nhắc nhẹ khi số in khác hẳn (từ 3 chữ số) mà họ tên in cũng không khớp: có thể mã QR là của thẻ khác.
+          delete out.alts.cccd;
+          const lech = [...out.cccd].filter((c, n) => c !== (qv.cccdText || "")[n]).length;
+          if (lech > 2 && qv.name === "lech") { out.ok.cccd = false; out.src.cccd = `mã QR — số và họ tên in trên thẻ khác hẳn (chữ in: ${qv.cccdText}), xem lại thẻ`; }
+          else { out.ok.cccd = true; if (!/đọc: /.test(out.src.cccd)) out.src.cccd += ` (chữ in đọc nhầm: ${qv.cccdText})`; }
+        }
       }
       if (qv && /^mã QR/.test(out.src.nameVN || "") && qv.name === "khop") out.src.nameVN += " + chữ in khớp";
       // người dùng đã chọn 1 phương án: giữ lựa chọn, kết quả chạy nền về sau không ghi đè
