@@ -140,7 +140,7 @@
           return n.map(v => v / n[8]); };
         const Hc = inv(P.Hi), corners = [[0, 0], [CW, 0], [CW, CH], [0, CH]].map(([u, v]) => { const [X, Y] = ap(Hc, u, v); return { x: X, y: Y }; });
         if (opts.ai) {
-          AIReader.cornersAvailable = async () => true; AIReader.settings.enabled = true;
+          AIReader.cornersAvailable = async () => true; AIReader.settings.enabled = true; AIReader.provider = () => "claude"; localStorage.setItem("cccdAiConsent", "1");
           const rr = rng(sc.seed + 1), e = (opts.aiErr || 15) / 1000;
           AIReader.corners = async (cv) => { const sx = cv.width / P.img.width, sy = cv.height / P.img.height;
             const out = corners.map(p => ({ x: (p.x + (rr() - 0.5) * 2 * e * P.img.width) * sx, y: (p.y + (rr() - 0.5) * 2 * e * P.img.height) * sy })); out.side = side; return out; };

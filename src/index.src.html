@@ -913,6 +913,15 @@
     .nav-brand { grid-column: 1 / -1; align-self: center; text-align: center; font: 700 10.5px/14px -apple-system, "SF Pro Text", BlinkMacSystemFont, system-ui, sans-serif;
       letter-spacing: .16em; color: #7A1124; opacity: .82; pointer-events: none; user-select: none; }
     .save-bar { bottom: 8px; }
+    /* màn hẹp (iPhone SE / mini): nút có chữ dài được xuống dòng thay vì tràn ra ngoài và bị cắt */
+    main .btn { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+    main .a4-split, main .a4-org { max-width: 100%; min-width: 0; box-sizing: border-box; }
+    main .form-grid { grid-template-columns: minmax(0, 1fr); }
+    main .form-grid > .field { min-width: 0; }
+    @media (min-width: 520px) { main .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    main .pill-switch { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    main .pill-btn { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+    main .field-label > span:first-child { flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -6559,7 +6568,8 @@
       if (!src) return Promise.resolve(null);
       const k = a4AiCache.get(src); if (k) return k;
       const job = (async () => {
-        if (typeof AIReader === "undefined" || !AIReader.settings.enabled || !(await AIReader.cornersAvailable().catch(() => false))) return null;
+        // chỉ gửi ảnh khi AI đang bật VÀ người dùng đã đồng ý gửi ảnh cho AI
+        if (typeof AIReader === "undefined" || typeof aiActive !== "function" || !aiActive() || !(await AIReader.cornersAvailable().catch(() => false))) return null;
         const S0 = a4Prep(src); let best = null;
         for (let attempt = 0; attempt < 2; attempt++) {
           // lần 2: gửi vùng quanh kết quả lần 1 (phóng to) để Claude chỉ góc chính xác hơn
