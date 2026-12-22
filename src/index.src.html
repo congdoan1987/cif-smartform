@@ -941,7 +941,7 @@
       <div class="lot-bar"></div>
       <div class="tpl-banner" id="tplBanner" hidden>
         <b>Lần đầu sử dụng: mở khoá mẫu CIF V8</b>
-        <span>Mẫu Excel CIF được khoá bằng mã. Nhập mã mở khoá một lần, app ghi nhớ trên máy này.</span>
+        <span>Mẫu Excel CIF được khoá bằng mã. Chỉ cần nhập mã một lần, từ lần sau app tự mở.</span>
         <div class="tpl-unlock"><input type="password" id="tplCode" placeholder="Nhập mã mở khoá" autocomplete="off" autocapitalize="characters"><button type="button" class="tpl-btn" onclick="TplStore.unlock(document.getElementById('tplCode'))"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.2"/><path d="M8 11V7.5a4 4 0 0 1 7.6-1.8"/></svg> Mở khoá</button></div>
         <label class="tpl-alt">hoặc chọn tệp mẫu .xlsx có trong máy<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="TplStore.pick(this)" hidden></label>
       </div>
@@ -9658,7 +9658,7 @@ ${keys.map(k => "- " + RK_RULE[k]).join("\n")}`;
       try {
         const snap = await vaultCol().get();
         if (vault.unsub) { vault.unsub(); vault.unsub = null; }
-        for (const d of snap.docs) await vaultCol().doc(d.id).delete();
+        for (const d of snap.docs) if (d.id !== "tplkey") await vaultCol().doc(d.id).delete();   // giữ khoá mẫu CIF
         vault.enc = null; vault.mac = null; vault.cloudCount = 0;
         netToast("Đã xoá toàn bộ dữ liệu trên mây.");
       } catch (e) { vault.err = "Xoá chưa xong: " + ((e && e.code) || "lỗi mạng"); }
@@ -9836,19 +9836,51 @@ ${keys.map(k => "- " + RK_RULE[k]).join("\n")}`;
       async function info() { const v = await rec(); return v ? { name: v.name, at: v.at } : null; }
       // nạp mẫu ngay, không tải lại trang -> không mất thẻ đang đọc dở
       async function use(msg) { CifTemplate.reset(); await initCifUI(); await ui(); toast(msg, "ok"); }
-      async function need() { const u = await get(); if (!u) throw new Error("Chưa có tệp mẫu CIF — nhập mã mở khoá mẫu (hoặc chọn tệp mẫu) ở đầu tab Quét"); return u; }
+      async function need() { let u = await get(); if (!u && await restore()) u = await get(); if (!u) throw new Error("Chưa có tệp mẫu CIF — nhập mã mở khoá mẫu (hoặc chọn tệp mẫu) ở đầu tab Quét"); return u; }
       const b64u = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+      // ---- NHỚ KHOÁ: nhập mã 1 lần. Lưu KHOÁ GIẢI MÃ (không lưu mã người dùng gõ) ở 2 nơi dự phòng ngoài IndexedDB:
+      //  1) localStorage của máy;  2) bản Claude: vùng riêng của chính người đang đăng nhập (data/users/<id>, người khác kể cả chủ trang không đọc được)
+      // -> trình duyệt xoá bộ nhớ trang, đổi máy hay cập nhật bản mới đều tự mở lại.
+      const LS_KEY = "tplKey_v1", DOC = "tplkey";
+      const okBox = (o) => { const E = window.__TPL_ENC; return o && E && o.s === E.s && typeof o.k === "string" && o.k ? { s: o.s, k: o.k } : null; };   // mẫu đổi khoá -> khoá cũ bỏ
+      const within = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
+      function readLocal() { try { return okBox(JSON.parse(localStorage.getItem(LS_KEY) || "null")); } catch (e) { return null; } }
+      function saveLocal(o) { try { localStorage.setItem(LS_KEY, JSON.stringify(o)); } catch (e) {} }
+      async function cloudRef() {
+        if (!(window.claude && typeof window.claude.use === "function")) return null;
+        const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+        const uid = db && user ? await user.id() : null;
+        return uid ? db.collection("data/users/" + uid).doc(DOC) : null;
+      }
+      async function readCloud() { try { const r = await cloudRef(); if (!r) return null; const d = await r.get(); return d && d.exists ? okBox(d.data()) : null; } catch (e) { return null; } }
+      async function saveCloud(o) { try { const r = await cloudRef(); if (!r) return; const d = await r.get(), c = d && d.exists ? okBox(d.data()) : null; if (!c || c.k !== o.k) await r.set({ s: o.s, k: o.k }); } catch (e) {} }
+      async function openWith(o) {
+        const E = window.__TPL_ENC, key = await crypto.subtle.importKey("raw", b64u(o.k), "AES-GCM", false, ["decrypt"]);
+        await put(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64u(E.i) }, key, b64u(E.d)), "Mẫu CIF V8 (đã mở khoá)");
+      }
+      let restoring = null;
+      function restore() {
+        return restoring = restoring || (async () => {
+          if (await rec()) { const l = readLocal(); if (l) saveCloud(l); return true; }
+          for (const src of [readLocal, () => within(readCloud(), 12000)]) {
+            const o = await src(); if (!o || mem) continue;
+            try { await openWith(o); saveLocal(o); saveCloud(o); return true; } catch (e) {}
+          }
+          return !!mem;
+        })();
+      }
       async function unlock(inp) {
         const el = typeof inp === "string" ? null : inp, code = String(el ? el.value : inp).toUpperCase().replace(/[^A-Z0-9]/g, "");
         if (code.length < 8) { toast("Nhập đủ mã mở khoá mẫu CIF", "warn"); return; }
         try {
           const E = window.__TPL_ENC; if (!E) throw 0;
-          const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"]);
-          const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64u(E.s), iterations: 310000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-          const buf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64u(E.i) }, key, b64u(E.d));
-          await put(buf, "Mẫu CIF V8 (đã mở khoá)"); if (el) el.value = "";
+          const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]);
+          const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: b64u(E.s), iterations: 310000, hash: "SHA-256" }, base, 256));
+          const o = { s: E.s, k: btoa(String.fromCharCode(...bits)) };
+          await openWith(o); if (el) el.value = "";
+          saveLocal(o); saveCloud(o);
         } catch (e) { toast("Mã mở khoá không đúng", "warn"); return; }
-        await use("Đã mở khoá mẫu CIF — dùng được ngay");
+        await use("Đã mở khoá mẫu CIF — từ lần sau app tự mở, không cần nhập lại");
       }
       async function pick(input) {
         const f = input.files && input.files[0]; input.value = ""; if (!f) return;
@@ -9857,6 +9889,7 @@ ${keys.map(k => "- " + RK_RULE[k]).join("\n")}`;
         await put(buf, f.name); await use("Đã lưu mẫu CIF: " + f.name);
       }
       async function ui() {
+        await restore();   // chỉ hiện khung nhập mã khi mọi nơi lưu đều không có khoá
         const i = await info(), el = document.getElementById("tplInfo"), bn = document.getElementById("tplBanner");
         if (el) el.textContent = i ? `Đang dùng: ${i.name}` : "Chưa chọn — cần để xuất Excel CIF";
         if (bn) bn.hidden = !!i;
