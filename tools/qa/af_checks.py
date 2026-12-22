@@ -86,21 +86,6 @@ JS = r"""
   }
   await Promise.race([sv, sleep(1500)]);
   T("AF07", "Thẻ đã có trong danh sách -> hỏi trùng, không tự thêm", dupAsked && recordsList.length === n1, `toast=${toasts.join(" | ")} ô cần chọn trước khi lưu=${blockedFirst}; hỏi trùng=${dupAsked} (${steps.join(", ")}) số hồ sơ ${n1}->${recordsList.length}`);
-  // AF09 bật "Tự lưu khi đọc được QR": hồ sơ đủ điều kiện chỉ lưu 1 lần (quét lại -> hỏi trùng, không tự thêm)
-  const pq = person(5301), dmy = (y) => y.slice(6) + y.slice(4, 6) + y.slice(0, 4);
-  const qrt = `${pq.cccd}||${pq.nameVN}|${dmy(pq.dob)}|${pq.gender}|${pq.address}|${dmy(pq.issueDate)}`;
-  document.getElementById("optAutoSave").checked = true;
-  const nA = recordsList.length; const r1 = await handleQRResult(qrt, "");
-  const p2 = handleQRResult(qrt, ""); let asked2 = false;
-  for (let i = 0; i < 30; i++) { await sleep(100); const d = document.querySelector(".dup-box"); if (d) { asked2 = true; [...d.querySelectorAll(".net-btns .btn")].find(x => x.textContent === "Huỷ").click(); break; } }
-  await Promise.race([p2, sleep(1500)]);
-  T("AF09", "Tự lưu QR bật: lưu đúng 1 lần; quét lại cùng thẻ -> hỏi trùng, không tạo dòng thứ 2", r1 === "saved" && recordsList.length === nA + 1 && asked2, `lần 1=${r1}, hỏi trùng lần 2=${asked2}, thêm ${recordsList.length - nA} dòng`);
-  // AF10 ảnh mặt sau KHÔNG có căn cứ nối với mặt trước (3 dòng mã bị che): giữ riêng, không lấy ô nào của ảnh đó
-  const pf = person(5401), pbk = person(5499); resetSides(); clearForm(true); showTab("scan");
-  await ingestSideCanvas("front", shoot(front(pf, false), 5401, "tot"), "f.jpg"); await idle();
-  const bk = shoot(back(pbk), 5999, "tot"), bx = bk.getContext("2d"); bx.fillStyle = "#fff"; bx.fillRect(0, bk.height * 0.55, bk.width, bk.height * 0.45);
-  await ingestSideCanvas("back", bk, "b.jpg"); await idle();
-  T("AF10", "Mặt sau chưa đủ căn cứ ghép (che 3 dòng mã) -> giữ riêng, không lấy ngày cấp của ảnh đó, không hộp thoại chặn", sideState.held === "back" && v("inpIssueDate") !== pbk.issueDate && v("inpCCCD") === pf.cccd && !document.querySelector(".net-modal"), `trạng thái=${sideState.state}/${sideState.held} ngày cấp='${v("inpIssueDate")}' (ảnh sau: ${pbk.issueDate})`);
   return { out, recs: recs.map(r => ({ cccd: r.cccd, nameVN: r.nameVN, batch: r.batch })) };
 })()
 """

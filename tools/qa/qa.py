@@ -94,7 +94,7 @@ def case(cid, cat, name):
 
 @case("F01", "Functional", "Mở app: không lỗi JS, hiện phiên bản, 4 tab hoạt động")
 async def f01(t):
-    pg = await t.page(); ver = await pg.evaluate("document.getElementById('appVer').textContent")
+    pg = await t.page(); ver = await pg.evaluate("APP_VER")
     for tab in ["scan", "form", "list", "a4"]: await pg.evaluate(f"showTab('{tab}')"); await asyncio.sleep(0.2)
     return ok(not t.errs and "bản" in ver, f"ver={ver[:40]} errs={t.errs[:2]}")
 

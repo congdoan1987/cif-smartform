@@ -43,7 +43,17 @@
   function photo(sc, face) {
     const r = rng(sc.seed), W = sc.W || 2000, H = sc.H || 1500;
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d", { willReadFrequently: true });
-    if (sc.bg === "wood") { for (let y = 0; y < H; y += 6) { x.fillStyle = `hsl(28,35%,${30 + 8 * Math.sin(y / 37) + r() * 6}%)`; x.fillRect(0, y, W, 6); } }
+    if (sc.bg === "fabric") {   // vải chăn hoa văn: nền kem, đường may vàng hình lục giác, hình thú nét nâu (giống ảnh thật)
+      x.fillStyle = "#e9e3cc"; x.fillRect(0, 0, W, H);
+      x.strokeStyle = "#d9c46a"; x.lineWidth = 3;
+      for (let gy = -1; gy < H / 220 + 1; gy++) for (let gx = -1; gx < W / 250 + 1; gx++) { const ox = gx * 250 + (gy % 2) * 125, oy = gy * 220; x.beginPath();
+        for (let k = 0; k < 7; k++) { const t = k * Math.PI / 3, X = ox + 140 * Math.cos(t), Y = oy + 140 * Math.sin(t); k ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke(); }
+      x.strokeStyle = "#5a3a2a"; x.lineWidth = 7;
+      for (let i = 0; i < 40; i++) { x.beginPath(); x.ellipse(r() * W, r() * H, 40 + r() * 90, 30 + r() * 70, r() * 3, 0, 5 + r()); x.stroke(); }
+      x.fillStyle = "#4e3326"; for (let i = 0; i < 30; i++) { x.beginPath(); x.arc(r() * W, r() * H, 8 + r() * 18, 0, 7); x.fill(); }
+      // nếp vải: mảng sáng / tối mềm
+      for (let i = 0; i < 8; i++) { const g2 = x.createRadialGradient(r() * W, r() * H, 10, r() * W, r() * H, 600); g2.addColorStop(0, "rgba(255,255,255,.18)"); g2.addColorStop(1, "rgba(0,0,0,.10)"); x.fillStyle = g2; x.fillRect(0, 0, W, H); }
+    } else if (sc.bg === "wood") { for (let y = 0; y < H; y += 6) { x.fillStyle = `hsl(28,35%,${30 + 8 * Math.sin(y / 37) + r() * 6}%)`; x.fillRect(0, y, W, 6); } }
     else { x.fillStyle = sc.bg; x.fillRect(0, 0, W, H); }
     const cw = W * sc.size, ch = cw / 1.5852, cx = W / 2 + sc.dx * W, cy = H / 2 + sc.dy * H, a = sc.rot * Math.PI / 180;
     const base = [[-cw / 2, -ch / 2], [cw / 2, -ch / 2], [cw / 2, ch / 2], [-cw / 2, ch / 2]].map(([px, py], i) => {
@@ -113,6 +123,53 @@
     const t = card._trim || [0, 0, 0, 0], OW = card.width, OH = card.height;
     return [top - t[0] / OH * h, rig - t[1] / OW * w, bot - t[2] / OH * h, lef - t[3] / OW * w];
   }
+  // Bản A4 trên nền vải hoa văn (ảnh chụp đứng, thẻ nằm ngang hoặc xoay): đo cả dây chuyền tạo bản A4.
+  // opts.ai: giả lập Claude chỉ 4 góc (đúng góc thật theo hướng đọc chữ, cộng sai số ngẫu nhiên ±aiErr phần nghìn)
+  window.a4FabricBench = async function (N, opts) {
+    opts = opts || {}; const r = rng(9090), rows = [];
+    for (let i = 0; i < (N || 20); i++) {
+      const portrait = i % 2 === 0, back = i % 4 >= 2, rot = [0, 90, 180, 270][i % 4 === 1 ? 1 : i % 4 === 3 ? 3 : 0] + (r() - 0.5) * 20;
+      const sc = { seed: 9100 + i, bg: "fabric", W: portrait ? 1500 : 2000, H: portrait ? 2000 : 1500, size: 0.42 + r() * 0.3, dx: (r() - 0.5) * 0.1, dy: (r() - 0.5) * 0.1,
+        rot, persp: r() * 0.04, bright: 0.85 + r() * 0.25, noise: r() * 10, blur: r() < 0.4 ? r() * 1.2 : 0, back };
+      const face = cardFace(rng(sc.seed), back), P = photo(sc, face), side = back ? "back" : "front";
+      const row = { seed: sc.seed, portrait, rot: Math.round(rot), side };
+      try {
+        const inv = (h) => { const m = [[h[0], h[1], h[2]], [h[3], h[4], h[5]], [h[6], h[7], 1]], [[a, b, c], [d, e, f], [g, hh, k]] = m;
+          const A = e * k - f * hh, B = -(d * k - f * g), C = d * hh - e * g, det = a * A + b * B + c * C;
+          const n = [A, -(b * k - c * hh), b * f - c * e, B, a * k - c * g, -(a * f - c * d), C, -(a * hh - b * g), a * e - b * d].map(v => v / det);
+          return n.map(v => v / n[8]); };
+        const Hc = inv(P.Hi), corners = [[0, 0], [CW, 0], [CW, CH], [0, CH]].map(([u, v]) => { const [X, Y] = ap(Hc, u, v); return { x: X, y: Y }; });
+        if (opts.ai) {
+          AIReader.cornersAvailable = async () => true; AIReader.settings.enabled = true; AIReader.provider = () => "claude"; localStorage.setItem("cccdAiConsent", "1");
+          const rr = rng(sc.seed + 1), e = (opts.aiErr || 15) / 1000;
+          AIReader.corners = async (cv) => { const sx = cv.width / P.img.width, sy = cv.height / P.img.height;
+            const out = corners.map(p => ({ x: (p.x + (rr() - 0.5) * 2 * e * P.img.width) * sx, y: (p.y + (rr() - 0.5) * 2 * e * P.img.height) * sy })); out.side = side; return out; };
+        }
+        const card0 = a4MakeCard(a4Prep(P.img), side);
+        let card = card0;
+        if (opts.ai && (!card0 || !card0._rect)) card = await a4AiCard(P.img, side);
+        row.local = !!(card0 && card0._rect); row.found = !!(card && card._rect); row.ai = !!(card && card._ai);
+        if (row.found) {
+          row.upright = uprightOK(card, face);
+          // sai lệch góc (mm trên thẻ thật), không phụ thuộc thứ tự góc: mỗi góc thật so với góc khung gần nhất
+          const m = card._quad.map(p => ap(P.Hi, p.x, p.y).map(v => v / 10));
+          const d = [[0, 0], [85.6, 0], [85.6, 54], [0, 54]].map(([u, v]) => Math.min(...m.map(([X, Y]) => Math.hypot(X - u, Y - v))));
+          row.err = d.map(v => +v.toFixed(2)); row.worst = +Math.max(...d).toFixed(2);
+        }
+      } catch (err) { row.error = String(err).slice(0, 160); }
+      rows.push(row);
+    }
+    const ok = rows.filter(r => r.found), w = ok.map(r => r.worst).sort((a, b) => a - b);
+    return { n: rows.length, local: rows.filter(r => r.local).length, found: ok.length, viaAI: ok.filter(r => r.ai).length, upright: ok.filter(r => r.upright).length,
+      within1mm: ok.filter(r => r.worst <= 1).length, within2mm: ok.filter(r => r.worst <= 2).length, medianWorst: w[w.length >> 1], rows };
+  };
+  // cùng cảnh chuẩn: dây chuyền A4 trên máy (a4MakeCard) có còn nhận được thẻ không (kiểm tra không loại nhầm khung đúng)
+  window.a4LocalFound = async function (N) {
+    let found = 0, n = 0;
+    for (const sc of scenarios(N || 42)) { const face = cardFace(rng(sc.seed), sc.back), P = photo(sc, face); n++;
+      try { const c = a4MakeCard(a4Prep(P.img), sc.back ? "back" : "front"); if (c && c._rect) found++; } catch (e) {} }
+    return { n, found };
+  };
   window.a4Bench = async function (N, opts) {
     opts = opts || {}; const rows = [];
     for (const sc of (opts.rot === "flat" ? scenarios(N || 42) : opts.rot ? scenariosRot(N || 30) : scenarios(N || 42))) {
